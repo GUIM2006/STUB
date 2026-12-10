@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>stub. — Estudo e Tutoria Universitária</title>
+  <meta name="description" content="Plataforma académica para estudantes universitários: materiais partilhados, fóruns de dúvida, tutoria por IA e desafios diários." />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="stub." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <div id="pwa-banner" class="hidden">
+    <div class="container pwa-banner-inner">
+      <span>📱 Instala a <strong>stub.</strong> no teu dispositivo para acesso rápido.</span>
+      <button id="pwa-install-btn" type="button">Instalar App</button>
+    </div>
+  </div>
+
+  <!-- 1. LANDING PAGE -->
+  <div id="view-landing">
+    <div class="container">
+      <header class="site-header">
+        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <div class="header-actions">
+          <button type="button" onclick="navigate('auth', 'login')" class="btn btn-ghost">Entrar</button>
+          <button type="button" onclick="navigate('auth', 'register')" class="btn btn-primary btn-sm">Criar conta</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <span class="badge">Plataforma Académica · Ensino Superior</span>
+          <h1>Estudar em conjunto <span class="text-brand">é mais simples.</span></h1>
+          <p class="lead">
+            Organiza e partilha apontamentos com ligação direta ao Google Drive, esclarece dúvidas no fórum e acompanha os desafios diários numa interface limpa e focada no estudo.
+          </p>
+          <div class="hero-actions">
+            <button type="button" onclick="navigate('auth', 'register')" class="btn btn-primary btn-lg">Começar agora</button>
+            <button type="button" onclick="navigate('auth', 'login')" class="btn btn-outline btn-lg">Iniciar sessão</button>
+          </div>
+        </div>
+
+        <div class="hero-card-wrap">
+          <div class="hero-glow"></div>
+          <div class="hero-card">
+            <div class="hero-card-top">
+              <span class="muted-label">Desafio diário</span>
+              <span class="pill-tag">5 Letras</span>
+            </div>
+            <div class="tiles-5">
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+            </div>
+            <div class="preview-meta">
+              <span>Descobre a palavra do dia</span>
+              <span class="preview-status">5 tentativas</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features-grid">
+        <div class="card">
+          <span class="feat-icon">📚</span>
+          <h3>Repositório de materiais</h3>
+          <p>Centraliza resumos, sebentas e exames com links diretos para o Google Drive.</p>
+        </div>
+        <div class="card">
+          <span class="feat-icon">💬</span>
+          <h3>Fórum académico</h3>
+          <p>Coloca questões por cadeira, responde às dúvidas dos colegas e vota nas melhores soluções.</p>
+        </div>
+        <div class="card">
+          <span class="feat-icon">✨</span>
+          <h3>Tutoria com IA</h3>
+          <p>Solicita esquemas de revisão, clarificação de conceitos ou exercícios orientados.</p>
+        </div>
+        <div class="card">
+          <span class="feat-icon">✉️</span>
+          <h3>Mensagens privadas</h3>
+          <p>Conversas 1-para-1 exclusivas entre remetente e destinatário.</p>
+        </div>
+        <div class="card">
+          <span class="feat-icon">👤</span>
+          <h3>Perfil académico</h3>
+          <p>Personaliza o teu nome, curso, biografia de estudo e palavra-passe.</p>
+        </div>
+        <div class="card">
+          <span class="feat-icon">🏆</span>
+          <h3>Desafio diário</h3>
+          <p>Treino rápido de vocabulário técnico com feedback imediato por tentativa.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 2. AUTENTICAÇÃO -->
+  <div id="view-auth" class="hidden">
+    <div class="container">
+      <header class="site-header">
+        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <button type="button" onclick="navigate('landing')" class="btn btn-ghost">← Voltar</button>
+      </header>
+
+      <div class="auth-box">
+        <div class="auth-tabs">
+          <button type="button" id="tab-btn-login" class="auth-tab-btn active" onclick="setAuthMode('login')">Entrar</button>
+          <button type="button" id="tab-btn-register" class="auth-tab-btn" onclick="setAuthMode('register')">Criar Conta</button>
+        </div>
+
+        <h2 id="auth-title" class="auth-heading">Iniciar sessão</h2>
+        <p id="auth-subtitle" class="auth-sub">Acede à tua área de estudo na stub.</p>
+
+        <form onsubmit="handleAuth(event)">
+          <div id="register-fields" class="hidden">
+            <div class="form-group">
+              <label for="auth-name">Nome</label>
+              <input type="text" id="auth-name" class="input" placeholder="Ex: Sofia Ferreira" />
+            </div>
+            <div class="form-group">
+              <label for="auth-course">Curso / Área de Estudo</label>
+              <input type="text" id="auth-course" class="input" placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="auth-email">Email</label>
+            <input type="email" id="auth-email" class="input" required placeholder="o.teu.email@universidade.pt" />
+          </div>
+          <div class="form-group">
+            <label for="auth-password">Palavra-passe</label>
+            <input type="password" id="auth-password" class="input" required minlength="6" placeholder="Mínimo 6 caracteres" />
+          </div>
+
+          <p id="auth-error" class="error-banner hidden"></p>
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. APLICAÇÃO INTERNA -->
+  <div id="view-app" class="hidden">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <span class="logo text-brand logo-sm">stub.</span>
+          <button type="button" onclick="logout()" class="btn btn-ghost btn-xs" title="Terminar sessão">Sair</button>
+        </div>
+
+        <nav class="nav-links" aria-label="Navegação principal">
+          <button type="button" class="nav-btn active" data-tab="painel" onclick="switchTab('painel')">🏠 Painel</button>
+          <button type="button" class="nav-btn" data-tab="materiais" onclick="switchTab('materiais')">📚 Materiais</button>
+          <button type="button" class="nav-btn" data-tab="forum" onclick="switchTab('forum')">💬 Fórum</button>
+          <button type="button" class="nav-btn" data-tab="comunidades" onclick="switchTab('comunidades')">✨ Tutoria IA</button>
+          <button type="button" class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">✉️ Mensagens</button>
+          <button type="button" class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">🏆 Desafio Diário</button>
+          <button type="button" class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">👥 Membros</button>
+          <button type="button" class="nav-btn" data-tab="perfil" onclick="switchTab('perfil')">👤 O Meu Perfil</button>
+          <button type="button" id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">🛡️ Administração</button>
+        </nav>
+
+        <div class="sidebar-footer" onclick="switchTab('perfil')" style="cursor:pointer;" title="Editar perfil">
+          <strong id="user-name-display">Utilizador</strong><br />
+          <span id="user-role-display" class="sidebar-role">Estudante</span>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <!-- TAB: PAINEL -->
+        <section id="tab-painel" class="app-tab">
+          <div class="card welcome-card">
+            <span class="badge" id="user-course-badge">Ensino Superior</span>
+            <h2 id="welcome-heading" class="welcome-title">Olá! 👋</h2>
+            <p class="welcome-text">
+              Acede aos teus materiais ligados ao Google Drive, participa nas discussões do fórum ou edita o teu perfil académico.
+            </p>
+            <div class="welcome-actions">
+              <button type="button" onclick="switchTab('materiais')" class="btn btn-primary">Ver Materiais</button>
+              <button type="button" onclick="switchTab('forum')" class="btn btn-outline">Abrir Fórum</button>
+              <button type="button" onclick="switchTab('perfil')" class="btn btn-outline">Editar Perfil</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="card"><span class="stat-label">Materiais</span><div id="stat-materiais" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Tópicos no Fórum</span><div id="stat-forum" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Membros Ativos</span><div id="stat-users" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Perfil Atual</span><div id="stat-role" class="stat-val stat-val-sm">Estudante</div></div>
+          </div>
+        </section>
+
+        <!-- TAB: MATERIAIS -->
+        <section id="tab-materiais" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Banco de Materiais</h2>
+              <p class="section-sub">Apontamentos, fichas e resumos com ligação ao Google Drive.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
+              <button type="button" onclick="toggleModal('modal-material')" class="btn btn-primary">+ Adicionar material</button>
+            </div>
+          </div>
+          <div id="materials-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB: FÓRUM -->
+        <section id="tab-forum" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Fórum de Dúvidas</h2>
+              <p class="section-sub">Coloca dúvidas académicas e responde diretamente às questões dos colegas.</p>
+            </div>
+            <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-primary">+ Nova pergunta</button>
+          </div>
+          <div id="forum-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB: TUTORIA IA -->
+        <section id="tab-comunidades" class="app-tab hidden">
+          <h2 class="section-title">Tutoria com IA</h2>
+          <p class="section-sub">Apoio rápido para estruturar resumos, rever conceitos e planear estudo.</p>
+          <div class="card mt-16">
+            <div class="chat-header">
+              <span>Assistente Académico stub.</span>
+              <span class="status-online">● Disponível</span>
+            </div>
+            <div id="ai-chat-messages" class="chat-box"></div>
+            <form onsubmit="sendAiMessage(event)" class="chat-form">
+              <input type="text" id="ai-chat-input" class="input" placeholder="Escreve um tema ou pergunta de estudo..." required />
+              <button type="submit" class="btn btn-primary">Enviar</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: MENSAGENS PRIVADAS -->
+        <section id="tab-mensagens" class="app-tab hidden">
+          <h2 class="section-title">Mensagens Privadas</h2>
+          <p class="section-sub mb-14">Conversas privadas 1-para-1 guardadas na base de dados e visíveis apenas entre ti e o destinatário.</p>
+          <div class="card">
+            <div class="dm-toolbar">
+              <label for="dm-recipient" class="dm-label">Conversa privada com:</label>
+              <select id="dm-recipient" class="input dm-select" onchange="renderDmHistory()"></select>
+              <span id="dm-privacy-badge" class="pill-tag">🔒 Privado (1-para-1)</span>
+            </div>
+            <div id="dm-history" class="chat-box chat-box-sm"></div>
+            <form id="dm-form" onsubmit="sendDm(event)" class="chat-form">
+              <input type="text" id="dm-input" class="input" placeholder="Escreve uma mensagem privada..." required />
+              <button type="submit" class="btn btn-primary">Enviar</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: DESAFIO DIÁRIO -->
+        <section id="tab-jogos" class="app-tab hidden">
+          <div class="card wordle-card">
+            <span id="wordle-category-badge" class="badge">Desafio Diário · 5 Letras</span>
+            <h2 class="section-title">Palavra do Dia</h2>
+            <p id="wordle-hint" class="wordle-hint">Dica: A carregar...</p>
+
+            <div id="wordle-grid" class="wordle-grid"></div>
+
+            <form id="wordle-form" onsubmit="submitGuess(event)" class="wordle-form">
+              <input type="text" id="wordle-input" maxlength="5" class="input wordle-input" placeholder="5 LETRAS" required />
+              <button type="submit" class="btn btn-primary">OK</button>
+            </form>
+            <p id="wordle-status" class="wordle-status"></p>
+            <button type="button" onclick="nextWordleRound()" class="btn btn-outline btn-xs" style="margin-top: 14px;">Próxima palavra</button>
+          </div>
+        </section>
+
+        <!-- TAB: MEMBROS -->
+        <section id="tab-utilizadores" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Membros Registados</h2>
+              <p class="section-sub">Estudantes e tutores com conta registada na plataforma.</p>
+            </div>
+          </div>
+          <div id="users-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB: O MEU PERFIL -->
+        <section id="tab-perfil" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">O Meu Perfil</h2>
+              <p class="section-sub">Atualiza os teus dados académicos e a tua palavra-passe.</p>
+            </div>
+          </div>
+
+          <div class="card" style="max-width: 560px;">
+            <form onsubmit="saveUserProfile(event)">
+              <div class="form-group">
+                <label for="prof-email">Email da conta (não editável)</label>
+                <input type="email" id="prof-email" class="input" disabled />
+              </div>
+              <div class="form-group">
+                <label for="prof-name">Nome de apresentação</label>
+                <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" />
+              </div>
+              <div class="form-group">
+                <label for="prof-course">Curso / Área de Estudo</label>
+                <input type="text" id="prof-course" class="input" required placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
+              </div>
+              <div class="form-group">
+                <label for="prof-bio">Biografia / Cadeiras de interesse (opcional)</label>
+                <textarea id="prof-bio" class="input" rows="3" placeholder="Ex: 3º ano · Interesse em Robótica, Programação e Sistemas Digitais"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter a atual)</label>
+                <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
+              </div>
+              <p id="prof-feedback" class="success-banner hidden"></p>
+              <button type="submit" class="btn btn-primary">Guardar alterações</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: ADMINISTRAÇÃO -->
+        <section id="tab-admin" class="app-tab hidden">
+          <div class="card mb-16">
+            <h2 class="section-title mb-8">Painel de Administração</h2>
+            <p class="section-sub mb-16">Gere cargos, suspensões de conta e conteúdos da plataforma.</p>
+            <div class="admin-actions-row">
+              <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
+              <button type="button" onclick="clearAllContent()" class="btn btn-outline btn-sm btn-danger">Limpar materiais e fórum</button>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <h3 class="admin-subtitle">Gestão de Contas</h3>
+            <input type="text" id="admin-search" class="input admin-search" placeholder="Pesquisar por nome ou email..." oninput="renderUsers()" />
+          </div>
+          <div id="admin-users-list" class="stack-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO MATERIAL -->
+  <div id="modal-material" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">Adicionar Material</h3>
+      <form onsubmit="addMaterial(event)">
+        <div class="form-group">
+          <label for="mat-title">Título do ficheiro ou resumo</label>
+          <input type="text" id="mat-title" class="input" required placeholder="Ex: Fichas de Análise Matemática I" />
+        </div>
+        <div class="form-group">
+          <label for="mat-subject">Unidade curricular / Área</label>
+          <input type="text" id="mat-subject" class="input" required placeholder="Ex: Cálculo I" />
+        </div>
+        <div class="form-group">
+          <label for="mat-link">Link do Google Drive ou ficheiro externo</label>
+          <input type="url" id="mat-link" class="input" required placeholder="https://drive.google.com/file/d/..." />
+          <small class="form-hint">Certifica-te de que a partilha do ficheiro no Drive está ativa para quem tem o link.</small>
+        </div>
+        <div class="form-group">
+          <label for="mat-desc">Notas curtas</label>
+          <textarea id="mat-desc" class="input" rows="3" required placeholder="Resumo breve do conteúdo incluído..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="toggleModal('modal-material')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVA PERGUNTA FÓRUM -->
+  <div id="modal-forum" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">Nova Pergunta</h3>
+      <form onsubmit="addForumPost(event)">
+        <div class="form-group">
+          <label for="forum-title">Assunto</label>
+          <input type="text" id="forum-title" class="input" required placeholder="Ex: Critério de convergência de séries" />
+        </div>
+        <div class="form-group">
+          <label for="forum-body">Descrição da dúvida</label>
+          <textarea id="forum-body" class="input" rows="3" required placeholder="Escreve a dúvida de forma clara..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Publicar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./auth.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
