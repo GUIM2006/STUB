@@ -1,12 +1,12 @@
 {
-  "name": "stub. — estudo e tutoria no ensino superior",
+  "name": "stub. — Estudo e Tutoria Universitária",
   "short_name": "stub.",
-  "description": "A app de estudo para universitários: materiais partilhados, fóruns, comunidades com IA, chats e desafios diários.",
+  "description": "Plataforma académica para estudantes universitários: materiais com Google Drive, fórum, tutoria por IA e desafios diários.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#fbf9fe",
+  "background_color": "#f8f7fc",
   "theme_color": "#7c3aed",
   "icons": [
     {
