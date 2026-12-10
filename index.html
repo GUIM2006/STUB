@@ -10,214 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="stub." />
   <link rel="manifest" href="./manifest.json" />
-  <style>
-    :root {
-      --bg: #fbf9fe;
-      --fg: #1e1836;
-      --card: #ffffff;
-      --primary: #7c3aed;
-      --secondary: #f3ebff;
-      --secondary-fg: #4c1d95;
-      --muted: #f4f1f9;
-      --muted-fg: #6b6480;
-      --border: #e6dff0;
-      --brand-pink: #ec4899;
-      --brand-blue: #3b82f6;
-      --brand-coral: #f97316;
-      --brand-yellow: #eab308;
-      --gradient-brand: linear-gradient(100deg, #ec4899, #8b5cf6, #3b82f6, #f97316, #eab308);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background-color: var(--bg);
-      color: var(--fg);
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    h1, h2, h3, .font-display {
-      letter-spacing: -0.025em;
-      font-weight: 700;
-    }
-
-    .bg-brand { background-image: var(--gradient-brand); }
-    .text-brand {
-      background-image: var(--gradient-brand);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hidden { display: none !important; }
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      border-radius: 14px; font-weight: 600; cursor: pointer; border: none;
-      transition: opacity 0.15s, transform 0.1s, background-color 0.15s;
-      font-size: 14px; padding: 10px 18px;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background-image: var(--gradient-brand); color: #fff; box-shadow: 0 8px 20px -6px rgba(124, 58, 237, 0.45); }
-    .btn-primary:hover { opacity: 0.93; }
-    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--fg); }
-    .btn-outline:hover { background: var(--muted); }
-    .btn-ghost { background: transparent; color: var(--fg); }
-    .btn-ghost:hover { background: rgba(0,0,0,0.05); }
-    .btn-lg { padding: 14px 26px; font-size: 16px; border-radius: 16px; }
-
-    #pwa-banner {
-      background-image: var(--gradient-brand); color: #fff;
-      padding: 10px 16px; font-size: 13px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    #pwa-install-btn {
-      background: #fff; color: #6d28d9; border: none; border-radius: 8px;
-      padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
-    }
-
-    header.site-header {
-      display: flex; align-items: center; justify-content: space-between; padding: 20px 0;
-    }
-    .logo { font-size: 30px; font-weight: 800; text-decoration: none; }
-
-    .hero {
-      display: grid; grid-template-columns: 1fr; gap: 40px; align-items: center; padding: 36px 0 64px;
-    }
-    @media (min-width: 820px) {
-      .hero { grid-template-columns: 1.2fr 1fr; padding: 64px 0 88px; }
-    }
-    .badge {
-      display: inline-block; background: var(--secondary); color: var(--secondary-fg);
-      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 16px;
-    }
-    .hero h1 { font-size: 46px; line-height: 1.04; margin-bottom: 20px; }
-    @media (min-width: 820px) { .hero h1 { font-size: 64px; } }
-    .hero p.lead { color: var(--muted-fg); font-size: 18px; max-width: 520px; margin-bottom: 28px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-
-    .hero-card-wrap { position: relative; max-width: 400px; width: 100%; margin: 0 auto; }
-    .hero-glow {
-      position: absolute; inset: -16px; border-radius: 36px;
-      background-image: var(--gradient-brand); opacity: 0.22; filter: blur(28px);
-    }
-    .hero-card {
-      position: relative; background: #fff; border: 1px solid var(--border);
-      border-radius: 24px; padding: 24px; box-shadow: 0 20px 40px -15px rgba(30,24,54,0.12);
-      transform: rotate(2deg); transition: transform 0.25s;
-    }
-    .hero-card:hover { transform: rotate(0deg); }
-    .tiles-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
-    .tile {
-      aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 22px; font-weight: 800;
-    }
-    .tile-pink { background: var(--brand-pink); }
-    .tile-blue { background: var(--brand-blue); }
-    .tile-gray { background: #9ca3af; }
-    .tile-empty { background: var(--muted); border: 1px solid var(--border); color: var(--fg); }
-
-    .rank-list { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
-    .rank-item {
-      display: flex; justify-content: space-between; background: var(--muted);
-      padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 500;
-    }
-
-    .features-grid {
-      display: grid; grid-template-columns: 1fr; gap: 16px; padding-bottom: 80px;
-    }
-    @media (min-width: 640px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (min-width: 960px) { .features-grid { grid-template-columns: repeat(3, 1fr); } }
-    .card {
-      background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 22px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-    }
-    .feat-icon { font-size: 24px; margin-bottom: 12px; display: inline-block; }
-    .card h3 { font-size: 18px; margin-bottom: 6px; }
-    .card p { font-size: 14px; color: var(--muted-fg); }
-
-    .auth-box {
-      max-width: 440px; margin: 24px auto 60px; background: #fff; border: 1px solid var(--border);
-      border-radius: 24px; padding: 28px; box-shadow: 0 16px 36px -12px rgba(0,0,0,0.08);
-    }
-    .auth-tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: var(--muted); padding: 4px; border-radius: 14px; margin-bottom: 20px;
-    }
-    .auth-tab-btn {
-      border: none; background: transparent; padding: 9px; border-radius: 10px;
-      font-size: 13px; font-weight: 600; color: var(--muted-fg); cursor: pointer;
-    }
-    .auth-tab-btn.active {
-      background: #fff; color: var(--fg); box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-    }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    .input {
-      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
-      font-size: 14px; outline: none; background: var(--bg); color: var(--fg);
-    }
-    .input:focus { border-color: var(--primary); background: #fff; }
-    .quick-accounts {
-      margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
-    }
-    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .quick-btn {
-      text-align: left; padding: 10px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--muted); cursor: pointer; font-size: 12px;
-    }
-    .quick-btn:hover { border-color: var(--primary); }
-
-    .app-layout { display: flex; min-height: 100vh; flex-direction: column; }
-    @media (min-width: 820px) { .app-layout { flex-direction: row; } }
-
-    .sidebar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      overflow-x: auto;
-    }
-    @media (min-width: 820px) {
-      .sidebar {
-        width: 250px; flex-shrink: 0; flex-direction: column; align-items: stretch;
-        border-bottom: none; border-right: 1px solid var(--border); padding: 24px 16px;
-      }
-    }
-    .nav-links { display: flex; gap: 6px; }
-    @media (min-width: 820px) { .nav-links { flex-direction: column; margin-top: 20px; flex: 1; } }
-
-    .nav-btn {
-      display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px;
-      border: none; background: transparent; color: var(--fg); font-size: 14px; font-weight: 500;
-      cursor: pointer; white-space: nowrap; text-align: left;
-    }
-    .nav-btn:hover { background: var(--muted); }
-    .nav-btn.active { background: var(--secondary); color: var(--secondary-fg); font-weight: 700; }
-
-    .app-main { flex: 1; padding: 24px 20px; max-width: 960px; width: 100%; margin: 0 auto; }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
-    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-    .stat-val { font-size: 26px; font-weight: 800; color: var(--primary); margin-top: 4px; }
-
-    .chat-box {
-      height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-      padding: 14px; background: var(--muted); border-radius: 16px; margin: 14px 0;
-    }
-    .msg { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 14px; }
-    .msg-ai { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
-    .msg-me { background-image: var(--gradient-brand); color: #fff; align-self: flex-end; }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 10, 30, 0.5);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal-card {
-      background: #fff; border-radius: 24px; padding: 24px; max-width: 440px; width: 100%;
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
 
@@ -231,9 +24,9 @@
     <div class="container">
       <header class="site-header">
         <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
-        <div style="display:flex; gap:8px;">
+        <div class="header-actions">
           <button onclick="navigate('auth', 'login')" class="btn btn-ghost">Entrar</button>
-          <button onclick="navigate('auth', 'register')" class="btn btn-primary" style="padding:8px 16px;">Criar conta</button>
+          <button onclick="navigate('auth', 'register')" class="btn btn-primary btn-sm">Criar conta</button>
         </div>
       </header>
 
@@ -253,9 +46,9 @@
         <div class="hero-card-wrap">
           <div class="hero-glow"></div>
           <div class="hero-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:14px; font-weight:600; color:var(--muted-fg);">Desafio de hoje</span>
-              <span style="font-size:12px; font-weight:600; background:var(--secondary); color:var(--secondary-fg); padding:3px 10px; border-radius:999px;">Química</span>
+            <div class="hero-card-top">
+              <span class="muted-label">Desafio de hoje</span>
+              <span class="pill-tag">Química</span>
             </div>
             <div class="tiles-5">
               <div class="tile tile-pink">A</div>
@@ -264,10 +57,8 @@
               <div class="tile tile-blue">M</div>
               <div class="tile tile-pink">O</div>
             </div>
-            <div class="rank-list">
-              <div class="rank-item"><span>1. Gabizinho</span><span style="color:var(--muted-fg)">3 tentativas</span></div>
-              <div class="rank-item"><span>2. ana.m</span><span style="color:var(--muted-fg)">4 tentativas</span></div>
-              <div class="rank-item"><span>3. rui_eng</span><span style="color:var(--muted-fg)">5 tentativas</span></div>
+            <div class="empty-preview-box">
+              Junta-te para inaugurar o pódio diário da tua universidade!
             </div>
           </div>
         </div>
@@ -322,8 +113,8 @@
           <button type="button" id="tab-btn-register" class="auth-tab-btn" onclick="setAuthMode('register')">Criar Conta Grátis</button>
         </div>
 
-        <h2 id="auth-title" style="font-size:24px; margin-bottom:4px;">Bem-vindo de volta</h2>
-        <p id="auth-subtitle" style="font-size:14px; color:var(--muted-fg); margin-bottom:20px;">Entra na tua conta universitária para continuar.</p>
+        <h2 id="auth-title" class="auth-heading">Bem-vindo de volta</h2>
+        <p id="auth-subtitle" class="auth-sub">Entra na tua conta universitária para continuar.</p>
 
         <form onsubmit="handleAuth(event)">
           <div id="register-fields" class="hidden">
@@ -346,21 +137,9 @@
             <input type="password" id="auth-password" class="input" required minlength="4" placeholder="Mínimo 4 caracteres" />
           </div>
 
-          <p id="auth-error" class="hidden" style="color:#dc2626; background:#fef2f2; padding:10px; border-radius:10px; font-size:13px; margin-bottom:12px;"></p>
-          <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width:100%; padding:12px;">Entrar na stub.</button>
+          <p id="auth-error" class="error-banner hidden"></p>
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Entrar na stub.</button>
         </form>
-
-        <div class="quick-accounts">
-          <p style="font-size:12px; font-weight:600; color:var(--muted-fg);">Acesso rápido (Contas pré-criadas):</p>
-          <div class="quick-grid">
-            <button type="button" onclick="quickLogin('gabizinho@stub.test', 'Gabizinho#2026')" class="quick-btn">
-              <strong>Gabizinho</strong><br /><span style="color:var(--muted-fg)">Estudante</span>
-            </button>
-            <button type="button" onclick="quickLogin('baldman@stub.test', 'Baldman#2026')" class="quick-btn">
-              <strong>Baldman</strong><br /><span style="color:var(--muted-fg)">Administrador</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -369,9 +148,9 @@
   <div id="view-app" class="hidden">
     <div class="app-layout">
       <aside class="sidebar">
-        <div style="display:flex; align-items:center; justify-content:space-between;">
-          <span class="logo text-brand" style="font-size:26px;">stub.</span>
-          <button onclick="logout()" class="btn btn-ghost" title="Terminar sessão" style="padding:6px 10px; font-size:12px;">Sair</button>
+        <div class="sidebar-header">
+          <span class="logo text-brand logo-sm">stub.</span>
+          <button onclick="logout()" class="btn btn-ghost btn-xs" title="Terminar sessão">Sair</button>
         </div>
 
         <nav class="nav-links">
@@ -381,74 +160,74 @@
           <button class="nav-btn" data-tab="comunidades" onclick="switchTab('comunidades')">✨ Comunidades IA</button>
           <button class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">✉️ Mensagens</button>
           <button class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">🏆 Desafio Diário</button>
-          <button class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">⭐ Tutores & Contas</button>
+          <button class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">⭐ Membros & Tutores</button>
           <button id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">🛡️ Admin</button>
         </nav>
 
-        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border); font-size:13px;">
-          <strong id="user-name-display">Gabizinho</strong><br />
-          <span id="user-role-display" style="color:var(--muted-fg); font-size:12px;">Estudante</span>
+        <div class="sidebar-footer">
+          <strong id="user-name-display">Utilizador</strong><br />
+          <span id="user-role-display" class="sidebar-role">Estudante</span>
         </div>
       </aside>
 
       <main class="app-main">
         <!-- TAB: PAINEL -->
         <section id="tab-painel" class="app-tab">
-          <div class="card" style="background: linear-gradient(135deg, #fff 0%, #f5eeff 100%);">
+          <div class="card welcome-card">
             <span class="badge" id="user-course-badge">Ensino Superior</span>
-            <h2 id="welcome-heading" style="font-size:28px; margin-bottom:8px;">Olá, Gabizinho! 👋</h2>
-            <p style="color:var(--muted-fg); margin-bottom:18px;">
-              Tens novos resumos disponíveis na tua área e o desafio diário de hoje ("ATOMO") ainda está aberto.
+            <h2 id="welcome-heading" class="welcome-title">Olá! 👋</h2>
+            <p class="welcome-text">
+              Partilha os teus apontamentos, coloca dúvidas no fórum ou testa os teus conhecimentos no desafio diário.
             </p>
-            <div style="display:flex; flex-wrap:wrap; gap:10px;">
-              <button onclick="switchTab('jogos')" class="btn btn-primary">Jogar Desafio "ATOMO"</button>
+            <div class="welcome-actions">
+              <button onclick="switchTab('jogos')" class="btn btn-primary">Jogar Desafio Diário</button>
               <button onclick="switchTab('comunidades')" class="btn btn-outline">Falar com Tutora IA</button>
             </div>
           </div>
 
           <div class="stats-grid">
-            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Materiais</span><div id="stat-materiais" class="stat-val">3</div></div>
-            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Tópicos Fórum</span><div id="stat-forum" class="stat-val">2</div></div>
-            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Contas Ativas</span><div id="stat-users" class="stat-val">2</div></div>
-            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Avaliação</span><div class="stat-val">4.9 ★</div></div>
+            <div class="card"><span class="stat-label">Materiais</span><div id="stat-materiais" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Tópicos Fórum</span><div id="stat-forum" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Membros Ativos</span><div id="stat-users" class="stat-val">1</div></div>
+            <div class="card"><span class="stat-label">O Teu Cargo</span><div id="stat-role" class="stat-val stat-val-sm">Estudante</div></div>
           </div>
         </section>
 
         <!-- TAB: MATERIAIS -->
         <section id="tab-materiais" class="app-tab hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <div class="section-header">
             <div>
-              <h2 style="font-size:24px;">Banco de Materiais</h2>
-              <p style="font-size:14px; color:var(--muted-fg);">Apontamentos, sebentas e exames resolvidos.</p>
+              <h2 class="section-title">Banco de Materiais</h2>
+              <p class="section-sub">Apontamentos, sebentas e exames resolvidos.</p>
             </div>
             <button onclick="toggleModal('modal-material')" class="btn btn-primary">+ Partilhar Material</button>
           </div>
-          <div id="materials-list" style="display:grid; gap:12px;"></div>
+          <div id="materials-list" class="stack-list"></div>
         </section>
 
         <!-- TAB: FÓRUM -->
         <section id="tab-forum" class="app-tab hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <div class="section-header">
             <div>
-              <h2 style="font-size:24px;">Fórum de Dúvidas</h2>
-              <p style="font-size:14px; color:var(--muted-fg);">Coloca questões e vota nas melhores explicações.</p>
+              <h2 class="section-title">Fórum de Dúvidas</h2>
+              <p class="section-sub">Coloca questões e vota nas melhores explicações.</p>
             </div>
             <button onclick="toggleModal('modal-forum')" class="btn btn-primary">+ Nova Pergunta</button>
           </div>
-          <div id="forum-list" style="display:grid; gap:12px;"></div>
+          <div id="forum-list" class="stack-list"></div>
         </section>
 
         <!-- TAB: COMUNIDADES IA -->
         <section id="tab-comunidades" class="app-tab hidden">
-          <h2 style="font-size:24px;">Comunidades com Tutora IA</h2>
-          <p style="font-size:14px; color:var(--muted-fg);">Grupo de estudo de Engenharia & Ciências — Tutora IA ativa 24/7.</p>
-          <div class="card" style="margin-top:16px;">
-            <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
-              <span>Sala Geral · Química & Cálculo I</span>
-              <span style="color:#16a34a;">● Tutora IA Online</span>
+          <h2 class="section-title">Comunidades com Tutora IA</h2>
+          <p class="section-sub">Grupo de estudo geral — Tutora IA ativa 24/7.</p>
+          <div class="card mt-16">
+            <div class="chat-header">
+              <span>Sala Geral · Apoio ao Estudo</span>
+              <span class="status-online">● Tutora IA Online</span>
             </div>
             <div id="ai-chat-messages" class="chat-box"></div>
-            <form onsubmit="sendAiMessage(event)" style="display:flex; gap:8px;">
+            <form onsubmit="sendAiMessage(event)" class="chat-form">
               <input type="text" id="ai-chat-input" class="input" placeholder="Pede um resumo ou tira uma dúvida à Tutora IA..." required />
               <button type="submit" class="btn btn-primary">Enviar</button>
             </form>
@@ -457,13 +236,14 @@
 
         <!-- TAB: MENSAGENS -->
         <section id="tab-mensagens" class="app-tab hidden">
-          <h2 style="font-size:24px; margin-bottom:14px;">Mensagens Privadas</h2>
+          <h2 class="section-title mb-14">Mensagens Privadas</h2>
           <div class="card">
-            <p style="font-size:13px; font-weight:700; margin-bottom:8px;">Conversa com ana.m</p>
-            <div id="dm-history" class="chat-box" style="height:240px;">
-              <div class="msg msg-ai">Olá! Tens os apontamentos da última aula teórica de Álgebra?</div>
+            <div class="dm-toolbar">
+              <label for="dm-recipient" class="dm-label">Conversar com:</label>
+              <select id="dm-recipient" class="input dm-select" onchange="renderDmHistory()"></select>
             </div>
-            <form onsubmit="sendDm(event)" style="display:flex; gap:8px;">
+            <div id="dm-history" class="chat-box chat-box-sm"></div>
+            <form onsubmit="sendDm(event)" class="chat-form">
               <input type="text" id="dm-input" class="input" placeholder="Escreve uma mensagem..." required />
               <button type="submit" class="btn btn-primary">Enviar</button>
             </form>
@@ -472,42 +252,47 @@
 
         <!-- TAB: JOGOS -->
         <section id="tab-jogos" class="app-tab hidden">
-          <div class="card" style="max-width:420px; margin:0 auto; text-align:center;">
+          <div class="card wordle-card">
             <span class="badge">Desafio Diário · 5 Letras</span>
-            <h2 style="font-size:24px;">Adivinha a Palavra do Dia</h2>
-            <p style="font-size:13px; color:var(--muted-fg); margin:6px 0 18px;">Dica: Unidade fundamental da matéria (Pista: está na página inicial 😉)</p>
+            <h2 class="section-title">Adivinha a Palavra do Dia</h2>
+            <p class="wordle-hint">Dica: Unidade fundamental da matéria</p>
 
-            <div id="wordle-grid" style="display:flex; flex-direction:column; gap:8px; max-width:280px; margin:0 auto;"></div>
+            <div id="wordle-grid" class="wordle-grid"></div>
 
-            <form id="wordle-form" onsubmit="submitGuess(event)" style="display:flex; gap:8px; max-width:280px; margin:18px auto 0;">
-              <input type="text" id="wordle-input" maxlength="5" class="input" style="text-transform:uppercase; text-align:center; font-weight:700; letter-spacing:4px;" placeholder="5 LETRAS" required />
+            <form id="wordle-form" onsubmit="submitGuess(event)" class="wordle-form">
+              <input type="text" id="wordle-input" maxlength="5" class="input wordle-input" placeholder="5 LETRAS" required />
               <button type="submit" class="btn btn-primary">OK</button>
             </form>
-            <p id="wordle-status" style="margin-top:12px; font-size:14px; font-weight:700;"></p>
+            <p id="wordle-status" class="wordle-status"></p>
           </div>
         </section>
 
-        <!-- TAB: TUTORES & CONTAS REGISTADAS -->
+        <!-- TAB: MEMBROS & TUTORES -->
         <section id="tab-utilizadores" class="app-tab hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div class="section-header">
             <div>
-              <h2 style="font-size:24px;">Membros & Tutores</h2>
-              <p style="font-size:14px; color:var(--muted-fg);">Todas as contas registadas na plataforma.</p>
+              <h2 class="section-title">Membros & Tutores</h2>
+              <p class="section-sub">Comunidade registada na plataforma.</p>
             </div>
           </div>
-          <div id="users-list" style="display:grid; gap:12px;"></div>
+          <div id="users-list" class="stack-list"></div>
         </section>
 
         <!-- TAB: ADMIN -->
         <section id="tab-admin" class="app-tab hidden">
-          <div class="card" style="margin-bottom:16px;">
-            <h2 style="font-size:24px; margin-bottom:8px;">Painel de Administração</h2>
-            <p style="font-size:14px; color:var(--muted-fg); margin-bottom:16px;">Bem-vindo, Baldman. Gere as contas registadas ou repõe os dados da aplicação.</p>
-            <button onclick="resetDemoData()" class="btn btn-outline" style="color:#dc2626; border-color:#fecaca;">Repor Dados de Demonstração</button>
+          <div class="card mb-16">
+            <h2 class="section-title mb-8">Painel de Administração</h2>
+            <p class="section-sub mb-16">Gere cargos, estados de acesso (banir/desbanir) e limpa conteúdos da plataforma.</p>
+            <div class="admin-actions-row">
+              <button onclick="clearAllContent()" class="btn btn-outline btn-danger">Limpar Materiais e Fórum</button>
+            </div>
           </div>
 
-          <h3 style="font-size:18px; margin-bottom:10px;">Gestão de Contas</h3>
-          <div id="admin-users-list" style="display:grid; gap:10px;"></div>
+          <div class="section-header">
+            <h3 class="admin-subtitle">Gestão de Estudantes e Cargos</h3>
+            <input type="text" id="admin-search" class="input admin-search" placeholder="Filtrar por nome ou email..." oninput="renderUsers()" />
+          </div>
+          <div id="admin-users-list" class="stack-list"></div>
         </section>
       </main>
     </div>
@@ -516,7 +301,7 @@
   <!-- MODAL: NOVO MATERIAL -->
   <div id="modal-material" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 style="font-size:20px; margin-bottom:14px;">Partilhar Novo Material</h3>
+      <h3 class="modal-title">Partilhar Novo Material</h3>
       <form onsubmit="addMaterial(event)">
         <div class="form-group">
           <label>Título do documento</label>
@@ -527,10 +312,15 @@
           <input type="text" id="mat-subject" class="input" required placeholder="Ex: Engenharia Informática" />
         </div>
         <div class="form-group">
+          <label>Link do Google Drive (opcional)</label>
+          <input type="url" id="mat-link" class="input" placeholder="https://drive.google.com/..." />
+          <small class="form-hint">Cola aqui o link de partilha do Google Drive para abrir o ficheiro diretamente.</small>
+        </div>
+        <div class="form-group">
           <label>Descrição</label>
           <textarea id="mat-desc" class="input" rows="3" required placeholder="O que contém este resumo?"></textarea>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <div class="modal-actions">
           <button type="button" onclick="toggleModal('modal-material')" class="btn btn-outline">Cancelar</button>
           <button type="submit" class="btn btn-primary">Publicar</button>
         </div>
@@ -541,7 +331,7 @@
   <!-- MODAL: NOVA PERGUNTA FÓRUM -->
   <div id="modal-forum" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 style="font-size:20px; margin-bottom:14px;">Colocar Dúvida no Fórum</h3>
+      <h3 class="modal-title">Colocar Dúvida no Fórum</h3>
       <form onsubmit="addForumPost(event)">
         <div class="form-group">
           <label>Título da dúvida</label>
@@ -551,7 +341,7 @@
           <label>Detalhes</label>
           <textarea id="forum-body" class="input" rows="3" required placeholder="Explica onde tens dificuldade..."></textarea>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <div class="modal-actions">
           <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-outline">Cancelar</button>
           <button type="submit" class="btn btn-primary">Publicar Dúvida</button>
         </div>
@@ -559,391 +349,7 @@
     </div>
   </div>
 
-  <script>
-    // 1. Service Worker & PWA Install
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      document.getElementById('pwa-banner').classList.remove('hidden');
-    });
-
-    document.getElementById('pwa-install-btn').addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      document.getElementById('pwa-banner').classList.add('hidden');
-    });
-
-    // 2. Base de Dados Local de Utilizadores
-    const SEED_USERS = {
-      "baldman@stub.test": { pass: "Baldman#2026", name: "Baldman", course: "Administração", role: "Administrador", rating: "5.0 ★" },
-      "gabizinho@stub.test": { pass: "Gabizinho#2026", name: "Gabizinho", course: "Eng. Informática", role: "Estudante", rating: "4.9 ★" }
-    };
-
-    function getUsersDB() {
-      const saved = localStorage.getItem('stub_users_db');
-      if (!saved) {
-        localStorage.setItem('stub_users_db', JSON.stringify(SEED_USERS));
-        return { ...SEED_USERS };
-      }
-      return JSON.parse(saved);
-    }
-
-    function saveUsersDB(db) {
-      localStorage.setItem('stub_users_db', JSON.stringify(db));
-    }
-
-    const INITIAL_MATERIALS = [
-      { id: 1, title: "Resumo Completo de Análise Matemática I", subject: "Engenharia · 1º Ano", author: "Gabizinho", desc: "Limites, derivadas e integrais com exercícios resolvidos de exames anteriores." },
-      { id: 2, title: "Tabela Periódica e Ligações Químicas", subject: "Química Geral", author: "ana.m", desc: "Esquema visual rápido para preparar a primeira frequência." },
-      { id: 3, title: "Sebenta de Algoritmos e Estruturas de Dados", subject: "Eng. Informática", author: "rui_eng", desc: "Árvores binárias, grafos e complexidade temporal explicados passo a passo." }
-    ];
-
-    const INITIAL_FORUM = [
-      { id: 1, title: "Como resolver integrais por partes mais depressa?", body: "Confundo sempre qual função escolher para u e dv. Alguém tem uma regra prática?", author: "ana.m", votes: 14, replies: ["Usa a regra LIATE (Logarítmicas, Inversas, Algébricas, Trigonométricas, Exponenciais)! — Gabizinho"] },
-      { id: 2, title: "Diferença entre ligação covalente polar e apolar?", body: "Sai sempre na primeira frequência de Química e ainda troco os conceitos.", author: "rui_eng", votes: 9, replies: ["Depende da diferença de eletronegatividade entre os átomos! — Baldman"] }
-    ];
-
-    let authMode = 'login';
-    let currentUser = JSON.parse(localStorage.getItem('stub_user') || 'null');
-
-    function getMaterials() {
-      return JSON.parse(localStorage.getItem('stub_materials') || JSON.stringify(INITIAL_MATERIALS));
-    }
-
-    function getForum() {
-      return JSON.parse(localStorage.getItem('stub_forum') || JSON.stringify(INITIAL_FORUM));
-    }
-
-    // 3. Navegação & Autenticação
-    function navigate(view, mode = 'login') {
-      document.getElementById('view-landing').classList.add('hidden');
-      document.getElementById('view-auth').classList.add('hidden');
-      document.getElementById('view-app').classList.add('hidden');
-
-      if (view === 'auth') {
-        setAuthMode(mode);
-        document.getElementById('view-auth').classList.remove('hidden');
-      } else if (view === 'app' && currentUser) {
-        initApp();
-        document.getElementById('view-app').classList.remove('hidden');
-      } else {
-        document.getElementById('view-landing').classList.remove('hidden');
-      }
-    }
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const isReg = authMode === 'register';
-      document.getElementById('tab-btn-login').classList.toggle('active', !isReg);
-      document.getElementById('tab-btn-register').classList.toggle('active', isReg);
-      document.getElementById('auth-title').textContent = isReg ? 'Cria a tua conta grátis' : 'Bem-vindo de volta';
-      document.getElementById('auth-subtitle').textContent = isReg ? 'Regista-te para partilhar materiais e jogar nos desafios.' : 'Entra na tua conta universitária para continuar.';
-      document.getElementById('register-fields').classList.toggle('hidden', !isReg);
-      document.getElementById('auth-submit-btn').textContent = isReg ? 'Criar conta e entrar' : 'Entrar na stub.';
-      document.getElementById('auth-error').classList.add('hidden');
-    }
-
-    function quickLogin(email, pass) {
-      document.getElementById('auth-email').value = email;
-      document.getElementById('auth-password').value = pass;
-      setAuthMode('login');
-      handleAuth(new Event('submit'));
-    }
-
-    function handleAuth(e) {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim().toLowerCase();
-      const pass = document.getElementById('auth-password').value;
-      const errEl = document.getElementById('auth-error');
-      const db = getUsersDB();
-
-      if (authMode === 'register') {
-        if (db[email]) {
-          errEl.textContent = 'Já existe uma conta registada com esse email. Muda para o separador "Entrar".';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
-        const course = document.getElementById('auth-course').value.trim() || 'Ensino Superior';
-        const newUser = { pass, name, course, role: 'Estudante', rating: '5.0 ★' };
-        db[email] = newUser;
-        saveUsersDB(db);
-
-        currentUser = { email, name: newUser.name, course: newUser.course, role: newUser.role };
-        localStorage.setItem('stub_user', JSON.stringify(currentUser));
-        navigate('app');
-        return;
-      }
-
-      const found = db[email];
-      if (!found) {
-        errEl.textContent = 'Conta não encontrada. Clica em "Criar Conta Grátis" acima para te registares!';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      if (found.pass !== pass) {
-        errEl.textContent = 'Palavra-passe incorreta. Tenta novamente.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      currentUser = { email, name: found.name, course: found.course || 'Ensino Superior', role: found.role };
-      localStorage.setItem('stub_user', JSON.stringify(currentUser));
-      navigate('app');
-    }
-
-    function logout() {
-      localStorage.removeItem('stub_user');
-      currentUser = null;
-      navigate('landing');
-    }
-
-    // 4. App Interna
-    function initApp() {
-      document.getElementById('user-name-display').textContent = currentUser.name;
-      document.getElementById('user-role-display').textContent = `${currentUser.role} · ${currentUser.course || 'Ensino Superior'}`;
-      document.getElementById('user-course-badge').textContent = currentUser.course || 'Resumo Académico';
-      document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
-      document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador');
-
-      renderMaterials();
-      renderForum();
-      renderUsers();
-      initAiChat();
-      renderWordleGrid();
-      switchTab('painel');
-    }
-
-    function switchTab(tabId) {
-      document.querySelectorAll('.app-tab').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabId);
-      });
-    }
-
-    function toggleModal(id) {
-      document.getElementById(id).classList.toggle('hidden');
-    }
-
-    // Materiais
-    function renderMaterials() {
-      const list = getMaterials();
-      document.getElementById('stat-materiais').textContent = list.length;
-      document.getElementById('materials-list').innerHTML = list.map(m => `
-        <div class="card">
-          <span class="badge" style="margin-bottom:8px;">${m.subject}</span>
-          <h3>${m.title}</h3>
-          <p style="margin:6px 0 12px;">${m.desc}</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
-            <span style="color:var(--muted-fg);">Partilhado por <strong>${m.author}</strong></span>
-            <button onclick="alert('A abrir pré-visualização de: ${m.title}')" class="btn btn-outline" style="padding:6px 12px; font-size:12px;">Abrir Resumo</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function addMaterial(e) {
-      e.preventDefault();
-      const list = getMaterials();
-      list.unshift({
-        id: Date.now(),
-        title: document.getElementById('mat-title').value,
-        subject: document.getElementById('mat-subject').value,
-        desc: document.getElementById('mat-desc').value,
-        author: currentUser.name
-      });
-      localStorage.setItem('stub_materials', JSON.stringify(list));
-      e.target.reset();
-      toggleModal('modal-material');
-      renderMaterials();
-    }
-
-    // Fórum
-    function renderForum() {
-      const list = getForum();
-      document.getElementById('stat-forum').textContent = list.length;
-      document.getElementById('forum-list').innerHTML = list.map(f => `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; gap:12px;">
-            <div>
-              <h3>${f.title}</h3>
-              <p style="margin:6px 0;">${f.body}</p>
-              <span style="font-size:12px; color:var(--muted-fg);">Por <strong>${f.author}</strong></span>
-            </div>
-            <button onclick="voteForum(${f.id})" class="btn btn-outline" style="height:fit-content;">▲ ${f.votes}</button>
-          </div>
-          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
-            ${f.replies.map(r => `<div style="background:var(--muted); padding:8px 12px; border-radius:10px; font-size:13px;">💬 ${r}</div>`).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function voteForum(id) {
-      const list = getForum().map(f => f.id === id ? { ...f, votes: f.votes + 1 } : f);
-      localStorage.setItem('stub_forum', JSON.stringify(list));
-      renderForum();
-    }
-
-    function addForumPost(e) {
-      e.preventDefault();
-      const list = getForum();
-      list.unshift({
-        id: Date.now(),
-        title: document.getElementById('forum-title').value,
-        body: document.getElementById('forum-body').value,
-        author: currentUser.name,
-        votes: 1,
-        replies: ["Tutora IA: Boa questão! Os colegas já te vão responder, ou podes pedir-me ajuda na aba Comunidades IA."]
-      });
-      localStorage.setItem('stub_forum', JSON.stringify(list));
-      e.target.reset();
-      toggleModal('modal-forum');
-      renderForum();
-    }
-
-    // Utilizadores & Admin
-    function renderUsers() {
-      const db = getUsersDB();
-      const entries = Object.entries(db);
-      document.getElementById('stat-users').textContent = entries.length;
-
-      document.getElementById('users-list').innerHTML = entries.map(([email, u]) => `
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>${u.name}</strong> <span class="badge" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">${u.role}</span><br />
-            <span style="font-size:13px; color:var(--muted-fg);">${u.course || 'Ensino Superior'} · ${u.rating || '5.0 ★'}</span>
-          </div>
-          <button onclick="alert('Avaliação positiva registada para ${u.name}!')" class="btn btn-outline">Reconhecer ★</button>
-        </div>
-      `).join('');
-
-      document.getElementById('admin-users-list').innerHTML = entries.map(([email, u]) => `
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <strong>${u.name}</strong> (${email})<br />
-            <span style="font-size:12px; color:var(--muted-fg);">Cargo: ${u.role} · Curso: ${u.course || 'Ensino Superior'}</span>
-          </div>
-          <div style="display:flex; gap:6px;">
-            ${email !== 'baldman@stub.test' ? `<button onclick="deleteUser('${email}')" class="btn btn-outline" style="color:#dc2626; padding:6px 12px; font-size:12px;">Remover</button>` : '<span style="font-size:12px; color:var(--muted-fg);">Conta Principal</span>'}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function deleteUser(email) {
-      const db = getUsersDB();
-      delete db[email];
-      saveUsersDB(db);
-      renderUsers();
-    }
-
-    // Tutora IA
-    function initAiChat() {
-      const box = document.getElementById('ai-chat-messages');
-      if (box.innerHTML.trim() !== '') return;
-      box.innerHTML = `<div class="msg msg-ai"><strong>✨ Tutora IA stub.</strong><br />Olá! Estou aqui para resumir matéria, explicar conceitos difíceis ou criar perguntas de revisão. O que estamos a estudar hoje?</div>`;
-    }
-
-    function sendAiMessage(e) {
-      e.preventDefault();
-      const input = document.getElementById('ai-chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const box = document.getElementById('ai-chat-messages');
-      box.innerHTML += `<div class="msg msg-me">${text}</div>`;
-      input.value = '';
-      box.scrollTop = box.scrollHeight;
-
-      setTimeout(() => {
-        box.innerHTML += `<div class="msg msg-ai"><strong>✨ Tutora IA stub.</strong><br />Excelente questão sobre <em>"${text}"</em>! Para dominar este tema para exame: identifica primeiro os dados conhecidos, aplica a relação fundamental da unidade e valida o resultado no final. Queres um exercício prático?</div>`;
-        box.scrollTop = box.scrollHeight;
-      }, 500);
-    }
-
-    // Mensagens Privadas
-    function sendDm(e) {
-      e.preventDefault();
-      const input = document.getElementById('dm-input');
-      if (!input.value.trim()) return;
-      const box = document.getElementById('dm-history');
-      box.innerHTML += `<div class="msg msg-me">${input.value}</div>`;
-      input.value = '';
-      box.scrollTop = box.scrollHeight;
-    }
-
-    // Desafio Diário
-    const TARGET_WORD = "ATOMO";
-    let guesses = [];
-
-    function renderWordleGrid() {
-      const grid = document.getElementById('wordle-grid');
-      let html = '';
-      for (let r = 0; r < 5; r++) {
-        const word = guesses[r] || '';
-        html += `<div class="tiles-5" style="margin-top:0;">`;
-        for (let c = 0; c < 5; c++) {
-          const letter = word[c] || '';
-          let cls = 'tile-empty';
-          if (letter) {
-            if (TARGET_WORD[c] === letter) cls = 'tile-pink';
-            else if (TARGET_WORD.includes(letter)) cls = 'tile-blue';
-            else cls = 'tile-gray';
-          }
-          html += `<div class="tile ${cls}" style="font-size:18px;">${letter}</div>`;
-        }
-        html += `</div>`;
-      }
-      grid.innerHTML = html;
-    }
-
-    function submitGuess(e) {
-      e.preventDefault();
-      const input = document.getElementById('wordle-input');
-      const guess = input.value.trim().toUpperCase();
-      if (guess.length !== 5 || guesses.length >= 5) return;
-
-      guesses.push(guess);
-      input.value = '';
-      renderWordleGrid();
-
-      const status = document.getElementById('wordle-status');
-      if (guess === TARGET_WORD) {
-        status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)! Entraste no pódio do dia.`;
-        status.style.color = '#ec4899';
-        document.getElementById('wordle-form').classList.add('hidden');
-      } else if (guesses.length >= 5) {
-        status.textContent = 'A palavra de hoje era ATOMO. Tenta novamente amanhã!';
-      }
-    }
-
-    function resetDemoData() {
-      localStorage.removeItem('stub_materials');
-      localStorage.removeItem('stub_forum');
-      localStorage.setItem('stub_users_db', JSON.stringify(SEED_USERS));
-      alert('Dados repostos com sucesso!');
-      renderMaterials();
-      renderForum();
-      renderUsers();
-    }
-
-    if (currentUser) {
-      navigate('app');
-    } else {
-      navigate('landing');
-    }
-  </script>
+  <script src="./auth.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

@@ -1,7 +1,10 @@
-const CACHE_NAME = 'stub-pwa-v2';
+const CACHE_NAME = 'stub-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
+  './style.css',
+  './auth.js',
+  './app.js',
   './manifest.json'
 ];
 
