@@ -125,7 +125,7 @@ async function saveUserProfile(e) {
 
   if (!newName) return;
 
-  const {{ error }} = await sb
+  const { error } = await sb
     .from('profiles')
     .update({ name: newName, course: newCourse, bio: newBio })
     .eq('id', currentUser.id);
@@ -136,7 +136,7 @@ async function saveUserProfile(e) {
   }
 
   if (newPass && newPass.length >= 6) {
-    const {{ error: passErr }} = await sb.auth.updateUser({ password: newPass });
+    const { error: passErr } = await sb.auth.updateUser({ password: newPass });
     if (passErr) {
       alert('Perfil guardado, mas erro ao atualizar palavra-passe: ' + passErr.message);
       return;
@@ -174,7 +174,7 @@ function isDriveUrl(url) {
 }
 
 async function fetchMaterials() {
-  const {{ data, error }} = await sb
+  const { data, error } = await sb
     .from('materials')
     .select('*')
     .order('created_at', { ascending: false });
@@ -228,7 +228,7 @@ async function addMaterial(e) {
     return;
   }
 
-  const {{ error }} = await sb.from('materials').insert({
+  const { error } = await sb.from('materials').insert({
     title: document.getElementById('mat-title').value.trim(),
     subject: document.getElementById('mat-subject').value.trim(),
     link: rawLink,
@@ -248,7 +248,7 @@ async function addMaterial(e) {
 }
 
 async function deleteMaterial(id) {
-  const {{ error }} = await sb.from('materials').delete().eq('id', id);
+  const { error } = await sb.from('materials').delete().eq('id', id);
   if (error) {
     alert('Erro ao remover material: ' + error.message);
     return;
@@ -279,28 +279,28 @@ async function loadSampleContent() {
 // FÓRUM DE DÚVIDAS E RESPOSTAS
 // =========================================================
 async function fetchForum() {
-  const {{ data: posts, error: pErr }} = await sb
+  const { data: posts, error: pErr } = await sb
     .from('forum_posts')
     .select('*')
     .order('created_at', { ascending: false });
 
-  const {{ data: replies, error: rErr }} = await sb
+  const { data: replies, error: rErr } = await sb
     .from('forum_replies')
     .select('*')
     .order('created_at', { ascending: true });
 
   if (!pErr && Array.isArray(posts)) {
-    const repliesByPost = {{}};
+    const repliesByPost = {};
     if (!rErr && Array.isArray(replies)) {
       for (const rep of replies) {
         if (!repliesByPost[rep.post_id]) repliesByPost[rep.post_id] = [];
         repliesByPost[rep.post_id].push(rep);
       }
     }
-    allForumPosts = posts.map(p => ({{
+    allForumPosts = posts.map(p => ({
       ...p,
       replies: repliesByPost[p.id] || []
-    }}));
+    }));
   }
   renderForum();
 }
@@ -321,7 +321,7 @@ function renderForum() {
     const repliesHtml = replies.map(r => {
       const canDeleteReply = currentUser.role === 'Administrador' || r.author_email === currentUser.email;
       const timeStr = r.created_at
-        ? new Date(r.created_at).toLocaleTimeString('pt-PT', {{ hour: '2-digit', minute: '2-digit' }})
+        ? new Date(r.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
         : '';
       return `
         <div class="forum-reply-item">
@@ -370,7 +370,7 @@ async function voteForum(id, currentVotes) {
 
 async function addForumPost(e) {
   e.preventDefault();
-  const {{ error }} = await sb.from('forum_posts').insert({
+  const { error } = await sb.from('forum_posts').insert({
     title: document.getElementById('forum-title').value.trim(),
     body: document.getElementById('forum-body').value.trim(),
     author: currentUser.name,
@@ -394,7 +394,7 @@ async function replyForum(e, postId) {
   const text = input.value.trim();
   if (!text) return;
 
-  const {{ error }} = await sb.from('forum_replies').insert({
+  const { error } = await sb.from('forum_replies').insert({
     post_id: postId,
     text,
     author: currentUser.name,
@@ -430,14 +430,14 @@ function getRoleBadgeClass(role) {
 }
 
 async function fetchProfiles() {
-  const {{ data, error }} = await sb
+  const { data, error } = await sb
     .from('profiles')
     .select('*')
     .order('created_at', { ascending: true });
 
   if (!error && Array.isArray(data)) {
     allProfiles = data;
-    const me = allProfiles.find(p => p.email === currentUser.email);
+    const me = allProfiles.find(p => (p.email || '').toLowerCase() === currentUser.email);
     if (me) {
       currentUser.name = me.name;
       currentUser.course = me.course || 'Ensino Superior';
@@ -453,19 +453,22 @@ function renderUsers() {
   const activeProfiles = allProfiles.filter(u => !u.banned);
   document.getElementById('stat-users').textContent = activeProfiles.length;
 
-  document.getElementById('users-list').innerHTML = activeProfiles.map(u => `
-    <div class="card user-row">
-      <div>
-        <strong>${escapeHTML(u.name)}</strong>
-        <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role)}</span><br />
-        <span style="font-size:13px; color:var(--muted-fg);">${escapeHTML(u.course || 'Ensino Superior')}</span>
-        ${u.bio ? `<p style="font-size:12px; color:var(--muted-fg); margin-top:4px;">${escapeHTML(u.bio)}</p>` : ''}
+  document.getElementById('users-list').innerHTML = activeProfiles.map(u => {
+    const emailLower = (u.email || '').toLowerCase();
+    return `
+      <div class="card user-row">
+        <div>
+          <strong>${escapeHTML(u.name)}</strong>
+          <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role)}</span><br />
+          <span style="font-size:13px; color:var(--muted-fg);">${escapeHTML(u.course || 'Ensino Superior')}</span>
+          ${u.bio ? `<p style="font-size:12px; color:var(--muted-fg); margin-top:4px;">${escapeHTML(u.bio)}</p>` : ''}
+        </div>
+        ${emailLower !== currentUser.email
+          ? `<button type="button" onclick="startChatWith('${escapeHTML(emailLower)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
+          : `<button type="button" onclick="switchTab('perfil')" class="btn btn-ghost btn-xs">Editar perfil</button>`}
       </div>
-      ${u.email !== currentUser.email
-        ? `<button type="button" onclick="startChatWith('${escapeHTML(u.email)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
-        : `<button type="button" onclick="switchTab('perfil')" class="btn btn-ghost btn-xs">Editar perfil</button>`}
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   const searchInput = document.getElementById('admin-search');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -476,7 +479,7 @@ function renderUsers() {
   );
 
   document.getElementById('admin-users-list').innerHTML = filtered.map(u => {
-    const isSelf = u.email === currentUser.email;
+    const isSelf = (u.email || '').toLowerCase() === currentUser.email;
     const isBanned = Boolean(u.banned);
     return `
       <div class="card user-row ${isBanned ? 'user-row-banned' : ''}">
@@ -556,7 +559,7 @@ function populateDmRecipients() {
   const dmInput = document.getElementById('dm-input');
   const dmSubmit = document.querySelector('#dm-form button[type="submit"]');
 
-  const others = allProfiles.filter(u => u.email !== currentUser.email && !u.banned);
+  const others = allProfiles.filter(u => (u.email || '').toLowerCase() !== currentUser.email && !u.banned);
 
   if (others.length === 0) {
     select.innerHTML = `<option value="">Sem outros membros registados</option>`;
@@ -569,45 +572,48 @@ function populateDmRecipients() {
   dmInput.disabled = false;
   dmSubmit.disabled = false;
 
-  const currentVal = select.value;
-  select.innerHTML = others.map(u =>
-    `<option value="${escapeHTML(u.email)}">${escapeHTML(u.name)} (${escapeHTML(u.email)})</option>`
-  ).join('');
+  const currentVal = (select.value || '').toLowerCase();
+  select.innerHTML = others.map(u => {
+    const emailLower = (u.email || '').toLowerCase();
+    return `<option value="${escapeHTML(emailLower)}">${escapeHTML(u.name)} (${escapeHTML(emailLower)})</option>`;
+  }).join('');
 
-  if (currentVal && others.some(u => u.email === currentVal)) {
+  if (currentVal && others.some(u => (u.email || '').toLowerCase() === currentVal)) {
     select.value = currentVal;
   }
   renderDmHistory();
 }
 
 function startChatWith(email) {
-  if (email === currentUser.email) return;
+  const emailLower = (email || '').toLowerCase();
+  if (!emailLower || emailLower === currentUser.email) return;
   switchTab('mensagens');
   populateDmRecipients();
   const select = document.getElementById('dm-recipient');
-  select.value = email;
+  select.value = emailLower;
   renderDmHistory();
 }
 
 async function renderDmHistory() {
   const recipient = (document.getElementById('dm-recipient').value || '').toLowerCase();
+  const me = (currentUser.email || '').toLowerCase();
   const box = document.getElementById('dm-history');
   const badge = document.getElementById('dm-privacy-badge');
 
-  if (!recipient || recipient === currentUser.email) {
+  if (!recipient || recipient === me) {
     badge.textContent = '🔒 Sem destinatário selecionado';
     box.innerHTML = `<div class="msg msg-ai">Seleciona outro membro registado na lista acima para iniciar uma conversa privada 1-para-1.</div>`;
     return;
   }
 
-  const targetProfile = allProfiles.find(u => u.email === recipient);
+  const targetProfile = allProfiles.find(u => (u.email || '').toLowerCase() === recipient);
   const recipientName = targetProfile ? targetProfile.name : recipient;
   badge.textContent = `🔒 Privado: tu & ${recipientName}`;
 
-  const {{ data, error }} = await sb
+  const { data, error } = await sb
     .from('private_messages')
     .select('*')
-    .or(`and(sender_email.eq.${currentUser.email},recipient_email.eq.${recipient}),and(sender_email.eq.${recipient},recipient_email.eq.${currentUser.email})`)
+    .or(`and(sender_email.ilike."${me}",recipient_email.ilike."${recipient}"),and(sender_email.ilike."${recipient}",recipient_email.ilike."${me}")`)
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -622,10 +628,10 @@ async function renderDmHistory() {
   }
 
   box.innerHTML = currentDmMessages.map(m => {
-    const isMine = m.sender_email === currentUser.email;
+    const isMine = (m.sender_email || '').toLowerCase() === me;
     const senderLabel = isMine ? 'Tu' : escapeHTML(recipientName);
     const timeStr = m.created_at
-      ? new Date(m.created_at).toLocaleTimeString('pt-PT', {{ hour: '2-digit', minute: '2-digit' }})
+      ? new Date(m.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
       : '';
     return `
       <div class="msg ${isMine ? 'msg-me' : 'msg-ai'}">
@@ -640,13 +646,14 @@ async function renderDmHistory() {
 async function sendDm(e) {
   e.preventDefault();
   const recipient = (document.getElementById('dm-recipient').value || '').toLowerCase();
+  const me = (currentUser.email || '').toLowerCase();
   const input = document.getElementById('dm-input');
   const text = input.value.trim();
 
-  if (!recipient || recipient === currentUser.email || !text) return;
+  if (!recipient || recipient === me || !text) return;
 
-  const {{ error }} = await sb.from('private_messages').insert({
-    sender_email: currentUser.email,
+  const { error } = await sb.from('private_messages').insert({
+    sender_email: me,
     recipient_email: recipient,
     text
   });
@@ -664,9 +671,9 @@ async function sendDm(e) {
 // DESAFIO DIÁRIO (PALAVRAS DE 5 LETRAS)
 // =========================================================
 const WORD_BANK = [
-  {{ word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' }},
-  {{ word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' }},
-  {{ word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' }}
+  { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
+  { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
+  { word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' }
 ].filter(item => item.word.length === 5);
 
 let wordIndex = 0;
@@ -703,11 +710,11 @@ function renderWordleGrid() {
     for (let c = 0; c < 5; c++) {
       const letter = word[c] || '';
       let cls = 'tile-empty';
-      if (letter) {{
+      if (letter) {
         if (target[c] === letter) cls = 'tile-pink';
         else if (target.includes(letter)) cls = 'tile-blue';
         else cls = 'tile-gray';
-      }}
+      }
       html += `<div class="tile ${cls}">${letter}</div>`;
     }
     html += `</div>`;
@@ -728,14 +735,14 @@ function submitGuess(e) {
   renderWordleGrid();
 
   const status = document.getElementById('wordle-status');
-  if (guess === target) {{
+  if (guess === target) {
     status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)!`;
     status.style.color = '#ec4899';
     document.getElementById('wordle-form').classList.add('hidden');
-  }} else if (guesses.length >= 5) {{
+  } else if (guesses.length >= 5) {
     status.style.color = 'var(--muted-fg)';
     status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
-  }}
+  }
 }
 
 function escapeHTML(str) {
