@@ -76,7 +76,7 @@
         <div class="card">
           <span class="feat-icon">💬</span>
           <h3>Fórum académico</h3>
-          <p>Coloca questões por cadeira, troca respostas objetivas e vota nas melhores soluções.</p>
+          <p>Coloca questões por cadeira, responde às dúvidas dos colegas e vota nas melhores soluções.</p>
         </div>
         <div class="card">
           <span class="feat-icon">✨</span>
@@ -85,13 +85,13 @@
         </div>
         <div class="card">
           <span class="feat-icon">✉️</span>
-          <h3>Mensagens diretas</h3>
-          <p>Comunica diretamente com outros estudantes e tutores registados na plataforma.</p>
+          <h3>Mensagens privadas</h3>
+          <p>Conversas 1-para-1 exclusivas entre remetente e destinatário.</p>
         </div>
         <div class="card">
-          <span class="feat-icon">🛡️</span>
-          <h3>Gestão e moderação</h3>
-          <p>Atribui cargos, controla o acesso de contas e mantém a organização da comunidade.</p>
+          <span class="feat-icon">👤</span>
+          <h3>Perfil académico</h3>
+          <p>Personaliza o teu nome, curso, ano, universidade e biografia de estudo.</p>
         </div>
         <div class="card">
           <span class="feat-icon">🏆</span>
@@ -119,27 +119,27 @@
         <h2 id="auth-title" class="auth-heading">Iniciar sessão</h2>
         <p id="auth-subtitle" class="auth-sub">Acede à tua área de estudo na stub.</p>
 
-        <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()" class="btn btn-google btn-block">
+        <button type="button" id="google-signin-btn" onclick="toggleGoogleForm()" class="btn btn-google btn-block">
           <span class="google-icon" aria-hidden="true">G</span>
           <span>Continuar com Google</span>
         </button>
 
-        <div id="google-profile-box" class="google-profile-box hidden">
-          <p class="google-profile-title">Completa os teus dados académicos</p>
-          <div class="form-group">
-            <label for="google-name">Nome completo</label>
-            <input type="text" id="google-name" class="input" placeholder="Ex: Sofia Ferreira" />
-          </div>
+        <form id="google-profile-box" class="google-profile-box hidden" onsubmit="confirmGoogleSignIn(event)">
+          <p class="google-profile-title">Acesso com conta Google</p>
           <div class="form-group">
             <label for="google-email">Email Google</label>
-            <input type="email" id="google-email" class="input" placeholder="nome@gmail.com" />
+            <input type="email" id="google-email" class="input" required placeholder="o.teu.email@gmail.com" />
+          </div>
+          <div class="form-group">
+            <label for="google-name">Nome de apresentação</label>
+            <input type="text" id="google-name" class="input" placeholder="Ex: Sofia Ferreira" />
           </div>
           <div class="form-group">
             <label for="google-course">Curso / Instituição</label>
             <input type="text" id="google-course" class="input" placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
           </div>
-          <button type="button" onclick="confirmGoogleSignIn()" class="btn btn-primary btn-block">Entrar com conta Google</button>
-        </div>
+          <button type="submit" class="btn btn-primary btn-block">Continuar com este email</button>
+        </form>
 
         <div class="auth-divider"><span>ou com email e palavra-passe</span></div>
 
@@ -157,7 +157,7 @@
 
           <div class="form-group">
             <label for="auth-email">Email</label>
-            <input type="email" id="auth-email" class="input" required placeholder="nome@universidade.pt" />
+            <input type="email" id="auth-email" class="input" required placeholder="o.teu.email@universidade.pt" />
           </div>
           <div class="form-group">
             <label for="auth-password">Palavra-passe</label>
@@ -188,10 +188,11 @@
           <button type="button" class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">✉️ Mensagens</button>
           <button type="button" class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">🏆 Desafio Diário</button>
           <button type="button" class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">👥 Membros</button>
+          <button type="button" class="nav-btn" data-tab="perfil" onclick="switchTab('perfil')">👤 O Meu Perfil</button>
           <button type="button" id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">🛡️ Administração</button>
         </nav>
 
-        <div class="sidebar-footer">
+        <div class="sidebar-footer" onclick="switchTab('perfil')" style="cursor:pointer;" title="Editar perfil">
           <strong id="user-name-display">Utilizador</strong><br />
           <span id="user-role-display" class="sidebar-role">Estudante</span>
         </div>
@@ -204,11 +205,12 @@
             <span class="badge" id="user-course-badge">Ensino Superior</span>
             <h2 id="welcome-heading" class="welcome-title">Olá! 👋</h2>
             <p class="welcome-text">
-              Acede aos teus materiais ligados ao Google Drive, participa nas discussões do fórum ou resolve o desafio diário.
+              Acede aos teus materiais ligados ao Google Drive, participa nas discussões do fórum ou edita o teu perfil académico.
             </p>
             <div class="welcome-actions">
               <button type="button" onclick="switchTab('materiais')" class="btn btn-primary">Ver Materiais</button>
-              <button type="button" onclick="switchTab('jogos')" class="btn btn-outline">Desafio Diário</button>
+              <button type="button" onclick="switchTab('forum')" class="btn btn-outline">Abrir Fórum</button>
+              <button type="button" onclick="switchTab('perfil')" class="btn btn-outline">Editar Perfil</button>
             </div>
           </div>
 
@@ -240,7 +242,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">Fórum de Dúvidas</h2>
-              <p class="section-sub">Coloca dúvidas académicas e partilha respostas diretas.</p>
+              <p class="section-sub">Coloca dúvidas académicas e responde diretamente às questões dos colegas.</p>
             </div>
             <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-primary">+ Nova pergunta</button>
           </div>
@@ -264,17 +266,19 @@
           </div>
         </section>
 
-        <!-- TAB: MENSAGENS -->
+        <!-- TAB: MENSAGENS PRIVADAS -->
         <section id="tab-mensagens" class="app-tab hidden">
-          <h2 class="section-title mb-14">Mensagens Privadas</h2>
+          <h2 class="section-title">Mensagens Privadas</h2>
+          <p class="section-sub mb-14">Conversas privadas 1-para-1 visíveis apenas entre ti e o destinatário selecionado.</p>
           <div class="card">
             <div class="dm-toolbar">
-              <label for="dm-recipient" class="dm-label">Destinatário:</label>
+              <label for="dm-recipient" class="dm-label">Conversa privada com:</label>
               <select id="dm-recipient" class="input dm-select" onchange="renderDmHistory()"></select>
+              <span id="dm-privacy-badge" class="pill-tag">🔒 Privado (1-para-1)</span>
             </div>
             <div id="dm-history" class="chat-box chat-box-sm"></div>
-            <form onsubmit="sendDm(event)" class="chat-form">
-              <input type="text" id="dm-input" class="input" placeholder="Escreve uma mensagem..." required />
+            <form id="dm-form" onsubmit="sendDm(event)" class="chat-form">
+              <input type="text" id="dm-input" class="input" placeholder="Escreve uma mensagem privada..." required />
               <button type="submit" class="btn btn-primary">Enviar</button>
             </form>
           </div>
@@ -306,6 +310,43 @@
             </div>
           </div>
           <div id="users-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB: O MEU PERFIL -->
+        <section id="tab-perfil" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">O Meu Perfil</h2>
+              <p class="section-sub">Atualiza os teus dados académicos e a tua palavra-passe.</p>
+            </div>
+          </div>
+
+          <div class="card" style="max-width: 560px;">
+            <form onsubmit="saveUserProfile(event)">
+              <div class="form-group">
+                <label for="prof-email">Email da conta (não editável)</label>
+                <input type="email" id="prof-email" class="input" disabled />
+              </div>
+              <div class="form-group">
+                <label for="prof-name">Nome de apresentação</label>
+                <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" />
+              </div>
+              <div class="form-group">
+                <label for="prof-course">Curso / Área de Estudo</label>
+                <input type="text" id="prof-course" class="input" required placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
+              </div>
+              <div class="form-group">
+                <label for="prof-bio">Biografia / Cadeiras de interesse (opcional)</label>
+                <textarea id="prof-bio" class="input" rows="3" placeholder="Ex: 3º ano · Interesse em Robótica, Programação e Sistemas Digitais"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter a atual)</label>
+                <input type="password" id="prof-new-pass" class="input" minlength="4" placeholder="Mínimo 4 caracteres" />
+              </div>
+              <p id="prof-feedback" class="success-banner hidden"></p>
+              <button type="submit" class="btn btn-primary">Guardar alterações</button>
+            </form>
+          </div>
         </section>
 
         <!-- TAB: ADMINISTRAÇÃO -->

@@ -1,5 +1,5 @@
 // =========================================================
-// MÓDULO PRINCIPAL DA APLICAÇÃO & ADMINISTRAÇÃO
+// MÓDULO PRINCIPAL DA APLICAÇÃO, FÓRUM, PERFIL E DMs PRIVADAS
 // =========================================================
 
 if ('serviceWorker' in navigator) {
@@ -23,7 +23,6 @@ document.getElementById('pwa-install-btn').addEventListener('click', async () =>
   document.getElementById('pwa-banner').classList.add('hidden');
 });
 
-// Exemplo simples e discreto (só carregado quando o utilizador clica em "Carregar exemplo simples")
 const SIMPLE_SAMPLE_MATERIALS = [
   {
     id: 101,
@@ -40,8 +39,9 @@ const SIMPLE_SAMPLE_FORUM = [
   {
     id: 201,
     title: 'Como organizar resumos por cadeira no Google Drive?',
-    body: 'Exemplo simples de tópico no fórum para tirar dúvidas entre colegas.',
+    body: 'Exemplo simples de tópico no fórum para colocar questões e responder aos colegas.',
     author: 'Exemplo',
+    authorEmail: 'exemplo@stub.app',
     votes: 1,
     replies: []
   }
@@ -82,6 +82,9 @@ function navigate(view, mode = 'login') {
       logout();
       return;
     }
+    currentUser.name = record.name;
+    currentUser.course = record.course || 'Ensino Superior';
+    currentUser.bio = record.bio || '';
     currentUser.role = record.role;
     initApp();
     document.getElementById('view-app').classList.remove('hidden');
@@ -90,14 +93,18 @@ function navigate(view, mode = 'login') {
   }
 }
 
-function initApp() {
+function syncUserHeaderUI() {
   document.getElementById('user-name-display').textContent = currentUser.name;
   document.getElementById('user-role-display').textContent = `${currentUser.role} · ${currentUser.course || 'Ensino Superior'}`;
   document.getElementById('user-course-badge').textContent = currentUser.course || 'Ensino Superior';
   document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
   document.getElementById('stat-role').textContent = currentUser.role;
   document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador');
+}
 
+function initApp() {
+  syncUserHeaderUI();
+  loadProfileForm();
   renderMaterials();
   renderForum();
   renderUsers();
@@ -113,13 +120,70 @@ function switchTab(tabId) {
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tabId);
   });
+  if (tabId === 'perfil') {
+    loadProfileForm();
+  }
 }
 
 function toggleModal(id) {
   document.getElementById(id).classList.toggle('hidden');
 }
 
-// Materiais com ligação externa / Google Drive
+// =========================================================
+// O MEU PERFIL (EDIÇÃO COMPLETA)
+// =========================================================
+function loadProfileForm() {
+  if (!currentUser) return;
+  document.getElementById('prof-email').value = currentUser.email;
+  document.getElementById('prof-name').value = currentUser.name || '';
+  document.getElementById('prof-course').value = currentUser.course || '';
+  document.getElementById('prof-bio').value = currentUser.bio || '';
+  document.getElementById('prof-new-pass').value = '';
+  document.getElementById('prof-feedback').classList.add('hidden');
+}
+
+async function saveUserProfile(e) {
+  e.preventDefault();
+  const db = getUsersDB();
+  const record = db[currentUser.email];
+  if (!record) return;
+
+  const newName = document.getElementById('prof-name').value.trim();
+  const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
+  const newBio = document.getElementById('prof-bio').value.trim();
+  const newPass = document.getElementById('prof-new-pass').value;
+
+  if (!newName) return;
+
+  record.name = newName;
+  record.course = newCourse;
+  record.bio = newBio;
+
+  if (newPass && newPass.length >= 4) {
+    record.passHash = await hashPassword(newPass);
+  }
+
+  db[currentUser.email] = record;
+  saveUsersDB(db);
+
+  currentUser.name = newName;
+  currentUser.course = newCourse;
+  currentUser.bio = newBio;
+  localStorage.setItem('stub_user', JSON.stringify(currentUser));
+
+  syncUserHeaderUI();
+  renderUsers();
+  populateDmRecipients();
+
+  document.getElementById('prof-new-pass').value = '';
+  const feedbackEl = document.getElementById('prof-feedback');
+  feedbackEl.textContent = 'Perfil atualizado com sucesso.';
+  feedbackEl.classList.remove('hidden');
+}
+
+// =========================================================
+// BANCO DE MATERIAIS (COM LINKS GOOGLE DRIVE)
+// =========================================================
 function isValidHttpUrl(value) {
   if (!value) return false;
   try {
@@ -200,7 +264,9 @@ function deleteMaterial(id) {
   renderMaterials();
 }
 
-// Fórum
+// =========================================================
+// FÓRUM DE DÚVIDAS (COM RESPOSTAS)
+// =========================================================
 function renderForum() {
   const list = getForum();
   document.getElementById('stat-forum').textContent = list.length;
@@ -211,30 +277,53 @@ function renderForum() {
     return;
   }
 
-  container.innerHTML = list.map(f => `
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; gap:12px;">
-        <div>
-          <h3>${escapeHTML(f.title)}</h3>
-          <p style="margin:6px 0;">${escapeHTML(f.body)}</p>
-          <span style="font-size:12px; color:var(--muted-fg);">Por <strong>${escapeHTML(f.author)}</strong></span>
-        </div>
-        <div style="display:flex; gap:6px; height:fit-content;">
-          <button type="button" onclick="voteForum(${f.id})" class="btn btn-outline btn-xs">▲ ${f.votes}</button>
-          ${currentUser.role === 'Administrador'
-            ? `<button type="button" onclick="deleteForumPost(${f.id})" class="btn btn-outline btn-xs btn-danger">✕</button>`
+  container.innerHTML = list.map(f => {
+    const replies = Array.isArray(f.replies) ? f.replies : [];
+    const canDeletePost = currentUser.role === 'Administrador' || f.authorEmail === currentUser.email;
+
+    const repliesHtml = replies.map((r, idx) => {
+      const replyObj = typeof r === 'string'
+        ? { id: idx, text: r, author: '', authorEmail: '', time: '' }
+        : r;
+      const canDeleteReply = currentUser.role === 'Administrador' || replyObj.authorEmail === currentUser.email;
+      return `
+        <div class="forum-reply-item">
+          <div>
+            <div>💬 ${escapeHTML(replyObj.text)}</div>
+            ${replyObj.author ? `<span class="forum-reply-meta">Respondido por <strong>${escapeHTML(replyObj.author)}</strong>${replyObj.time ? ' · ' + escapeHTML(replyObj.time) : ''}</span>` : ''}
+          </div>
+          ${canDeleteReply
+            ? `<button type="button" onclick="deleteForumReply(${f.id}, ${idx})" class="btn btn-ghost btn-xs btn-danger" title="Apagar resposta">✕</button>`
             : ''}
         </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:12px;">
+          <div>
+            <h3>${escapeHTML(f.title)}</h3>
+            <p style="margin:6px 0;">${escapeHTML(f.body)}</p>
+            <span style="font-size:12px; color:var(--muted-fg);">Colocada por <strong>${escapeHTML(f.author)}</strong> · ${replies.length} resposta(s)</span>
+          </div>
+          <div style="display:flex; gap:6px; height:fit-content;">
+            <button type="button" onclick="voteForum(${f.id})" class="btn btn-outline btn-xs" title="Apoiar dúvida">▲ ${f.votes}</button>
+            ${canDeletePost
+              ? `<button type="button" onclick="deleteForumPost(${f.id})" class="btn btn-outline btn-xs btn-danger" title="Apagar tópico">✕</button>`
+              : ''}
+          </div>
+        </div>
+        <div class="forum-replies-box">
+          ${repliesHtml}
+          <form onsubmit="replyForum(event, ${f.id})" class="forum-reply-form">
+            <input type="text" class="input" style="padding:8px 11px; font-size:13px;" placeholder="Escreve a tua resposta à dúvida..." required />
+            <button type="submit" class="btn btn-primary btn-xs">Responder</button>
+          </form>
+        </div>
       </div>
-      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
-        ${(f.replies || []).map(r => `<div style="background:var(--muted); padding:8px 12px; border-radius:10px; font-size:13px;">💬 ${escapeHTML(r)}</div>`).join('')}
-        <form onsubmit="replyForum(event, ${f.id})" style="display:flex; gap:6px; margin-top:4px;">
-          <input type="text" class="input" style="padding:7px 10px; font-size:13px;" placeholder="Escrever resposta..." required />
-          <button type="submit" class="btn btn-outline btn-xs">Responder</button>
-        </form>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function voteForum(id) {
@@ -251,6 +340,7 @@ function addForumPost(e) {
     title: document.getElementById('forum-title').value.trim(),
     body: document.getElementById('forum-body').value.trim(),
     author: currentUser.name,
+    authorEmail: currentUser.email,
     votes: 1,
     replies: []
   });
@@ -265,9 +355,38 @@ function replyForum(e, id) {
   const input = e.target.querySelector('input');
   const text = input.value.trim();
   if (!text) return;
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+
   const list = getForum().map(f => {
     if (f.id === id) {
-      return { ...f, replies: [...(f.replies || []), `${text} — ${currentUser.name}`] };
+      const existingReplies = Array.isArray(f.replies) ? f.replies : [];
+      return {
+        ...f,
+        replies: [
+          ...existingReplies,
+          {
+            id: Date.now(),
+            text,
+            author: currentUser.name,
+            authorEmail: currentUser.email,
+            time: timeStr
+          }
+        ]
+      };
+    }
+    return f;
+  });
+  localStorage.setItem('stub_forum', JSON.stringify(list));
+  renderForum();
+}
+
+function deleteForumReply(postId, replyIdx) {
+  const list = getForum().map(f => {
+    if (f.id === postId && Array.isArray(f.replies)) {
+      const updated = f.replies.filter((_, i) => i !== replyIdx);
+      return { ...f, replies: updated };
     }
     return f;
   });
@@ -281,7 +400,9 @@ function deleteForumPost(id) {
   renderForum();
 }
 
-// Membros & Administração
+// =========================================================
+// MEMBROS & ADMINISTRAÇÃO
+// =========================================================
 function getRoleBadgeClass(role) {
   if (role === 'Administrador') return 'badge-admin';
   if (role === 'Tutor') return 'badge-tutor';
@@ -300,10 +421,11 @@ function renderUsers() {
         <strong>${escapeHTML(u.name)}</strong>
         <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role)}</span><br />
         <span style="font-size:13px; color:var(--muted-fg);">${escapeHTML(u.course || 'Ensino Superior')}</span>
+        ${u.bio ? `<p style="font-size:12px; color:var(--muted-fg); margin-top:4px;">${escapeHTML(u.bio)}</p>` : ''}
       </div>
       ${email !== currentUser.email
-        ? `<button type="button" onclick="startChatWith('${escapeHTML(email)}')" class="btn btn-outline btn-xs">Mensagem</button>`
-        : '<span style="font-size:12px; color:var(--muted-fg);">A tua conta</span>'}
+        ? `<button type="button" onclick="startChatWith('${escapeHTML(email)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
+        : `<button type="button" onclick="switchTab('perfil')" class="btn btn-ghost btn-xs">Editar perfil</button>`}
     </div>
   `).join('');
 
@@ -379,7 +501,9 @@ function clearAllContent() {
   renderDmHistory();
 }
 
-// Tutoria IA
+// =========================================================
+// TUTORIA IA
+// =========================================================
 function initAiChat() {
   const box = document.getElementById('ai-chat-messages');
   if (box.innerHTML.trim() !== '') return;
@@ -403,17 +527,28 @@ function sendAiMessage(e) {
   }, 400);
 }
 
-// Mensagens Privadas
+// =========================================================
+// MENSAGENS PRIVADAS (ESTRITAMENTE 1-PARA-1 ENTRE 2 CONTAS)
+// =========================================================
 function populateDmRecipients() {
   const select = document.getElementById('dm-recipient');
+  const dmInput = document.getElementById('dm-input');
+  const dmSubmit = document.querySelector('#dm-form button[type="submit"]');
   const db = getUsersDB();
+
+  // Apenas outros utilizadores registados e ativos (exclui a própria conta)
   const others = Object.entries(db).filter(([email, u]) => email !== currentUser.email && !u.banned);
 
   if (others.length === 0) {
-    select.innerHTML = `<option value="">Sem outros membros disponíveis</option>`;
+    select.innerHTML = `<option value="">Nenhum outro membro registado</option>`;
+    dmInput.disabled = true;
+    dmSubmit.disabled = true;
     renderDmHistory();
     return;
   }
+
+  dmInput.disabled = false;
+  dmSubmit.disabled = false;
 
   const currentVal = select.value;
   select.innerHTML = others.map(([email, u]) =>
@@ -427,33 +562,59 @@ function populateDmRecipients() {
 }
 
 function startChatWith(email) {
+  if (email === currentUser.email) return;
   switchTab('mensagens');
   const select = document.getElementById('dm-recipient');
   select.value = email;
   renderDmHistory();
 }
 
+// Chave única e ordenada entre dois emails específicos: "emailA__emailB"
 function getConversationKey(emailA, emailB) {
-  return [emailA, emailB].sort().join('__');
+  return [emailA.toLowerCase(), emailB.toLowerCase()].sort().join('__');
 }
 
 function renderDmHistory() {
   const recipient = document.getElementById('dm-recipient').value;
   const box = document.getElementById('dm-history');
-  if (!recipient) {
-    box.innerHTML = `<div class="msg msg-ai">As conversas diretas ficam disponíveis assim que existirem outros membros registados.</div>`;
+  const badge = document.getElementById('dm-privacy-badge');
+
+  if (!recipient || recipient === currentUser.email) {
+    badge.textContent = '🔒 Sem destinatário selecionado';
+    box.innerHTML = `<div class="msg msg-ai">Cria outra conta (ou aguarda que um colega se registe) para iniciar uma conversa privada 1-para-1.</div>`;
     return;
   }
+
+  const db = getUsersDB();
+  const recipientName = db[recipient] ? db[recipient].name : recipient;
+  badge.textContent = `🔒 Apenas entre ti e ${recipientName}`;
+
   const dms = getDMs();
   const key = getConversationKey(currentUser.email, recipient);
-  const msgs = dms[key] || [];
-  if (msgs.length === 0) {
-    box.innerHTML = `<div class="msg msg-ai">Sem mensagens nesta conversa. Escreve a primeira mensagem abaixo.</div>`;
+  const thread = dms[key] || [];
+
+  // Filtra estritamente mensagens pertencentes apenas a estes dois participantes
+  const privateMsgs = thread.filter(m =>
+    (m.from === currentUser.email && m.to === recipient) ||
+    (m.from === recipient && m.to === currentUser.email)
+  );
+
+  if (privateMsgs.length === 0) {
+    box.innerHTML = `<div class="msg msg-ai">Esta conversa é privada entre <strong>${escapeHTML(currentUser.name)}</strong> e <strong>${escapeHTML(recipientName)}</strong>. Escreve a primeira mensagem abaixo.</div>`;
     return;
   }
-  box.innerHTML = msgs.map(m =>
-    `<div class="msg ${m.from === currentUser.email ? 'msg-me' : 'msg-ai'}">${escapeHTML(m.text)}</div>`
-  ).join('');
+
+  box.innerHTML = privateMsgs.map(m => {
+    const isMine = m.from === currentUser.email;
+    const senderLabel = isMine ? 'Tu' : escapeHTML(recipientName);
+    const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '';
+    return `
+      <div class="msg ${isMine ? 'msg-me' : 'msg-ai'}">
+        <div>${escapeHTML(m.text)}</div>
+        <span class="msg-meta">${senderLabel}${timeStr ? ' · ' + timeStr : ''}</span>
+      </div>
+    `;
+  }).join('');
   box.scrollTop = box.scrollHeight;
 }
 
@@ -462,19 +623,28 @@ function sendDm(e) {
   const recipient = document.getElementById('dm-recipient').value;
   const input = document.getElementById('dm-input');
   const text = input.value.trim();
-  if (!recipient || !text) return;
+
+  if (!recipient || recipient === currentUser.email || !text) return;
 
   const dms = getDMs();
   const key = getConversationKey(currentUser.email, recipient);
-  if (!dms[key]) dms[key] = [];
-  dms[key].push({ from: currentUser.email, text, ts: Date.now() });
-  localStorage.setItem('stub_dms', JSON.stringify(dms));
+  if (!Array.isArray(dms[key])) dms[key] = [];
 
+  dms[key].push({
+    from: currentUser.email,
+    to: recipient,
+    text,
+    ts: Date.now()
+  });
+
+  localStorage.setItem('stub_dms', JSON.stringify(dms));
   input.value = '';
   renderDmHistory();
 }
 
-// Desafio Diário
+// =========================================================
+// DESAFIO DIÁRIO
+// =========================================================
 const TARGET_WORD = 'ATOMO';
 let guesses = [];
 
