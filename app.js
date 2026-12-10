@@ -1,5 +1,5 @@
 // =========================================================
-// MÓDULO PRINCIPAL DA APLICAÇÃO, FÓRUM, PERFIL, DMs E DESAFIO
+// APLICAÇÃO LIGADA AO SUPABASE (PERFIS, MATERIAIS, FÓRUM, DMs)
 // =========================================================
 
 if ('serviceWorker' in navigator) {
@@ -23,48 +23,22 @@ document.getElementById('pwa-install-btn').addEventListener('click', async () =>
   document.getElementById('pwa-banner').classList.add('hidden');
 });
 
-const SIMPLE_SAMPLE_MATERIALS = [
-  {
-    id: 101,
-    title: 'Guia Rápido — Derivadas e Integrais',
-    subject: 'Análise Matemática I',
-    link: 'https://drive.google.com/drive/my-drive',
-    desc: 'Exemplo de registo com ligação direta a um ficheiro ou pasta do Google Drive.',
-    author: 'Exemplo',
-    authorEmail: 'exemplo@stub.app'
-  }
-];
+let allProfiles = [];
+let allMaterials = [];
+let allForumPosts = [];
+let currentDmMessages = [];
 
-const SIMPLE_SAMPLE_FORUM = [
-  {
-    id: 201,
-    title: 'Como organizar resumos por cadeira no Google Drive?',
-    body: 'Exemplo simples de tópico no fórum para colocar questões e responder aos colegas.',
-    author: 'Exemplo',
-    authorEmail: 'exemplo@stub.app',
-    votes: 1,
-    replies: []
-  }
-];
+const SIMPLE_SAMPLE_MATERIAL = {
+  title: 'Guia Rápido — Derivadas e Integrais',
+  subject: 'Análise Matemática I',
+  link: 'https://drive.google.com/drive/my-drive',
+  description: 'Exemplo de registo com ligação direta a um ficheiro ou pasta do Google Drive.'
+};
 
-function getMaterials() {
-  return JSON.parse(localStorage.getItem('stub_materials') || '[]');
-}
-
-function getForum() {
-  return JSON.parse(localStorage.getItem('stub_forum') || '[]');
-}
-
-function getDMs() {
-  return JSON.parse(localStorage.getItem('stub_dms') || '{}');
-}
-
-function loadSampleContent() {
-  localStorage.setItem('stub_materials', JSON.stringify(SIMPLE_SAMPLE_MATERIALS));
-  localStorage.setItem('stub_forum', JSON.stringify(SIMPLE_SAMPLE_FORUM));
-  renderMaterials();
-  renderForum();
-}
+const SIMPLE_SAMPLE_FORUM = {
+  title: 'Como organizar resumos por cadeira no Google Drive?',
+  body: 'Exemplo simples de tópico no fórum para colocar questões e responder aos colegas.'
+};
 
 // Navegação
 function navigate(view, mode = 'login') {
@@ -76,16 +50,6 @@ function navigate(view, mode = 'login') {
     setAuthMode(mode);
     document.getElementById('view-auth').classList.remove('hidden');
   } else if (view === 'app' && currentUser) {
-    const db = getUsersDB();
-    const record = db[currentUser.email];
-    if (!record || record.banned) {
-      logout();
-      return;
-    }
-    currentUser.name = record.name;
-    currentUser.course = record.course || 'Ensino Superior';
-    currentUser.bio = record.bio || '';
-    currentUser.role = record.role;
     initApp();
     document.getElementById('view-app').classList.remove('hidden');
   } else {
@@ -102,16 +66,22 @@ function syncUserHeaderUI() {
   document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador');
 }
 
-function initApp() {
+async function initApp() {
   syncUserHeaderUI();
   loadProfileForm();
-  renderMaterials();
-  renderForum();
-  renderUsers();
-  populateDmRecipients();
   initAiChat();
   setupWordleRound();
   switchTab('painel');
+  await refreshAllData();
+}
+
+async function refreshAllData() {
+  await Promise.all([
+    fetchProfiles(),
+    fetchMaterials(),
+    fetchForum()
+  ]);
+  populateDmRecipients();
 }
 
 function switchTab(tabId) {
@@ -147,45 +117,47 @@ function loadProfileForm() {
 
 async function saveUserProfile(e) {
   e.preventDefault();
-  const db = getUsersDB();
-  const record = db[currentUser.email];
-  if (!record) return;
-
   const newName = document.getElementById('prof-name').value.trim();
   const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
   const newBio = document.getElementById('prof-bio').value.trim();
   const newPass = document.getElementById('prof-new-pass').value;
+  const feedbackEl = document.getElementById('prof-feedback');
 
   if (!newName) return;
 
-  record.name = newName;
-  record.course = newCourse;
-  record.bio = newBio;
+  const {{ error }} = await sb
+    .from('profiles')
+    .update({ name: newName, course: newCourse, bio: newBio })
+    .eq('id', currentUser.id);
 
-  if (newPass && newPass.length >= 4) {
-    record.passHash = await hashPassword(newPass);
+  if (error) {
+    alert('Erro ao guardar perfil: ' + error.message);
+    return;
   }
 
-  db[currentUser.email] = record;
-  saveUsersDB(db);
+  if (newPass && newPass.length >= 6) {
+    const {{ error: passErr }} = await sb.auth.updateUser({ password: newPass });
+    if (passErr) {
+      alert('Perfil guardado, mas erro ao atualizar palavra-passe: ' + passErr.message);
+      return;
+    }
+  }
 
   currentUser.name = newName;
   currentUser.course = newCourse;
   currentUser.bio = newBio;
-  localStorage.setItem('stub_user', JSON.stringify(currentUser));
-
   syncUserHeaderUI();
-  renderUsers();
+  document.getElementById('prof-new-pass').value = '';
+
+  await fetchProfiles();
   populateDmRecipients();
 
-  document.getElementById('prof-new-pass').value = '';
-  const feedbackEl = document.getElementById('prof-feedback');
   feedbackEl.textContent = 'Perfil atualizado com sucesso.';
   feedbackEl.classList.remove('hidden');
 }
 
 // =========================================================
-// BANCO DE MATERIAIS (COM LINKS GOOGLE DRIVE)
+// MATERIAIS (LINKS GOOGLE DRIVE)
 // =========================================================
 function isValidHttpUrl(value) {
   if (!value) return false;
@@ -201,26 +173,37 @@ function isDriveUrl(url) {
   return isValidHttpUrl(url) && (url.includes('drive.google.com') || url.includes('docs.google.com'));
 }
 
+async function fetchMaterials() {
+  const {{ data, error }} = await sb
+    .from('materials')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (!error && Array.isArray(data)) {
+    allMaterials = data;
+  }
+  renderMaterials();
+}
+
 function renderMaterials() {
-  const list = getMaterials();
-  document.getElementById('stat-materiais').textContent = list.length;
+  document.getElementById('stat-materiais').textContent = allMaterials.length;
   const container = document.getElementById('materials-list');
 
-  if (list.length === 0) {
+  if (allMaterials.length === 0) {
     container.innerHTML = `<div class="empty-state">Ainda não existem materiais registados. Clica em <strong>"+ Adicionar material"</strong> para inserir um link do Google Drive ou em <strong>"Carregar exemplo simples"</strong>.</div>`;
     return;
   }
 
-  container.innerHTML = list.map(m => {
+  container.innerHTML = allMaterials.map(m => {
     const safeLink = isValidHttpUrl(m.link) ? m.link : '';
     const linkLabel = isDriveUrl(safeLink) ? '📁 Abrir no Google Drive' : '🔗 Abrir ficheiro';
-    const canDelete = currentUser.role === 'Administrador' || m.authorEmail === currentUser.email;
+    const canDelete = currentUser.role === 'Administrador' || m.author_email === currentUser.email;
 
     return `
       <div class="card">
         <span class="badge" style="margin-bottom:8px;">${escapeHTML(m.subject)}</span>
         <h3>${escapeHTML(m.title)}</h3>
-        <p style="margin:6px 0 12px;">${escapeHTML(m.desc)}</p>
+        <p style="margin:6px 0 12px;">${escapeHTML(m.description)}</p>
         <div class="material-footer">
           <span style="color:var(--muted-fg);">Adicionado por <strong>${escapeHTML(m.author)}</strong></span>
           <div class="material-actions">
@@ -237,7 +220,7 @@ function renderMaterials() {
   }).join('');
 }
 
-function addMaterial(e) {
+async function addMaterial(e) {
   e.preventDefault();
   const rawLink = document.getElementById('mat-link').value.trim();
   if (!isValidHttpUrl(rawLink)) {
@@ -245,58 +228,109 @@ function addMaterial(e) {
     return;
   }
 
-  const list = getMaterials();
-  list.unshift({
-    id: Date.now(),
+  const {{ error }} = await sb.from('materials').insert({
     title: document.getElementById('mat-title').value.trim(),
     subject: document.getElementById('mat-subject').value.trim(),
     link: rawLink,
-    desc: document.getElementById('mat-desc').value.trim(),
+    description: document.getElementById('mat-desc').value.trim(),
     author: currentUser.name,
-    authorEmail: currentUser.email
+    author_email: currentUser.email
   });
-  localStorage.setItem('stub_materials', JSON.stringify(list));
+
+  if (error) {
+    alert('Erro ao guardar material: ' + error.message);
+    return;
+  }
+
   e.target.reset();
   toggleModal('modal-material');
-  renderMaterials();
+  await fetchMaterials();
 }
 
-function deleteMaterial(id) {
-  const list = getMaterials().filter(m => m.id !== id);
-  localStorage.setItem('stub_materials', JSON.stringify(list));
-  renderMaterials();
+async function deleteMaterial(id) {
+  const {{ error }} = await sb.from('materials').delete().eq('id', id);
+  if (error) {
+    alert('Erro ao remover material: ' + error.message);
+    return;
+  }
+  await fetchMaterials();
+}
+
+async function loadSampleContent() {
+  if (allMaterials.length === 0) {
+    await sb.from('materials').insert({
+      ...SIMPLE_SAMPLE_MATERIAL,
+      author: currentUser.name,
+      author_email: currentUser.email
+    });
+  }
+  if (allForumPosts.length === 0) {
+    await sb.from('forum_posts').insert({
+      ...SIMPLE_SAMPLE_FORUM,
+      author: currentUser.name,
+      author_email: currentUser.email,
+      votes: 1
+    });
+  }
+  await Promise.all([fetchMaterials(), fetchForum()]);
 }
 
 // =========================================================
-// FÓRUM DE DÚVIDAS
+// FÓRUM DE DÚVIDAS E RESPOSTAS
 // =========================================================
+async function fetchForum() {
+  const {{ data: posts, error: pErr }} = await sb
+    .from('forum_posts')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  const {{ data: replies, error: rErr }} = await sb
+    .from('forum_replies')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  if (!pErr && Array.isArray(posts)) {
+    const repliesByPost = {{}};
+    if (!rErr && Array.isArray(replies)) {
+      for (const rep of replies) {
+        if (!repliesByPost[rep.post_id]) repliesByPost[rep.post_id] = [];
+        repliesByPost[rep.post_id].push(rep);
+      }
+    }
+    allForumPosts = posts.map(p => ({{
+      ...p,
+      replies: repliesByPost[p.id] || []
+    }}));
+  }
+  renderForum();
+}
+
 function renderForum() {
-  const list = getForum();
-  document.getElementById('stat-forum').textContent = list.length;
+  document.getElementById('stat-forum').textContent = allForumPosts.length;
   const container = document.getElementById('forum-list');
 
-  if (list.length === 0) {
+  if (allForumPosts.length === 0) {
     container.innerHTML = `<div class="empty-state">Sem tópicos abertos no fórum. Cria uma nova pergunta para iniciar a discussão.</div>`;
     return;
   }
 
-  container.innerHTML = list.map(f => {
+  container.innerHTML = allForumPosts.map(f => {
     const replies = Array.isArray(f.replies) ? f.replies : [];
-    const canDeletePost = currentUser.role === 'Administrador' || f.authorEmail === currentUser.email;
+    const canDeletePost = currentUser.role === 'Administrador' || f.author_email === currentUser.email;
 
-    const repliesHtml = replies.map((r, idx) => {
-      const replyObj = typeof r === 'string'
-        ? { id: idx, text: r, author: '', authorEmail: '', time: '' }
-        : r;
-      const canDeleteReply = currentUser.role === 'Administrador' || replyObj.authorEmail === currentUser.email;
+    const repliesHtml = replies.map(r => {
+      const canDeleteReply = currentUser.role === 'Administrador' || r.author_email === currentUser.email;
+      const timeStr = r.created_at
+        ? new Date(r.created_at).toLocaleTimeString('pt-PT', {{ hour: '2-digit', minute: '2-digit' }})
+        : '';
       return `
         <div class="forum-reply-item">
           <div>
-            <div>💬 ${escapeHTML(replyObj.text)}</div>
-            ${replyObj.author ? `<span class="forum-reply-meta">Respondido por <strong>${escapeHTML(replyObj.author)}</strong>${replyObj.time ? ' · ' + escapeHTML(replyObj.time) : ''}</span>` : ''}
+            <div>💬 ${escapeHTML(r.text)}</div>
+            <span class="forum-reply-meta">Respondido por <strong>${escapeHTML(r.author)}</strong>${timeStr ? ' · ' + escapeHTML(timeStr) : ''}</span>
           </div>
           ${canDeleteReply
-            ? `<button type="button" onclick="deleteForumReply(${f.id}, ${idx})" class="btn btn-ghost btn-xs btn-danger" title="Apagar resposta">✕</button>`
+            ? `<button type="button" onclick="deleteForumReply(${r.id})" class="btn btn-ghost btn-xs btn-danger" title="Apagar resposta">✕</button>`
             : ''}
         </div>
       `;
@@ -311,7 +345,7 @@ function renderForum() {
             <span style="font-size:12px; color:var(--muted-fg);">Colocada por <strong>${escapeHTML(f.author)}</strong> · ${replies.length} resposta(s)</span>
           </div>
           <div style="display:flex; gap:6px; height:fit-content;">
-            <button type="button" onclick="voteForum(${f.id})" class="btn btn-outline btn-xs" title="Apoiar dúvida">▲ ${f.votes}</button>
+            <button type="button" onclick="voteForum(${f.id}, ${f.votes})" class="btn btn-outline btn-xs" title="Apoiar dúvida">▲ ${f.votes}</button>
             ${canDeletePost
               ? `<button type="button" onclick="deleteForumPost(${f.id})" class="btn btn-outline btn-xs btn-danger" title="Apagar tópico">✕</button>`
               : ''}
@@ -329,78 +363,61 @@ function renderForum() {
   }).join('');
 }
 
-function voteForum(id) {
-  const list = getForum().map(f => f.id === id ? { ...f, votes: f.votes + 1 } : f);
-  localStorage.setItem('stub_forum', JSON.stringify(list));
-  renderForum();
+async function voteForum(id, currentVotes) {
+  await sb.from('forum_posts').update({ votes: (currentVotes || 0) + 1 }).eq('id', id);
+  await fetchForum();
 }
 
-function addForumPost(e) {
+async function addForumPost(e) {
   e.preventDefault();
-  const list = getForum();
-  list.unshift({
-    id: Date.now(),
+  const {{ error }} = await sb.from('forum_posts').insert({
     title: document.getElementById('forum-title').value.trim(),
     body: document.getElementById('forum-body').value.trim(),
     author: currentUser.name,
-    authorEmail: currentUser.email,
-    votes: 1,
-    replies: []
+    author_email: currentUser.email,
+    votes: 1
   });
-  localStorage.setItem('stub_forum', JSON.stringify(list));
+
+  if (error) {
+    alert('Erro ao publicar dúvida: ' + error.message);
+    return;
+  }
+
   e.target.reset();
   toggleModal('modal-forum');
-  renderForum();
+  await fetchForum();
 }
 
-function replyForum(e, id) {
+async function replyForum(e, postId) {
   e.preventDefault();
   const input = e.target.querySelector('input');
   const text = input.value.trim();
   if (!text) return;
 
-  const now = new Date();
-  const timeStr = now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
-
-  const list = getForum().map(f => {
-    if (f.id === id) {
-      const existingReplies = Array.isArray(f.replies) ? f.replies : [];
-      return {
-        ...f,
-        replies: [
-          ...existingReplies,
-          {
-            id: Date.now(),
-            text,
-            author: currentUser.name,
-            authorEmail: currentUser.email,
-            time: timeStr
-          }
-        ]
-      };
-    }
-    return f;
+  const {{ error }} = await sb.from('forum_replies').insert({
+    post_id: postId,
+    text,
+    author: currentUser.name,
+    author_email: currentUser.email
   });
-  localStorage.setItem('stub_forum', JSON.stringify(list));
-  renderForum();
+
+  if (error) {
+    alert('Erro ao responder: ' + error.message);
+    return;
+  }
+
+  input.value = '';
+  await fetchForum();
 }
 
-function deleteForumReply(postId, replyIdx) {
-  const list = getForum().map(f => {
-    if (f.id === postId && Array.isArray(f.replies)) {
-      const updated = f.replies.filter((_, i) => i !== replyIdx);
-      return { ...f, replies: updated };
-    }
-    return f;
-  });
-  localStorage.setItem('stub_forum', JSON.stringify(list));
-  renderForum();
+async function deleteForumReply(replyId) {
+  await sb.from('forum_replies').delete().eq('id', replyId);
+  await fetchForum();
 }
 
-function deleteForumPost(id) {
-  const list = getForum().filter(f => f.id !== id);
-  localStorage.setItem('stub_forum', JSON.stringify(list));
-  renderForum();
+async function deleteForumPost(postId) {
+  await sb.from('forum_posts').delete().eq('id', postId);
+  await fetchForum();
 }
 
 // =========================================================
@@ -412,13 +429,31 @@ function getRoleBadgeClass(role) {
   return '';
 }
 
-function renderUsers() {
-  const db = getUsersDB();
-  const entries = Object.entries(db);
-  const activeEntries = entries.filter(([, u]) => !u.banned);
-  document.getElementById('stat-users').textContent = activeEntries.length;
+async function fetchProfiles() {
+  const {{ data, error }} = await sb
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: true });
 
-  document.getElementById('users-list').innerHTML = activeEntries.map(([email, u]) => `
+  if (!error && Array.isArray(data)) {
+    allProfiles = data;
+    const me = allProfiles.find(p => p.email === currentUser.email);
+    if (me) {
+      currentUser.name = me.name;
+      currentUser.course = me.course || 'Ensino Superior';
+      currentUser.bio = me.bio || '';
+      currentUser.role = me.role || 'Estudante';
+      syncUserHeaderUI();
+    }
+  }
+  renderUsers();
+}
+
+function renderUsers() {
+  const activeProfiles = allProfiles.filter(u => !u.banned);
+  document.getElementById('stat-users').textContent = activeProfiles.length;
+
+  document.getElementById('users-list').innerHTML = activeProfiles.map(u => `
     <div class="card user-row">
       <div>
         <strong>${escapeHTML(u.name)}</strong>
@@ -426,39 +461,40 @@ function renderUsers() {
         <span style="font-size:13px; color:var(--muted-fg);">${escapeHTML(u.course || 'Ensino Superior')}</span>
         ${u.bio ? `<p style="font-size:12px; color:var(--muted-fg); margin-top:4px;">${escapeHTML(u.bio)}</p>` : ''}
       </div>
-      ${email !== currentUser.email
-        ? `<button type="button" onclick="startChatWith('${escapeHTML(email)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
+      ${u.email !== currentUser.email
+        ? `<button type="button" onclick="startChatWith('${escapeHTML(u.email)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
         : `<button type="button" onclick="switchTab('perfil')" class="btn btn-ghost btn-xs">Editar perfil</button>`}
     </div>
   `).join('');
 
   const searchInput = document.getElementById('admin-search');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-  const filtered = entries.filter(([email, u]) =>
-    email.includes(query) || u.name.toLowerCase().includes(query) || (u.course || '').toLowerCase().includes(query)
+  const filtered = allProfiles.filter(u =>
+    (u.email || '').toLowerCase().includes(query) ||
+    (u.name || '').toLowerCase().includes(query) ||
+    (u.course || '').toLowerCase().includes(query)
   );
 
-  document.getElementById('admin-users-list').innerHTML = filtered.map(([email, u]) => {
-    const isMainAdmin = email === ADMIN_EMAIL;
+  document.getElementById('admin-users-list').innerHTML = filtered.map(u => {
+    const isSelf = u.email === currentUser.email;
     const isBanned = Boolean(u.banned);
     return `
       <div class="card user-row ${isBanned ? 'user-row-banned' : ''}">
         <div>
-          <strong>${escapeHTML(u.name)}</strong> <span style="font-size:12px; color:var(--muted-fg);">(${escapeHTML(email)})</span>
+          <strong>${escapeHTML(u.name)}</strong> <span style="font-size:12px; color:var(--muted-fg);">(${escapeHTML(u.email)})</span>
           ${isBanned ? '<span class="badge badge-sm badge-banned">SUSPENSA</span>' : ''}<br />
           <span style="font-size:12px; color:var(--muted-fg);">Cargo: <strong>${escapeHTML(u.role)}</strong> · ${escapeHTML(u.course || 'Ensino Superior')}</span>
         </div>
         <div class="admin-controls">
-          ${isMainAdmin ? '<span style="font-size:12px; color:var(--muted-fg); font-weight:600;">Conta Principal</span>' : `
-            <select class="role-select" onchange="changeUserRole('${escapeHTML(email)}', this.value)" title="Atribuir cargo">
+          ${isSelf ? '<span style="font-size:12px; color:var(--muted-fg); font-weight:600;">A tua conta</span>' : `
+            <select class="role-select" onchange="changeUserRole('${escapeHTML(u.id)}', this.value)" title="Atribuir cargo">
               <option value="Estudante" ${u.role === 'Estudante' ? 'selected' : ''}>Estudante</option>
               <option value="Tutor" ${u.role === 'Tutor' ? 'selected' : ''}>Tutor</option>
               <option value="Administrador" ${u.role === 'Administrador' ? 'selected' : ''}>Administrador</option>
             </select>
-            <button type="button" onclick="toggleBanUser('${escapeHTML(email)}')" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
+            <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
             </button>
-            <button type="button" onclick="deleteUser('${escapeHTML(email)}')" class="btn btn-outline btn-xs btn-danger">Remover</button>
           `}
         </div>
       </div>
@@ -466,42 +502,24 @@ function renderUsers() {
   }).join('');
 }
 
-function changeUserRole(email, newRole) {
-  if (email === ADMIN_EMAIL) return;
-  const db = getUsersDB();
-  if (!db[email]) return;
-  db[email].role = newRole;
-  saveUsersDB(db);
-  renderUsers();
+async function changeUserRole(userId, newRole) {
+  await sb.from('profiles').update({ role: newRole }).eq('id', userId);
+  await fetchProfiles();
   populateDmRecipients();
 }
 
-function toggleBanUser(email) {
-  if (email === ADMIN_EMAIL) return;
-  const db = getUsersDB();
-  if (!db[email]) return;
-  db[email].banned = !db[email].banned;
-  saveUsersDB(db);
-  renderUsers();
+async function toggleBanUser(userId, currentBanned) {
+  await sb.from('profiles').update({ banned: !currentBanned }).eq('id', userId);
+  await fetchProfiles();
   populateDmRecipients();
 }
 
-function deleteUser(email) {
-  if (email === ADMIN_EMAIL) return;
-  const db = getUsersDB();
-  delete db[email];
-  saveUsersDB(db);
-  renderUsers();
-  populateDmRecipients();
-}
-
-function clearAllContent() {
-  localStorage.removeItem('stub_materials');
-  localStorage.removeItem('stub_forum');
-  localStorage.removeItem('stub_dms');
-  renderMaterials();
-  renderForum();
-  renderDmHistory();
+async function clearAllContent() {
+  if (currentUser.role !== 'Administrador') return;
+  await sb.from('forum_replies').delete().neq('id', 0);
+  await sb.from('forum_posts').delete().neq('id', 0);
+  await sb.from('materials').delete().neq('id', 0);
+  await Promise.all([fetchMaterials(), fetchForum()]);
 }
 
 // =========================================================
@@ -531,18 +549,17 @@ function sendAiMessage(e) {
 }
 
 // =========================================================
-// MENSAGENS PRIVADAS (1-PARA-1 ENTRE CONTAS REGISTADAS)
+// MENSAGENS PRIVADAS (1-PARA-1 NO SUPABASE)
 // =========================================================
 function populateDmRecipients() {
   const select = document.getElementById('dm-recipient');
   const dmInput = document.getElementById('dm-input');
   const dmSubmit = document.querySelector('#dm-form button[type="submit"]');
-  const db = getUsersDB();
 
-  const others = Object.entries(db).filter(([email, u]) => email !== currentUser.email && !u.banned);
+  const others = allProfiles.filter(u => u.email !== currentUser.email && !u.banned);
 
   if (others.length === 0) {
-    select.innerHTML = `<option value="">Sem outros membros disponíveis</option>`;
+    select.innerHTML = `<option value="">Sem outros membros registados</option>`;
     dmInput.disabled = true;
     dmSubmit.disabled = true;
     renderDmHistory();
@@ -553,11 +570,11 @@ function populateDmRecipients() {
   dmSubmit.disabled = false;
 
   const currentVal = select.value;
-  select.innerHTML = others.map(([email, u]) =>
-    `<option value="${escapeHTML(email)}">${escapeHTML(u.name)} (${escapeHTML(email)})</option>`
+  select.innerHTML = others.map(u =>
+    `<option value="${escapeHTML(u.email)}">${escapeHTML(u.name)} (${escapeHTML(u.email)})</option>`
   ).join('');
 
-  if (currentVal && others.some(([e]) => e === currentVal)) {
+  if (currentVal && others.some(u => u.email === currentVal)) {
     select.value = currentVal;
   }
   renderDmHistory();
@@ -572,12 +589,8 @@ function startChatWith(email) {
   renderDmHistory();
 }
 
-function getConversationKey(emailA, emailB) {
-  return [emailA.toLowerCase(), emailB.toLowerCase()].sort().join('__');
-}
-
-function renderDmHistory() {
-  const recipient = document.getElementById('dm-recipient').value;
+async function renderDmHistory() {
+  const recipient = (document.getElementById('dm-recipient').value || '').toLowerCase();
   const box = document.getElementById('dm-history');
   const badge = document.getElementById('dm-privacy-badge');
 
@@ -587,28 +600,33 @@ function renderDmHistory() {
     return;
   }
 
-  const db = getUsersDB();
-  const recipientName = db[recipient] ? db[recipient].name : recipient;
+  const targetProfile = allProfiles.find(u => u.email === recipient);
+  const recipientName = targetProfile ? targetProfile.name : recipient;
   badge.textContent = `🔒 Privado: tu & ${recipientName}`;
 
-  const dms = getDMs();
-  const key = getConversationKey(currentUser.email, recipient);
-  const thread = dms[key] || [];
+  const {{ data, error }} = await sb
+    .from('private_messages')
+    .select('*')
+    .or(`and(sender_email.eq.${currentUser.email},recipient_email.eq.${recipient}),and(sender_email.eq.${recipient},recipient_email.eq.${currentUser.email})`)
+    .order('created_at', { ascending: true });
 
-  const privateMsgs = thread.filter(m =>
-    (m.from === currentUser.email && m.to === recipient) ||
-    (m.from === recipient && m.to === currentUser.email)
-  );
+  if (error) {
+    box.innerHTML = `<div class="msg msg-ai">Erro ao carregar mensagens privadas: ${escapeHTML(error.message)}</div>`;
+    return;
+  }
 
-  if (privateMsgs.length === 0) {
+  currentDmMessages = data || [];
+  if (currentDmMessages.length === 0) {
     box.innerHTML = `<div class="msg msg-ai">Conversa privada entre <strong>${escapeHTML(currentUser.name)}</strong> e <strong>${escapeHTML(recipientName)}</strong>.</div>`;
     return;
   }
 
-  box.innerHTML = privateMsgs.map(m => {
-    const isMine = m.from === currentUser.email;
+  box.innerHTML = currentDmMessages.map(m => {
+    const isMine = m.sender_email === currentUser.email;
     const senderLabel = isMine ? 'Tu' : escapeHTML(recipientName);
-    const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '';
+    const timeStr = m.created_at
+      ? new Date(m.created_at).toLocaleTimeString('pt-PT', {{ hour: '2-digit', minute: '2-digit' }})
+      : '';
     return `
       <div class="msg ${isMine ? 'msg-me' : 'msg-ai'}">
         <div>${escapeHTML(m.text)}</div>
@@ -619,40 +637,36 @@ function renderDmHistory() {
   box.scrollTop = box.scrollHeight;
 }
 
-function sendDm(e) {
+async function sendDm(e) {
   e.preventDefault();
-  const recipient = document.getElementById('dm-recipient').value;
+  const recipient = (document.getElementById('dm-recipient').value || '').toLowerCase();
   const input = document.getElementById('dm-input');
   const text = input.value.trim();
 
   if (!recipient || recipient === currentUser.email || !text) return;
 
-  const dms = getDMs();
-  const key = getConversationKey(currentUser.email, recipient);
-  if (!Array.isArray(dms[key])) dms[key] = [];
-
-  dms[key].push({
-    from: currentUser.email,
-    to: recipient,
-    text,
-    ts: Date.now()
+  const {{ error }} = await sb.from('private_messages').insert({
+    sender_email: currentUser.email,
+    recipient_email: recipient,
+    text
   });
 
-  localStorage.setItem('stub_dms', JSON.stringify(dms));
+  if (error) {
+    alert('Erro ao enviar mensagem privada: ' + error.message);
+    return;
+  }
+
   input.value = '';
-  renderDmHistory();
+  await renderDmHistory();
 }
 
 // =========================================================
-// DESAFIO DIÁRIO (MÚLTIPLAS PALAVRAS ROTATIVAS)
+// DESAFIO DIÁRIO (PALAVRAS DE 5 LETRAS)
 // =========================================================
 const WORD_BANK = [
-  { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
-  { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
-  { word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' },
-  { word: 'LIMITE', category: 'Análise', hint: 'Conceito base na definição de continuidade' },
-  { word: 'CELULA', category: 'Biologia', hint: 'Unidade estrutural e funcional dos seres vivos' },
-  { word: 'MATRIZ', category: 'Matemática', hint: 'Tabela retangular de números ou símbolos' }
+  {{ word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' }},
+  {{ word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' }},
+  {{ word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' }}
 ].filter(item => item.word.length === 5);
 
 let wordIndex = 0;
@@ -689,11 +703,11 @@ function renderWordleGrid() {
     for (let c = 0; c < 5; c++) {
       const letter = word[c] || '';
       let cls = 'tile-empty';
-      if (letter) {
+      if (letter) {{
         if (target[c] === letter) cls = 'tile-pink';
         else if (target.includes(letter)) cls = 'tile-blue';
         else cls = 'tile-gray';
-      }
+      }}
       html += `<div class="tile ${cls}">${letter}</div>`;
     }
     html += `</div>`;
@@ -714,14 +728,14 @@ function submitGuess(e) {
   renderWordleGrid();
 
   const status = document.getElementById('wordle-status');
-  if (guess === target) {
+  if (guess === target) {{
     status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)!`;
     status.style.color = '#ec4899';
     document.getElementById('wordle-form').classList.add('hidden');
-  } else if (guesses.length >= 5) {
+  }} else if (guesses.length >= 5) {{
     status.style.color = 'var(--muted-fg)';
     status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
-  }
+  }}
 }
 
 function escapeHTML(str) {
@@ -732,8 +746,4 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;');
 }
 
-if (currentUser) {
-  navigate('app');
-} else {
-  navigate('landing');
-}
+restoreSessionOnLoad();

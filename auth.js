@@ -1,73 +1,14 @@
 // =========================================================
-// MÓDULO DE AUTENTICAÇÃO, REGISTO E PERFIL (SHA-256)
+// AUTENTICAÇÃO REAL COM SUPABASE AUTH + PERFIL
 // =========================================================
 
-const ADMIN_EMAIL = 'baldman@stub.test';
-const GABI_EMAIL = 'gabizinho@stub.test';
+const SUPABASE_URL = 'https://gqzyeublrgwwkuezbhbi.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5C4Ql-sbN7DkL7uQKjoW-Q_EtIXipIO';
 
-// Hashes SHA-256 das contas pré-configuradas (sem palavras-passe em texto simples)
-const DEFAULT_USERS = {
-  [ADMIN_EMAIL]: {
-    passHash: '2dc8b2ab669a8138340d3796ba4668c94329cf91692f1d0f1d84220fbb5a5d61',
-    name: 'Baldman',
-    course: 'Administração',
-    bio: '',
-    role: 'Administrador',
-    provider: 'local',
-    banned: false
-  },
-  [GABI_EMAIL]: {
-    passHash: 'b466a426b0ed2ef4abe80abdf1794228fccf9ac43d1923db3d53a68297bc34e2',
-    name: 'Gabizinho',
-    course: 'Eng. Informática',
-    bio: '',
-    role: 'Estudante',
-    provider: 'local',
-    banned: false
-  }
-};
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 let authMode = 'login';
-let currentUser = JSON.parse(localStorage.getItem('stub_user') || 'null');
-
-async function hashPassword(password) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function getUsersDB() {
-  const saved = localStorage.getItem('stub_users_db');
-  if (!saved) {
-    const initial = JSON.parse(JSON.stringify(DEFAULT_USERS));
-    localStorage.setItem('stub_users_db', JSON.stringify(initial));
-    return initial;
-  }
-  const db = JSON.parse(saved);
-  let changed = false;
-
-  for (const [email, defUser] of Object.entries(DEFAULT_USERS)) {
-    if (!db[email]) {
-      db[email] = { ...defUser };
-      changed = true;
-    } else if (db[email].pass && !db[email].passHash) {
-      delete db[email].pass;
-      db[email].passHash = defUser.passHash;
-      changed = true;
-    }
-  }
-
-  if (changed) {
-    saveUsersDB(db);
-  }
-  return db;
-}
-
-function saveUsersDB(db) {
-  localStorage.setItem('stub_users_db', JSON.stringify(db));
-}
+let currentUser = null;
 
 function setAuthMode(mode) {
   authMode = mode;
@@ -76,141 +17,174 @@ function setAuthMode(mode) {
   document.getElementById('tab-btn-register').classList.toggle('active', isReg);
   document.getElementById('auth-title').textContent = isReg ? 'Criar conta' : 'Iniciar sessão';
   document.getElementById('auth-subtitle').textContent = isReg
-    ? 'Regista-te com o teu email para aceder aos materiais, fórum e desafios.'
+    ? 'Cria a tua conta com email e palavra-passe na base de dados.'
     : 'Acede à tua área de estudo na stub.';
   document.getElementById('register-fields').classList.toggle('hidden', !isReg);
   document.getElementById('auth-submit-btn').textContent = isReg ? 'Criar conta' : 'Entrar';
   document.getElementById('auth-error').classList.add('hidden');
 }
 
-function toggleGoogleForm() {
-  document.getElementById('auth-error').classList.add('hidden');
-  document.getElementById('google-profile-box').classList.toggle('hidden');
+async function handleGoogleOAuth() {
+  const errEl = document.getElementById('auth-error');
+  errEl.classList.add('hidden');
+
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  if (error) {
+    errEl.textContent = 'Google OAuth não ativado no Supabase ou erro ao redirecionar: ' + error.message;
+    errEl.classList.remove('hidden');
+  }
 }
 
-function confirmGoogleSignIn(e) {
-  e.preventDefault();
-  const errEl = document.getElementById('auth-error');
-  const rawEmail = document.getElementById('google-email').value.trim().toLowerCase();
-  const rawName = document.getElementById('google-name').value.trim();
-  const rawCourse = document.getElementById('google-course').value.trim() || 'Ensino Superior';
+async function ensureProfileRow(authUser, extra = {}) {
+  if (!authUser) return null;
+  const email = (authUser.email || '').toLowerCase();
+  const fallbackName = extra.name || authUser.user_metadata?.full_name || email.split('@')[0] || 'Utilizador';
+  const fallbackCourse = extra.course || authUser.user_metadata?.course || 'Ensino Superior';
 
-  if (!rawEmail || !rawEmail.includes('@')) {
-    errEl.textContent = 'Introduz um endereço de email Google válido.';
-    errEl.classList.remove('hidden');
-    return;
+  const { data: existing, error: selErr } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  if (!selErr && existing) {
+    return existing;
   }
 
-  const db = getUsersDB();
-  if (db[rawEmail] && db[rawEmail].banned) {
-    errEl.textContent = 'Esta conta encontra-se suspensa pela administração.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  const existing = db[rawEmail];
-  const displayName = rawName || (existing ? existing.name : rawEmail.split('@')[0]);
-
-  db[rawEmail] = {
-    ...(existing || {}),
-    name: displayName,
-    course: existing && !rawName ? existing.course : rawCourse,
-    bio: existing ? (existing.bio || '') : '',
-    role: existing ? existing.role : 'Estudante',
-    provider: 'google',
+  const payload = {
+    id: authUser.id,
+    email,
+    name: fallbackName,
+    course: fallbackCourse,
+    bio: '',
+    role: 'Estudante',
     banned: false
   };
-  saveUsersDB(db);
 
-  currentUser = {
-    email: rawEmail,
-    name: db[rawEmail].name,
-    course: db[rawEmail].course,
-    bio: db[rawEmail].bio || '',
-    role: db[rawEmail].role,
-    provider: 'google'
-  };
-  localStorage.setItem('stub_user', JSON.stringify(currentUser));
-  document.getElementById('google-profile-box').classList.add('hidden');
-  navigate('app');
+  const { data: inserted, error: insErr } = await sb
+    .from('profiles')
+    .upsert(payload, { onConflict: 'id' })
+    .select()
+    .maybeSingle();
+
+  if (insErr) {
+    return payload;
+  }
+  return inserted || payload;
 }
 
 async function handleAuth(e) {
   e.preventDefault();
-  const email = document.getElementById('auth-email').value.trim().toLowerCase();
-  const pass = document.getElementById('auth-password').value;
   const errEl = document.getElementById('auth-error');
-  const db = getUsersDB();
-  const passHash = await hashPassword(pass);
+  errEl.classList.add('hidden');
 
-  if (authMode === 'register') {
-    if (db[email]) {
-      errEl.textContent = 'Já existe uma conta associada a este email. Muda para o separador "Entrar".';
+  const email = document.getElementById('auth-email').value.trim().toLowerCase();
+  const password = document.getElementById('auth-password').value;
+  const submitBtn = document.getElementById('auth-submit-btn');
+  submitBtn.disabled = true;
+
+  try {
+    if (authMode === 'register') {
+      const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+      const course = document.getElementById('auth-course').value.trim() || 'Ensino Superior';
+
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name, course }
+        }
+      });
+
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (data.session && data.user) {
+        const prof = await ensureProfileRow(data.user, { name, course });
+        currentUser = {
+          id: data.user.id,
+          email,
+          name: prof.name,
+          course: prof.course,
+          bio: prof.bio || '',
+          role: prof.role || 'Estudante',
+          banned: Boolean(prof.banned)
+        };
+        navigate('app');
+      } else {
+        errEl.textContent = 'Conta criada! Se o Supabase tiver "Confirm email" ativo, confirma o email na tua caixa de entrada antes de entrar.';
+        errEl.classList.remove('hidden');
+        setAuthMode('login');
+      }
+      return;
+    }
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      errEl.textContent = 'Email ou palavra-passe inválidos.';
       errEl.classList.remove('hidden');
       return;
     }
 
-    const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
-    const course = document.getElementById('auth-course').value.trim() || 'Ensino Superior';
-    const newUser = {
-      passHash,
-      name,
-      course,
-      bio: '',
-      role: 'Estudante',
-      provider: 'local',
-      banned: false
-    };
-
-    db[email] = newUser;
-    saveUsersDB(db);
+    const prof = await ensureProfileRow(data.user);
+    if (prof && prof.banned) {
+      await sb.auth.signOut();
+      errEl.textContent = 'Esta conta encontra-se suspensa.';
+      errEl.classList.remove('hidden');
+      return;
+    }
 
     currentUser = {
+      id: data.user.id,
       email,
-      name: newUser.name,
-      course: newUser.course,
-      bio: '',
-      role: newUser.role,
-      provider: 'local'
+      name: prof.name,
+      course: prof.course || 'Ensino Superior',
+      bio: prof.bio || '',
+      role: prof.role || 'Estudante',
+      banned: Boolean(prof.banned)
     };
-    localStorage.setItem('stub_user', JSON.stringify(currentUser));
     navigate('app');
-    return;
+  } finally {
+    submitBtn.disabled = false;
   }
-
-  const found = db[email];
-  if (!found || !found.passHash) {
-    errEl.textContent = 'Conta não encontrada ou sem palavra-passe definida. Usa "Criar Conta" ou "Continuar com Google".';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  if (found.banned) {
-    errEl.textContent = 'Esta conta encontra-se suspensa pela administração.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  if (found.passHash !== passHash) {
-    errEl.textContent = 'Palavra-passe incorreta.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  currentUser = {
-    email,
-    name: found.name,
-    course: found.course || 'Ensino Superior',
-    bio: found.bio || '',
-    role: found.role,
-    provider: found.provider || 'local'
-  };
-  localStorage.setItem('stub_user', JSON.stringify(currentUser));
-  navigate('app');
 }
 
-function logout() {
-  localStorage.removeItem('stub_user');
+async function logout() {
+  await sb.auth.signOut();
   currentUser = null;
   navigate('landing');
+}
+
+async function restoreSessionOnLoad() {
+  const { data } = await sb.auth.getSession();
+  if (data && data.session && data.session.user) {
+    const user = data.session.user;
+    const prof = await ensureProfileRow(user);
+    if (prof && prof.banned) {
+      await sb.auth.signOut();
+      navigate('landing');
+      return;
+    }
+    currentUser = {
+      id: user.id,
+      email: (user.email || '').toLowerCase(),
+      name: prof.name,
+      course: prof.course || 'Ensino Superior',
+      bio: prof.bio || '',
+      role: prof.role || 'Estudante',
+      banned: false
+    };
+    navigate('app');
+  } else {
+    navigate('landing');
+  }
 }

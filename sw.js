@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stub-pwa-v6';
+const CACHE_NAME = 'stub-pwa-supabase-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.url.includes('supabase.co')) return;
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

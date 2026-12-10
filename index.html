@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="stub." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -119,27 +120,10 @@
         <h2 id="auth-title" class="auth-heading">Iniciar sessão</h2>
         <p id="auth-subtitle" class="auth-sub">Acede à tua área de estudo na stub.</p>
 
-        <button type="button" id="google-signin-btn" onclick="toggleGoogleForm()" class="btn btn-google btn-block">
+        <button type="button" id="google-signin-btn" onclick="handleGoogleOAuth()" class="btn btn-google btn-block">
           <span class="google-icon" aria-hidden="true">G</span>
           <span>Continuar com Google</span>
         </button>
-
-        <form id="google-profile-box" class="google-profile-box hidden" onsubmit="confirmGoogleSignIn(event)">
-          <p class="google-profile-title">Acesso com conta Google</p>
-          <div class="form-group">
-            <label for="google-email">Email Google</label>
-            <input type="email" id="google-email" class="input" required placeholder="o.teu.email@gmail.com" />
-          </div>
-          <div class="form-group">
-            <label for="google-name">Nome de apresentação</label>
-            <input type="text" id="google-name" class="input" placeholder="Ex: Sofia Ferreira" />
-          </div>
-          <div class="form-group">
-            <label for="google-course">Curso / Instituição</label>
-            <input type="text" id="google-course" class="input" placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">Continuar com este email</button>
-        </form>
 
         <div class="auth-divider"><span>ou com email e palavra-passe</span></div>
 
@@ -161,7 +145,7 @@
           </div>
           <div class="form-group">
             <label for="auth-password">Palavra-passe</label>
-            <input type="password" id="auth-password" class="input" required minlength="4" placeholder="Mínimo 4 caracteres" />
+            <input type="password" id="auth-password" class="input" required minlength="6" placeholder="Mínimo 6 caracteres" />
           </div>
 
           <p id="auth-error" class="error-banner hidden"></p>
@@ -269,7 +253,7 @@
         <!-- TAB: MENSAGENS PRIVADAS -->
         <section id="tab-mensagens" class="app-tab hidden">
           <h2 class="section-title">Mensagens Privadas</h2>
-          <p class="section-sub mb-14">Conversas privadas 1-para-1 visíveis apenas entre ti e o destinatário selecionado.</p>
+          <p class="section-sub mb-14">Conversas privadas 1-para-1 guardadas na base de dados e visíveis apenas entre ti e o destinatário.</p>
           <div class="card">
             <div class="dm-toolbar">
               <label for="dm-recipient" class="dm-label">Conversa privada com:</label>
@@ -307,7 +291,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">Membros Registados</h2>
-              <p class="section-sub">Estudantes e tutores com conta ativa neste navegador.</p>
+              <p class="section-sub">Estudantes e tutores com conta registada na plataforma.</p>
             </div>
           </div>
           <div id="users-list" class="stack-list"></div>
@@ -342,7 +326,7 @@
               </div>
               <div class="form-group">
                 <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter a atual)</label>
-                <input type="password" id="prof-new-pass" class="input" minlength="4" placeholder="Mínimo 4 caracteres" />
+                <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
               </div>
               <p id="prof-feedback" class="success-banner hidden"></p>
               <button type="submit" class="btn btn-primary">Guardar alterações</button>
