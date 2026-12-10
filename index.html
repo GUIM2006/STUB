@@ -54,7 +54,6 @@
     .hidden { display: none !important; }
     .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
-    /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       border-radius: 14px; font-weight: 600; cursor: pointer; border: none;
@@ -70,7 +69,6 @@
     .btn-ghost:hover { background: rgba(0,0,0,0.05); }
     .btn-lg { padding: 14px 26px; font-size: 16px; border-radius: 16px; }
 
-    /* PWA Banner */
     #pwa-banner {
       background-image: var(--gradient-brand); color: #fff;
       padding: 10px 16px; font-size: 13px;
@@ -81,13 +79,11 @@
       padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
 
-    /* Header */
     header.site-header {
       display: flex; align-items: center; justify-content: space-between; padding: 20px 0;
     }
     .logo { font-size: 30px; font-weight: 800; text-decoration: none; }
 
-    /* Hero */
     .hero {
       display: grid; grid-template-columns: 1fr; gap: 40px; align-items: center; padding: 36px 0 64px;
     }
@@ -103,7 +99,6 @@
     .hero p.lead { color: var(--muted-fg); font-size: 18px; max-width: 520px; margin-bottom: 28px; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
-    /* Hero Card */
     .hero-card-wrap { position: relative; max-width: 400px; width: 100%; margin: 0 auto; }
     .hero-glow {
       position: absolute; inset: -16px; border-radius: 36px;
@@ -131,7 +126,6 @@
       padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 500;
     }
 
-    /* Features Grid */
     .features-grid {
       display: grid; grid-template-columns: 1fr; gap: 16px; padding-bottom: 80px;
     }
@@ -145,10 +139,20 @@
     .card h3 { font-size: 18px; margin-bottom: 6px; }
     .card p { font-size: 14px; color: var(--muted-fg); }
 
-    /* Auth View */
     .auth-box {
-      max-width: 420px; margin: 40px auto; background: #fff; border: 1px solid var(--border);
+      max-width: 440px; margin: 24px auto 60px; background: #fff; border: 1px solid var(--border);
       border-radius: 24px; padding: 28px; box-shadow: 0 16px 36px -12px rgba(0,0,0,0.08);
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--muted); padding: 4px; border-radius: 14px; margin-bottom: 20px;
+    }
+    .auth-tab-btn {
+      border: none; background: transparent; padding: 9px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; color: var(--muted-fg); cursor: pointer;
+    }
+    .auth-tab-btn.active {
+      background: #fff; color: var(--fg); box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
@@ -167,7 +171,6 @@
     }
     .quick-btn:hover { border-color: var(--primary); }
 
-    /* App Shell */
     .app-layout { display: flex; min-height: 100vh; flex-direction: column; }
     @media (min-width: 820px) { .app-layout { flex-direction: row; } }
 
@@ -207,7 +210,6 @@
     .msg-ai { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
     .msg-me { background-image: var(--gradient-brand); color: #fff; align-self: flex-end; }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 10, 30, 0.5);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -219,20 +221,20 @@
 </head>
 <body>
 
-  <!-- Barra de Instalação PWA -->
   <div id="pwa-banner" class="hidden">
     <span>📱 Instala a <strong>stub.</strong> no teu telemóvel!</span>
     <button id="pwa-install-btn">Instalar App</button>
   </div>
 
-  <!-- ===================================== -->
-  <!-- 1. LANDING PAGE (PÁGINA INICIAL)      -->
-  <!-- ===================================== -->
+  <!-- 1. LANDING PAGE -->
   <div id="view-landing">
     <div class="container">
       <header class="site-header">
         <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
-        <button onclick="navigate('auth', 'login')" class="btn btn-ghost">Entrar</button>
+        <div style="display:flex; gap:8px;">
+          <button onclick="navigate('auth', 'login')" class="btn btn-ghost">Entrar</button>
+          <button onclick="navigate('auth', 'register')" class="btn btn-primary" style="padding:8px 16px;">Criar conta</button>
+        </div>
       </header>
 
       <section class="hero">
@@ -306,9 +308,7 @@
     </div>
   </div>
 
-  <!-- ===================================== -->
-  <!-- 2. AUTENTICAÇÃO (LOGIN / REGISTO)     -->
-  <!-- ===================================== -->
+  <!-- 2. AUTENTICAÇÃO (LOGIN / CRIAR CONTA) -->
   <div id="view-auth" class="hidden">
     <div class="container">
       <header class="site-header">
@@ -317,33 +317,41 @@
       </header>
 
       <div class="auth-box">
+        <div class="auth-tabs">
+          <button type="button" id="tab-btn-login" class="auth-tab-btn active" onclick="setAuthMode('login')">Entrar</button>
+          <button type="button" id="tab-btn-register" class="auth-tab-btn" onclick="setAuthMode('register')">Criar Conta Grátis</button>
+        </div>
+
         <h2 id="auth-title" style="font-size:24px; margin-bottom:4px;">Bem-vindo de volta</h2>
         <p id="auth-subtitle" style="font-size:14px; color:var(--muted-fg); margin-bottom:20px;">Entra na tua conta universitária para continuar.</p>
 
         <form onsubmit="handleAuth(event)">
-          <div id="register-name-field" class="form-group hidden">
-            <label>Nome / Alcunha</label>
-            <input type="text" id="auth-name" class="input" placeholder="Ex: Gabizinho" />
+          <div id="register-fields" class="hidden">
+            <div class="form-group">
+              <label>Nome / Alcunha</label>
+              <input type="text" id="auth-name" class="input" placeholder="Ex: Maria Santos" />
+            </div>
+            <div class="form-group">
+              <label>Curso / Área de Estudo</label>
+              <input type="text" id="auth-course" class="input" placeholder="Ex: Eng. Informática, Medicina, Direito..." />
+            </div>
           </div>
+
           <div class="form-group">
             <label>Email</label>
-            <input type="email" id="auth-email" class="input" required placeholder="estudante@stub.test" />
+            <input type="email" id="auth-email" class="input" required placeholder="estudante@universidade.pt" />
           </div>
           <div class="form-group">
             <label>Palavra-passe</label>
-            <input type="password" id="auth-password" class="input" required placeholder="••••••••" />
+            <input type="password" id="auth-password" class="input" required minlength="4" placeholder="Mínimo 4 caracteres" />
           </div>
-          <p id="auth-error" class="hidden" style="color:#dc2626; font-size:13px; margin-bottom:12px;"></p>
+
+          <p id="auth-error" class="hidden" style="color:#dc2626; background:#fef2f2; padding:10px; border-radius:10px; font-size:13px; margin-bottom:12px;"></p>
           <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width:100%; padding:12px;">Entrar na stub.</button>
         </form>
 
-        <div style="text-align:center; margin-top:14px; font-size:13px;">
-          <span id="auth-switch-text" style="color:var(--muted-fg);">Ainda não tens conta?</span>
-          <button type="button" onclick="toggleAuthMode()" id="auth-switch-btn" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; margin-left:4px;">Criar conta grátis</button>
-        </div>
-
         <div class="quick-accounts">
-          <p style="font-size:12px; font-weight:600; color:var(--muted-fg);">Acesso rápido (Contas de teste):</p>
+          <p style="font-size:12px; font-weight:600; color:var(--muted-fg);">Acesso rápido (Contas pré-criadas):</p>
           <div class="quick-grid">
             <button type="button" onclick="quickLogin('gabizinho@stub.test', 'Gabizinho#2026')" class="quick-btn">
               <strong>Gabizinho</strong><br /><span style="color:var(--muted-fg)">Estudante</span>
@@ -357,9 +365,7 @@
     </div>
   </div>
 
-  <!-- ===================================== -->
-  <!-- 3. APLICAÇÃO INTERNA (AUTENTICADA)    -->
-  <!-- ===================================== -->
+  <!-- 3. APLICAÇÃO INTERNA -->
   <div id="view-app" class="hidden">
     <div class="app-layout">
       <aside class="sidebar">
@@ -375,11 +381,11 @@
           <button class="nav-btn" data-tab="comunidades" onclick="switchTab('comunidades')">✨ Comunidades IA</button>
           <button class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">✉️ Mensagens</button>
           <button class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">🏆 Desafio Diário</button>
-          <button class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">⭐ Tutores</button>
+          <button class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">⭐ Tutores & Contas</button>
           <button id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">🛡️ Admin</button>
         </nav>
 
-        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border); font-size:13px;" class="hidden-mobile">
+        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border); font-size:13px;">
           <strong id="user-name-display">Gabizinho</strong><br />
           <span id="user-role-display" style="color:var(--muted-fg); font-size:12px;">Estudante</span>
         </div>
@@ -389,7 +395,7 @@
         <!-- TAB: PAINEL -->
         <section id="tab-painel" class="app-tab">
           <div class="card" style="background: linear-gradient(135deg, #fff 0%, #f5eeff 100%);">
-            <span class="badge">Resumo Académico</span>
+            <span class="badge" id="user-course-badge">Ensino Superior</span>
             <h2 id="welcome-heading" style="font-size:28px; margin-bottom:8px;">Olá, Gabizinho! 👋</h2>
             <p style="color:var(--muted-fg); margin-bottom:18px;">
               Tens novos resumos disponíveis na tua área e o desafio diário de hoje ("ATOMO") ainda está aberto.
@@ -403,7 +409,7 @@
           <div class="stats-grid">
             <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Materiais</span><div id="stat-materiais" class="stat-val">3</div></div>
             <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Tópicos Fórum</span><div id="stat-forum" class="stat-val">2</div></div>
-            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Ranking Hoje</span><div class="stat-val">#1</div></div>
+            <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Contas Ativas</span><div id="stat-users" class="stat-val">2</div></div>
             <div class="card"><span style="font-size:13px; color:var(--muted-fg);">Avaliação</span><div class="stat-val">4.9 ★</div></div>
           </div>
         </section>
@@ -464,7 +470,7 @@
           </div>
         </section>
 
-        <!-- TAB: JOGOS / DESAFIO DIÁRIO -->
+        <!-- TAB: JOGOS -->
         <section id="tab-jogos" class="app-tab hidden">
           <div class="card" style="max-width:420px; margin:0 auto; text-align:center;">
             <span class="badge">Desafio Diário · 5 Letras</span>
@@ -481,32 +487,27 @@
           </div>
         </section>
 
-        <!-- TAB: TUTORES -->
+        <!-- TAB: TUTORES & CONTAS REGISTADAS -->
         <section id="tab-utilizadores" class="app-tab hidden">
-          <h2 style="font-size:24px; margin-bottom:14px;">Tutores & Estudantes</h2>
-          <div style="display:grid; gap:12px;">
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-              <div><strong>Gabizinho</strong><br /><span style="font-size:13px; color:var(--muted-fg);">Eng. Informática · 4.9 ★</span></div>
-              <button onclick="alert('Avaliação positiva registada para Gabizinho!')" class="btn btn-outline">Reconhecer ★</button>
-            </div>
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-              <div><strong>ana.m</strong><br /><span style="font-size:13px; color:var(--muted-fg);">Bioquímica · 4.8 ★</span></div>
-              <button onclick="alert('Avaliação positiva registada para ana.m!')" class="btn btn-outline">Reconhecer ★</button>
-            </div>
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-              <div><strong>Baldman</strong><br /><span style="font-size:13px; color:var(--muted-fg);">Administrador · 5.0 ★</span></div>
-              <button onclick="alert('Avaliação positiva registada para Baldman!')" class="btn btn-outline">Reconhecer ★</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+              <h2 style="font-size:24px;">Membros & Tutores</h2>
+              <p style="font-size:14px; color:var(--muted-fg);">Todas as contas registadas na plataforma.</p>
             </div>
           </div>
+          <div id="users-list" style="display:grid; gap:12px;"></div>
         </section>
 
         <!-- TAB: ADMIN -->
         <section id="tab-admin" class="app-tab hidden">
-          <div class="card">
+          <div class="card" style="margin-bottom:16px;">
             <h2 style="font-size:24px; margin-bottom:8px;">Painel de Administração</h2>
-            <p style="font-size:14px; color:var(--muted-fg); margin-bottom:16px;">Bem-vindo, Baldman. Tens controlo total sobre os dados guardados localmente na PWA.</p>
+            <p style="font-size:14px; color:var(--muted-fg); margin-bottom:16px;">Bem-vindo, Baldman. Gere as contas registadas ou repõe os dados da aplicação.</p>
             <button onclick="resetDemoData()" class="btn btn-outline" style="color:#dc2626; border-color:#fecaca;">Repor Dados de Demonstração</button>
           </div>
+
+          <h3 style="font-size:18px; margin-bottom:10px;">Gestão de Contas</h3>
+          <div id="admin-users-list" style="display:grid; gap:10px;"></div>
         </section>
       </main>
     </div>
@@ -581,11 +582,24 @@
       document.getElementById('pwa-banner').classList.add('hidden');
     });
 
-    // 2. Dados & Contas de Teste
-    const DEFAULT_USERS = {
-      "baldman@stub.test": { pass: "Baldman#2026", name: "Baldman", role: "Administrador" },
-      "gabizinho@stub.test": { pass: "Gabizinho#2026", name: "Gabizinho", role: "Estudante" }
+    // 2. Base de Dados Local de Utilizadores
+    const SEED_USERS = {
+      "baldman@stub.test": { pass: "Baldman#2026", name: "Baldman", course: "Administração", role: "Administrador", rating: "5.0 ★" },
+      "gabizinho@stub.test": { pass: "Gabizinho#2026", name: "Gabizinho", course: "Eng. Informática", role: "Estudante", rating: "4.9 ★" }
     };
+
+    function getUsersDB() {
+      const saved = localStorage.getItem('stub_users_db');
+      if (!saved) {
+        localStorage.setItem('stub_users_db', JSON.stringify(SEED_USERS));
+        return { ...SEED_USERS };
+      }
+      return JSON.parse(saved);
+    }
+
+    function saveUsersDB(db) {
+      localStorage.setItem('stub_users_db', JSON.stringify(db));
+    }
 
     const INITIAL_MATERIALS = [
       { id: 1, title: "Resumo Completo de Análise Matemática I", subject: "Engenharia · 1º Ano", author: "Gabizinho", desc: "Limites, derivadas e integrais com exercícios resolvidos de exames anteriores." },
@@ -609,15 +623,14 @@
       return JSON.parse(localStorage.getItem('stub_forum') || JSON.stringify(INITIAL_FORUM));
     }
 
-    // 3. Navegação
+    // 3. Navegação & Autenticação
     function navigate(view, mode = 'login') {
       document.getElementById('view-landing').classList.add('hidden');
       document.getElementById('view-auth').classList.add('hidden');
       document.getElementById('view-app').classList.add('hidden');
 
       if (view === 'auth') {
-        authMode = mode;
-        updateAuthUI();
+        setAuthMode(mode);
         document.getElementById('view-auth').classList.remove('hidden');
       } else if (view === 'app' && currentUser) {
         initApp();
@@ -627,26 +640,22 @@
       }
     }
 
-    function toggleAuthMode() {
-      authMode = authMode === 'login' ? 'register' : 'login';
-      updateAuthUI();
-    }
-
-    function updateAuthUI() {
+    function setAuthMode(mode) {
+      authMode = mode;
       const isReg = authMode === 'register';
+      document.getElementById('tab-btn-login').classList.toggle('active', !isReg);
+      document.getElementById('tab-btn-register').classList.toggle('active', isReg);
       document.getElementById('auth-title').textContent = isReg ? 'Cria a tua conta grátis' : 'Bem-vindo de volta';
-      document.getElementById('auth-subtitle').textContent = isReg ? 'Junta-te à comunidade universitária da stub.' : 'Entra na tua conta universitária para continuar.';
-      document.getElementById('register-name-field').classList.toggle('hidden', !isReg);
-      document.getElementById('auth-submit-btn').textContent = isReg ? 'Criar conta' : 'Entrar na stub.';
-      document.getElementById('auth-switch-text').textContent = isReg ? 'Já tens conta?' : 'Ainda não tens conta?';
-      document.getElementById('auth-switch-btn').textContent = isReg ? 'Entrar' : 'Criar conta grátis';
+      document.getElementById('auth-subtitle').textContent = isReg ? 'Regista-te para partilhar materiais e jogar nos desafios.' : 'Entra na tua conta universitária para continuar.';
+      document.getElementById('register-fields').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'Criar conta e entrar' : 'Entrar na stub.';
       document.getElementById('auth-error').classList.add('hidden');
     }
 
     function quickLogin(email, pass) {
       document.getElementById('auth-email').value = email;
       document.getElementById('auth-password').value = pass;
-      authMode = 'login';
+      setAuthMode('login');
       handleAuth(new Event('submit'));
     }
 
@@ -655,28 +664,42 @@
       const email = document.getElementById('auth-email').value.trim().toLowerCase();
       const pass = document.getElementById('auth-password').value;
       const errEl = document.getElementById('auth-error');
+      const db = getUsersDB();
 
       if (authMode === 'register') {
+        if (db[email]) {
+          errEl.textContent = 'Já existe uma conta registada com esse email. Muda para o separador "Entrar".';
+          errEl.classList.remove('hidden');
+          return;
+        }
         const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
-        currentUser = { email, name, role: 'Estudante' };
+        const course = document.getElementById('auth-course').value.trim() || 'Ensino Superior';
+        const newUser = { pass, name, course, role: 'Estudante', rating: '5.0 ★' };
+        db[email] = newUser;
+        saveUsersDB(db);
+
+        currentUser = { email, name: newUser.name, course: newUser.course, role: newUser.role };
         localStorage.setItem('stub_user', JSON.stringify(currentUser));
         navigate('app');
         return;
       }
 
-      const found = DEFAULT_USERS[email];
-      if (found && found.pass === pass) {
-        currentUser = { email, name: found.name, role: found.role };
-        localStorage.setItem('stub_user', JSON.stringify(currentUser));
-        navigate('app');
-      } else if (!found && pass.length >= 4) {
-        currentUser = { email, name: email.split('@')[0], role: 'Estudante' };
-        localStorage.setItem('stub_user', JSON.stringify(currentUser));
-        navigate('app');
-      } else {
-        errEl.textContent = 'Credenciais inválidas. Usa uma das contas de teste abaixo!';
+      const found = db[email];
+      if (!found) {
+        errEl.textContent = 'Conta não encontrada. Clica em "Criar Conta Grátis" acima para te registares!';
         errEl.classList.remove('hidden');
+        return;
       }
+
+      if (found.pass !== pass) {
+        errEl.textContent = 'Palavra-passe incorreta. Tenta novamente.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      currentUser = { email, name: found.name, course: found.course || 'Ensino Superior', role: found.role };
+      localStorage.setItem('stub_user', JSON.stringify(currentUser));
+      navigate('app');
     }
 
     function logout() {
@@ -688,12 +711,14 @@
     // 4. App Interna
     function initApp() {
       document.getElementById('user-name-display').textContent = currentUser.name;
-      document.getElementById('user-role-display').textContent = currentUser.role;
+      document.getElementById('user-role-display').textContent = `${currentUser.role} · ${currentUser.course || 'Ensino Superior'}`;
+      document.getElementById('user-course-badge').textContent = currentUser.course || 'Resumo Académico';
       document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
       document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador');
 
       renderMaterials();
       renderForum();
+      renderUsers();
       initAiChat();
       renderWordleGrid();
       switchTab('painel');
@@ -788,6 +813,42 @@
       renderForum();
     }
 
+    // Utilizadores & Admin
+    function renderUsers() {
+      const db = getUsersDB();
+      const entries = Object.entries(db);
+      document.getElementById('stat-users').textContent = entries.length;
+
+      document.getElementById('users-list').innerHTML = entries.map(([email, u]) => `
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>${u.name}</strong> <span class="badge" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">${u.role}</span><br />
+            <span style="font-size:13px; color:var(--muted-fg);">${u.course || 'Ensino Superior'} · ${u.rating || '5.0 ★'}</span>
+          </div>
+          <button onclick="alert('Avaliação positiva registada para ${u.name}!')" class="btn btn-outline">Reconhecer ★</button>
+        </div>
+      `).join('');
+
+      document.getElementById('admin-users-list').innerHTML = entries.map(([email, u]) => `
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong>${u.name}</strong> (${email})<br />
+            <span style="font-size:12px; color:var(--muted-fg);">Cargo: ${u.role} · Curso: ${u.course || 'Ensino Superior'}</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${email !== 'baldman@stub.test' ? `<button onclick="deleteUser('${email}')" class="btn btn-outline" style="color:#dc2626; padding:6px 12px; font-size:12px;">Remover</button>` : '<span style="font-size:12px; color:var(--muted-fg);">Conta Principal</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteUser(email) {
+      const db = getUsersDB();
+      delete db[email];
+      saveUsersDB(db);
+      renderUsers();
+    }
+
     // Tutora IA
     function initAiChat() {
       const box = document.getElementById('ai-chat-messages');
@@ -823,7 +884,7 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // Desafio Diário (ATOMO)
+    // Desafio Diário
     const TARGET_WORD = "ATOMO";
     let guesses = [];
 
@@ -871,9 +932,11 @@
     function resetDemoData() {
       localStorage.removeItem('stub_materials');
       localStorage.removeItem('stub_forum');
+      localStorage.setItem('stub_users_db', JSON.stringify(SEED_USERS));
       alert('Dados repostos com sucesso!');
       renderMaterials();
       renderForum();
+      renderUsers();
     }
 
     if (currentUser) {
