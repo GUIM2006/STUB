@@ -251,7 +251,7 @@ header.site-header {
 .tile-pink { background: var(--brand-pink); }
 .tile-blue { background: var(--brand-blue); }
 .tile-gray { background: #9ca3af; }
-.tile-empty { background: var(--muted); border: 1px solid var(--border); color: var(--fg); }
+.tile-empty { background: var(--muted); border: 1px solid var(--border); color: var(--muted-fg); }
 
 .features-grid {
   display: grid;

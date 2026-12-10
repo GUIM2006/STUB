@@ -3,8 +3,9 @@
 // =========================================================
 
 const ADMIN_EMAIL = 'baldman@stub.test';
+const GABI_EMAIL = 'gabizinho@stub.test';
 
-// Apenas o hash SHA-256 da conta de administração fica guardado (sem palavras-passe em texto visível)
+// Hashes SHA-256 das contas pré-configuradas (sem palavras-passe em texto simples)
 const DEFAULT_USERS = {
   [ADMIN_EMAIL]: {
     passHash: '2dc8b2ab669a8138340d3796ba4668c94329cf91692f1d0f1d84220fbb5a5d61',
@@ -14,31 +15,17 @@ const DEFAULT_USERS = {
     role: 'Administrador',
     provider: 'local',
     banned: false
+  },
+  [GABI_EMAIL]: {
+    passHash: 'b466a426b0ed2ef4abe80abdf1794228fccf9ac43d1923db3d53a68297bc34e2',
+    name: 'Gabizinho',
+    course: 'Eng. Informática',
+    bio: '',
+    role: 'Estudante',
+    provider: 'local',
+    banned: false
   }
 };
-
-// Migração única: remove sessões ou contas fictícias antigas (como gabizinho@stub.test)
-(function cleanLegacySession() {
-  if (!localStorage.getItem('stub_v5_migrated')) {
-    localStorage.removeItem('stub_user');
-    const oldDbRaw = localStorage.getItem('stub_users_db');
-    if (oldDbRaw) {
-      try {
-        const oldDb = JSON.parse(oldDbRaw);
-        delete oldDb['gabizinho@stub.test'];
-        // Migra contas antigas que ainda tinham campo 'pass' em texto simples
-        if (oldDb[ADMIN_EMAIL] && oldDb[ADMIN_EMAIL].pass) {
-          delete oldDb[ADMIN_EMAIL].pass;
-          oldDb[ADMIN_EMAIL].passHash = DEFAULT_USERS[ADMIN_EMAIL].passHash;
-        }
-        localStorage.setItem('stub_users_db', JSON.stringify(oldDb));
-      } catch (_) {
-        localStorage.removeItem('stub_users_db');
-      }
-    }
-    localStorage.setItem('stub_v5_migrated', '1');
-  }
-})();
 
 let authMode = 'login';
 let currentUser = JSON.parse(localStorage.getItem('stub_user') || 'null');
@@ -54,12 +41,25 @@ async function hashPassword(password) {
 function getUsersDB() {
   const saved = localStorage.getItem('stub_users_db');
   if (!saved) {
-    localStorage.setItem('stub_users_db', JSON.stringify(DEFAULT_USERS));
-    return JSON.parse(JSON.stringify(DEFAULT_USERS));
+    const initial = JSON.parse(JSON.stringify(DEFAULT_USERS));
+    localStorage.setItem('stub_users_db', JSON.stringify(initial));
+    return initial;
   }
   const db = JSON.parse(saved);
-  if (!db[ADMIN_EMAIL]) {
-    db[ADMIN_EMAIL] = { ...DEFAULT_USERS[ADMIN_EMAIL] };
+  let changed = false;
+
+  for (const [email, defUser] of Object.entries(DEFAULT_USERS)) {
+    if (!db[email]) {
+      db[email] = { ...defUser };
+      changed = true;
+    } else if (db[email].pass && !db[email].passHash) {
+      delete db[email].pass;
+      db[email].passHash = defUser.passHash;
+      changed = true;
+    }
+  }
+
+  if (changed) {
     saveUsersDB(db);
   }
   return db;
@@ -97,12 +97,6 @@ function confirmGoogleSignIn(e) {
 
   if (!rawEmail || !rawEmail.includes('@')) {
     errEl.textContent = 'Introduz um endereço de email Google válido.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  if (rawEmail === ADMIN_EMAIL) {
-    errEl.textContent = 'Esta conta utiliza autenticação por palavra-passe.';
     errEl.classList.remove('hidden');
     return;
   }
@@ -186,7 +180,7 @@ async function handleAuth(e) {
 
   const found = db[email];
   if (!found || !found.passHash) {
-    errEl.textContent = 'Conta não encontrada ou registada apenas via Google. Usa "Criar Conta" ou "Continuar com Google".';
+    errEl.textContent = 'Conta não encontrada ou sem palavra-passe definida. Usa "Criar Conta" ou "Continuar com Google".';
     errEl.classList.remove('hidden');
     return;
   }

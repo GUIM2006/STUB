@@ -50,18 +50,18 @@
           <div class="hero-card">
             <div class="hero-card-top">
               <span class="muted-label">Desafio diário</span>
-              <span class="pill-tag">Química · 5 letras</span>
+              <span class="pill-tag">5 Letras</span>
             </div>
             <div class="tiles-5">
-              <div class="tile tile-pink">A</div>
-              <div class="tile tile-blue">T</div>
-              <div class="tile tile-pink">O</div>
-              <div class="tile tile-blue">M</div>
-              <div class="tile tile-pink">O</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
+              <div class="tile tile-empty">?</div>
             </div>
             <div class="preview-meta">
-              <span>Unidade fundamental da matéria</span>
-              <span class="preview-status">Ativo hoje</span>
+              <span>Descobre a palavra do dia</span>
+              <span class="preview-status">5 tentativas</span>
             </div>
           </div>
         </div>
@@ -91,7 +91,7 @@
         <div class="card">
           <span class="feat-icon">👤</span>
           <h3>Perfil académico</h3>
-          <p>Personaliza o teu nome, curso, ano, universidade e biografia de estudo.</p>
+          <p>Personaliza o teu nome, curso, biografia de estudo e palavra-passe.</p>
         </div>
         <div class="card">
           <span class="feat-icon">🏆</span>
@@ -287,9 +287,9 @@
         <!-- TAB: DESAFIO DIÁRIO -->
         <section id="tab-jogos" class="app-tab hidden">
           <div class="card wordle-card">
-            <span class="badge">Desafio Diário · 5 Letras</span>
+            <span id="wordle-category-badge" class="badge">Desafio Diário · 5 Letras</span>
             <h2 class="section-title">Palavra do Dia</h2>
-            <p class="wordle-hint">Dica: Unidade fundamental da matéria</p>
+            <p id="wordle-hint" class="wordle-hint">Dica: A carregar...</p>
 
             <div id="wordle-grid" class="wordle-grid"></div>
 
@@ -298,6 +298,7 @@
               <button type="submit" class="btn btn-primary">OK</button>
             </form>
             <p id="wordle-status" class="wordle-status"></p>
+            <button type="button" onclick="nextWordleRound()" class="btn btn-outline btn-xs" style="margin-top: 14px;">Próxima palavra</button>
           </div>
         </section>
 
@@ -306,7 +307,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">Membros Registados</h2>
-              <p class="section-sub">Estudantes e tutores com conta ativa nesta plataforma.</p>
+              <p class="section-sub">Estudantes e tutores com conta ativa neste navegador.</p>
             </div>
           </div>
           <div id="users-list" class="stack-list"></div>

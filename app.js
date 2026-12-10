@@ -1,5 +1,5 @@
 // =========================================================
-// MÓDULO PRINCIPAL DA APLICAÇÃO, FÓRUM, PERFIL E DMs PRIVADAS
+// MÓDULO PRINCIPAL DA APLICAÇÃO, FÓRUM, PERFIL, DMs E DESAFIO
 // =========================================================
 
 if ('serviceWorker' in navigator) {
@@ -110,7 +110,7 @@ function initApp() {
   renderUsers();
   populateDmRecipients();
   initAiChat();
-  renderWordleGrid();
+  setupWordleRound();
   switchTab('painel');
 }
 
@@ -123,6 +123,9 @@ function switchTab(tabId) {
   if (tabId === 'perfil') {
     loadProfileForm();
   }
+  if (tabId === 'mensagens') {
+    populateDmRecipients();
+  }
 }
 
 function toggleModal(id) {
@@ -130,7 +133,7 @@ function toggleModal(id) {
 }
 
 // =========================================================
-// O MEU PERFIL (EDIÇÃO COMPLETA)
+// O MEU PERFIL
 // =========================================================
 function loadProfileForm() {
   if (!currentUser) return;
@@ -265,7 +268,7 @@ function deleteMaterial(id) {
 }
 
 // =========================================================
-// FÓRUM DE DÚVIDAS (COM RESPOSTAS)
+// FÓRUM DE DÚVIDAS
 // =========================================================
 function renderForum() {
   const list = getForum();
@@ -528,7 +531,7 @@ function sendAiMessage(e) {
 }
 
 // =========================================================
-// MENSAGENS PRIVADAS (ESTRITAMENTE 1-PARA-1 ENTRE 2 CONTAS)
+// MENSAGENS PRIVADAS (1-PARA-1 ENTRE CONTAS REGISTADAS)
 // =========================================================
 function populateDmRecipients() {
   const select = document.getElementById('dm-recipient');
@@ -536,11 +539,10 @@ function populateDmRecipients() {
   const dmSubmit = document.querySelector('#dm-form button[type="submit"]');
   const db = getUsersDB();
 
-  // Apenas outros utilizadores registados e ativos (exclui a própria conta)
   const others = Object.entries(db).filter(([email, u]) => email !== currentUser.email && !u.banned);
 
   if (others.length === 0) {
-    select.innerHTML = `<option value="">Nenhum outro membro registado</option>`;
+    select.innerHTML = `<option value="">Sem outros membros disponíveis</option>`;
     dmInput.disabled = true;
     dmSubmit.disabled = true;
     renderDmHistory();
@@ -552,7 +554,7 @@ function populateDmRecipients() {
 
   const currentVal = select.value;
   select.innerHTML = others.map(([email, u]) =>
-    `<option value="${escapeHTML(email)}">${escapeHTML(u.name)} (${escapeHTML(u.role)})</option>`
+    `<option value="${escapeHTML(email)}">${escapeHTML(u.name)} (${escapeHTML(email)})</option>`
   ).join('');
 
   if (currentVal && others.some(([e]) => e === currentVal)) {
@@ -564,12 +566,12 @@ function populateDmRecipients() {
 function startChatWith(email) {
   if (email === currentUser.email) return;
   switchTab('mensagens');
+  populateDmRecipients();
   const select = document.getElementById('dm-recipient');
   select.value = email;
   renderDmHistory();
 }
 
-// Chave única e ordenada entre dois emails específicos: "emailA__emailB"
 function getConversationKey(emailA, emailB) {
   return [emailA.toLowerCase(), emailB.toLowerCase()].sort().join('__');
 }
@@ -581,26 +583,25 @@ function renderDmHistory() {
 
   if (!recipient || recipient === currentUser.email) {
     badge.textContent = '🔒 Sem destinatário selecionado';
-    box.innerHTML = `<div class="msg msg-ai">Cria outra conta (ou aguarda que um colega se registe) para iniciar uma conversa privada 1-para-1.</div>`;
+    box.innerHTML = `<div class="msg msg-ai">Seleciona outro membro registado na lista acima para iniciar uma conversa privada 1-para-1.</div>`;
     return;
   }
 
   const db = getUsersDB();
   const recipientName = db[recipient] ? db[recipient].name : recipient;
-  badge.textContent = `🔒 Apenas entre ti e ${recipientName}`;
+  badge.textContent = `🔒 Privado: tu & ${recipientName}`;
 
   const dms = getDMs();
   const key = getConversationKey(currentUser.email, recipient);
   const thread = dms[key] || [];
 
-  // Filtra estritamente mensagens pertencentes apenas a estes dois participantes
   const privateMsgs = thread.filter(m =>
     (m.from === currentUser.email && m.to === recipient) ||
     (m.from === recipient && m.to === currentUser.email)
   );
 
   if (privateMsgs.length === 0) {
-    box.innerHTML = `<div class="msg msg-ai">Esta conversa é privada entre <strong>${escapeHTML(currentUser.name)}</strong> e <strong>${escapeHTML(recipientName)}</strong>. Escreve a primeira mensagem abaixo.</div>`;
+    box.innerHTML = `<div class="msg msg-ai">Conversa privada entre <strong>${escapeHTML(currentUser.name)}</strong> e <strong>${escapeHTML(recipientName)}</strong>.</div>`;
     return;
   }
 
@@ -643,12 +644,43 @@ function sendDm(e) {
 }
 
 // =========================================================
-// DESAFIO DIÁRIO
+// DESAFIO DIÁRIO (MÚLTIPLAS PALAVRAS ROTATIVAS)
 // =========================================================
-const TARGET_WORD = 'ATOMO';
+const WORD_BANK = [
+  { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
+  { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
+  { word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' },
+  { word: 'LIMITE', category: 'Análise', hint: 'Conceito base na definição de continuidade' },
+  { word: 'CELULA', category: 'Biologia', hint: 'Unidade estrutural e funcional dos seres vivos' },
+  { word: 'MATRIZ', category: 'Matemática', hint: 'Tabela retangular de números ou símbolos' }
+].filter(item => item.word.length === 5);
+
+let wordIndex = 0;
 let guesses = [];
 
+function getActiveWordObj() {
+  return WORD_BANK[wordIndex % WORD_BANK.length];
+}
+
+function setupWordleRound() {
+  guesses = [];
+  const active = getActiveWordObj();
+  document.getElementById('wordle-category-badge').textContent = `${active.category} · 5 Letras`;
+  document.getElementById('wordle-hint').textContent = `Dica: ${active.hint}`;
+  document.getElementById('wordle-status').textContent = '';
+  document.getElementById('wordle-input').value = '';
+  document.getElementById('wordle-form').classList.remove('hidden');
+  renderWordleGrid();
+}
+
+function nextWordleRound() {
+  wordIndex = (wordIndex + 1) % WORD_BANK.length;
+  setupWordleRound();
+}
+
 function renderWordleGrid() {
+  const active = getActiveWordObj();
+  const target = active.word;
   const grid = document.getElementById('wordle-grid');
   let html = '';
   for (let r = 0; r < 5; r++) {
@@ -658,8 +690,8 @@ function renderWordleGrid() {
       const letter = word[c] || '';
       let cls = 'tile-empty';
       if (letter) {
-        if (TARGET_WORD[c] === letter) cls = 'tile-pink';
-        else if (TARGET_WORD.includes(letter)) cls = 'tile-blue';
+        if (target[c] === letter) cls = 'tile-pink';
+        else if (target.includes(letter)) cls = 'tile-blue';
         else cls = 'tile-gray';
       }
       html += `<div class="tile ${cls}">${letter}</div>`;
@@ -671,6 +703,8 @@ function renderWordleGrid() {
 
 function submitGuess(e) {
   e.preventDefault();
+  const active = getActiveWordObj();
+  const target = active.word;
   const input = document.getElementById('wordle-input');
   const guess = input.value.trim().toUpperCase();
   if (guess.length !== 5 || guesses.length >= 5) return;
@@ -680,12 +714,13 @@ function submitGuess(e) {
   renderWordleGrid();
 
   const status = document.getElementById('wordle-status');
-  if (guess === TARGET_WORD) {
-    status.textContent = `🎉 Resolvido em ${guesses.length} tentativa(s).`;
+  if (guess === target) {
+    status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)!`;
     status.style.color = '#ec4899';
     document.getElementById('wordle-form').classList.add('hidden');
   } else if (guesses.length >= 5) {
-    status.textContent = 'A palavra de hoje era ATOMO.';
+    status.style.color = 'var(--muted-fg)';
+    status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
   }
 }
 
