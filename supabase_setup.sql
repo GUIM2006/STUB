@@ -323,9 +323,10 @@ create policy "Ler grupos" on public.chat_groups
     public.is_active_user() and public.can_access_group(id)
   );
 
+drop policy if exists "Criar grupos" on public.chat_groups;
 create policy "Criar grupos" on public.chat_groups
   for insert to authenticated with check (
-    auth.uid() is not null and public.is_active_user()
+    auth.uid() is not null
   );
 
 create policy "Atualizar grupos admin ou criador" on public.chat_groups

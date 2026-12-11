@@ -208,13 +208,26 @@ function getProfileNameByEmail(email) {
 
 
 function syncAdminStatusOption() {
-  const opt = document.getElementById('prof-status-admin-watch');
   const sel = document.getElementById('prof-status');
-  if (!opt || !sel) return;
+  if (!sel) return;
+  let opt = document.getElementById('prof-status-admin-watch');
   const adminAllowed = Boolean(isUserAdmin());
-  opt.classList.toggle('hidden', !adminAllowed);
-  if (!adminAllowed && sel.value === '🛡️ Vigiar') {
-    sel.value = '🟢 Disponível para estudar';
+
+  if (adminAllowed) {
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.id = 'prof-status-admin-watch';
+      opt.value = '🛡️ Vigiar';
+      opt.textContent = '🛡️ Vigiar';
+      sel.appendChild(opt);
+    }
+  } else {
+    if (sel.value === '🛡️ Vigiar') {
+      sel.value = '🟢 Disponível para estudar';
+    }
+    if (opt) {
+      opt.remove();
+    }
   }
 }
 
@@ -1355,31 +1368,52 @@ async function createChatGroup(e) {
   }
   const me = (authUser?.email || currentUser?.email || '').trim().toLowerCase();
 
-  const { data, error } = await sb
+  const insertPayload = {
+    name,
+    subject,
+    description,
+    is_private: isPrivate,
+    created_by: me
+  };
+
+  let createdGroup = null;
+  const { data: insertedSingle, error: singleErr } = await sb
     .from('chat_groups')
-    .insert({
-      name,
-      subject,
-      description,
-      is_private: isPrivate,
-      created_by: me
-    })
+    .insert(insertPayload)
     .select()
     .single();
 
-  if (error) {
-    alert('Erro ao criar grupo: ' + error.message);
-    return;
+  if (singleErr) {
+    // Tenta inserir sem .select().single() para verificar se o bloqueio é apenas no RETURNING/SELECT
+    const { error: plainErr } = await sb
+      .from('chat_groups')
+      .insert(insertPayload);
+
+    if (plainErr) {
+      alert('Erro ao criar grupo: ' + plainErr.message);
+      return;
+    }
+
+    const { data: fetchedGroups } = await sb
+      .from('chat_groups')
+      .select('*')
+      .eq('name', name)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    createdGroup = (fetchedGroups && fetchedGroups[0]) || null;
+  } else {
+    createdGroup = insertedSingle;
   }
 
-  if (data) {
+  if (createdGroup) {
     const selectedEmails = isPrivate
       ? Array.from(document.querySelectorAll('input[name="new-group-member"]:checked')).map(cb => cb.value.toLowerCase())
       : [];
 
     const uniqueMembers = Array.from(new Set([me, ...selectedEmails]));
     const rows = uniqueMembers.map(memberEmail => ({
-      group_id: data.id,
+      group_id: createdGroup.id,
       member_email: memberEmail,
       added_by: me
     }));
@@ -1388,7 +1422,7 @@ async function createChatGroup(e) {
     if (membersError) {
       alert('Grupo criado, mas ocorreu um erro ao adicionar membros: ' + membersError.message);
     }
-    activeGroupId = data.id;
+    activeGroupId = createdGroup.id;
   }
 
   e.target.reset();
