@@ -8,7 +8,7 @@ create table if not exists public.profiles (
   name text not null,
   course text default 'Ensino Superior',
   bio text default '',
-  role text default 'Estudante',
+  role text default 'Caloiro',
   banned boolean default false,
   created_at timestamptz default now()
 );
@@ -538,4 +538,41 @@ create policy "group_members_insert_policy" on public.group_members
 create policy "group_members_delete_policy" on public.group_members
   for delete to authenticated using (
     auth.uid() is not null
+  );
+
+
+-- Garantir permissões completas para utilizadores autenticados em chat_groups e group_members
+grant select, insert, update, delete on table public.chat_groups to authenticated;
+grant select, insert, update, delete on table public.group_members to authenticated;
+grant select, insert, update, delete on table public.group_messages to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+drop policy if exists "chat_groups_insert_policy" on public.chat_groups;
+create policy "chat_groups_insert_policy" on public.chat_groups
+  for insert to authenticated
+  with check (true);
+
+
+create or replace function public.is_caloiro()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where (id = auth.uid() or lower(email) = public.current_user_email())
+      and lower(trim(coalesce(role, ''))) = 'caloiro'
+  );
+$$;
+
+grant execute on function public.is_caloiro() to authenticated;
+
+drop policy if exists "chat_groups_insert_policy" on public.chat_groups;
+create policy "chat_groups_insert_policy" on public.chat_groups
+  for insert to authenticated
+  with check (
+    auth.uid() is not null and not public.is_caloiro()
   );

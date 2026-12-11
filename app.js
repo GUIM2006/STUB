@@ -197,8 +197,37 @@ function navigate(view, mode = 'login') {
 }
 
 function isUserAdmin() {
-  return currentUser && (currentUser.role === 'Administrador' || currentUser.role === 'admin');
+  return currentUser && normalizeRole(currentUser.role) === 'Administrador';
 }
+
+const PLATFORM_ROLES = [
+  'Caloiro',
+  'Bicho',
+  'Estudante',
+  'Mestre',
+  'Doutor',
+  'Veterano',
+  'Tutor',
+  'THE STUBIEST',
+  'Administrador'
+];
+
+function normalizeRole(role) {
+  const clean = String(role || 'Caloiro').trim();
+  if (!clean) return 'Caloiro';
+  if (clean.toLowerCase() === 'the stubiest') return 'THE STUBIEST';
+  if (clean.toLowerCase() === 'admin') return 'Administrador';
+  return clean;
+}
+
+function isUserCaloiro() {
+  return normalizeRole(currentUser?.role) === 'Caloiro';
+}
+
+function canCreateGroup() {
+  return Boolean(currentUser) && !isUserCaloiro();
+}
+
 
 function getProfileNameByEmail(email) {
   const lower = (email || '').toLowerCase();
@@ -240,6 +269,7 @@ function syncUserHeaderUI() {
   document.getElementById('stat-role').textContent = currentUser.role;
   document.getElementById('nav-admin').classList.toggle('hidden', !isUserAdmin());
   syncAdminStatusOption();
+  syncCreateGroupButtonState();
 }
 
 async function initApp() {
@@ -829,9 +859,13 @@ async function deleteForumPost(postId) {
 // MEMBROS & ADMINISTRAÇÃO
 // =========================================================
 function getRoleBadgeClass(role) {
-  if (role === 'Administrador') return 'badge-admin';
-  if (role === 'Tutor') return 'badge-tutor';
-  return '';
+  const r = normalizeRole(role);
+  if (r === 'Administrador') return 'badge-admin';
+  if (r === 'Tutor' || r === 'Mestre' || r === 'Doutor') return 'badge-tutor';
+  if (r === 'THE STUBIEST') return 'badge-stubiest';
+  if (r === 'Veterano') return 'badge-veterano';
+  if (r === 'Bicho') return 'badge-bicho';
+  return 'badge-caloiro';
 }
 
 async function fetchProfiles() {
@@ -858,7 +892,7 @@ async function fetchProfiles() {
       currentUser.discord_tag = me.discord_tag || '';
       currentUser.github_url = me.github_url || '';
       currentUser.linkedin_url = me.linkedin_url || '';
-      currentUser.role = (me.role || 'Estudante').trim();
+      currentUser.role = normalizeRole(me.role);
       syncUserHeaderUI();
       if (!wasAdmin && isUserAdmin()) {
         fetchReports();
@@ -919,9 +953,7 @@ function renderUsers() {
         <div class="admin-controls">
           ${isSelf ? '<span style="font-size:12px; color:var(--muted-fg); font-weight:600;">A tua conta</span>' : `
             <select class="role-select" onchange="changeUserRole('${escapeHTML(u.id)}', this.value)" title="Atribuir cargo">
-              <option value="Estudante" ${u.role === 'Estudante' ? 'selected' : ''}>Estudante</option>
-              <option value="Tutor" ${u.role === 'Tutor' ? 'selected' : ''}>Tutor</option>
-              <option value="Administrador" ${u.role === 'Administrador' ? 'selected' : ''}>Administrador</option>
+              ${PLATFORM_ROLES.map(r => `<option value="${escapeHTML(r)}" ${normalizeRole(u.role) === r ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
             </select>
             <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
@@ -1318,7 +1350,20 @@ async function fetchGroupMembers(groupId) {
   }
 }
 
+function syncCreateGroupButtonState() {
+  const btn = document.getElementById('new-group-btn');
+  if (!btn) return;
+  const blocked = isUserCaloiro();
+  btn.title = blocked
+    ? 'Apenas utilizadores com cargo superior a Caloiro podem criar grupos.'
+    : 'Criar novo grupo de estudo';
+}
+
 function openCreateGroupModal() {
+  if (!canCreateGroup()) {
+    alert('Como tens o cargo de Caloiro, ainda não podes criar grupos. Mais tarde poderás subir de cargo na plataforma.');
+    return;
+  }
   document.getElementById('group-visibility').value = 'open';
   toggleGroupMemberPicker();
   renderCreateGroupMemberCheckboxes();
@@ -1358,6 +1403,10 @@ let isCreatingGroup = false;
 async function createChatGroup(e) {
   e.preventDefault();
   if (isCreatingGroup) return;
+  if (!canCreateGroup()) {
+    alert('Como tens o cargo de Caloiro, ainda não podes criar grupos.');
+    return;
+  }
 
   const form = e.target;
   const submitBtn = form.querySelector('button[type="submit"]');
@@ -1399,7 +1448,8 @@ async function createChatGroup(e) {
         .insert(insertPayload);
 
       if (plainErr) {
-        alert('Erro ao criar grupo: ' + plainErr.message);
+        const extra = [plainErr.code, plainErr.details, plainErr.hint].filter(Boolean).join(' | ');
+        alert('Erro ao criar grupo: ' + plainErr.message + (extra ? '\n(' + extra + ')' : ''));
         return;
       }
 

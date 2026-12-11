@@ -46,7 +46,7 @@ async function ensureProfileRow(authUser, extra = {}) {
     name: fallbackName,
     course: fallbackCourse,
     bio: '',
-    role: 'Estudante',
+    role: 'Caloiro',
     banned: false
   };
 
@@ -99,7 +99,7 @@ async function handleAuth(e) {
           name: prof.name,
           course: prof.course,
           bio: prof.bio || '',
-          role: (prof.role || 'Estudante').trim(),
+          role: (prof.role || 'Caloiro').trim(),
           banned: Boolean(prof.banned)
         };
         navigate('app');
@@ -132,7 +132,7 @@ async function handleAuth(e) {
       name: prof.name,
       course: prof.course || 'Ensino Superior',
       bio: prof.bio || '',
-      role: (prof.role || 'Estudante').trim(),
+      role: (prof.role || 'Caloiro').trim(),
       banned: Boolean(prof.banned)
     };
     navigate('app');

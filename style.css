@@ -975,3 +975,22 @@ header.site-header {
   85% { opacity: 0.78; }
   100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
 }
+
+
+.badge-stubiest {
+  background-image: var(--gradient-brand);
+  color: #fff;
+  font-weight: 700;
+}
+.badge-veterano {
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--primary);
+}
+.badge-bicho {
+  background: rgba(249, 115, 22, 0.16);
+  color: var(--brand-coral);
+}
+.badge-caloiro {
+  background: var(--muted);
+  color: var(--muted-fg);
+}
