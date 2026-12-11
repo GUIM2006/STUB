@@ -34,7 +34,7 @@
   <div id="view-landing">
     <div class="container">
       <header class="site-header">
-        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand site-brand-slot">stub.</a>
         <div class="header-actions">
           <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
             <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
@@ -118,7 +118,7 @@
   <div id="view-auth" class="hidden">
     <div class="container">
       <header class="site-header">
-        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand site-brand-slot">stub.</a>
         <div class="header-actions">
           <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
             <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
@@ -169,7 +169,7 @@
     <div class="app-layout">
       <aside class="sidebar">
         <div class="sidebar-header">
-          <span class="logo text-brand logo-sm">stub.</span>
+          <span class="logo text-brand logo-sm site-brand-slot">stub.</span>
           <div class="sidebar-top-actions">
             <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-xs" title="Alternar modo claro/escuro">
               <span class="theme-icon">🌙</span>
@@ -478,11 +478,43 @@
         <section id="tab-admin" class="app-tab hidden">
           <div class="card mb-16">
             <h2 class="section-title mb-8">Painel de Administração</h2>
-            <p class="section-sub mb-16">Gere denúncias recebidas (com contexto completo), cargos, suspensões de conta e conteúdos.</p>
+            <p class="section-sub mb-16">Personaliza o logótipo do site, gere denúncias recebidas, cargos, suspensões de conta e conteúdos.</p>
             <div class="admin-actions-row">
               <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
               <button type="button" onclick="clearAllContent()" class="btn btn-outline btn-sm btn-danger">Limpar materiais e fórum</button>
             </div>
+          </div>
+
+          <div class="card mb-16">
+            <h3 class="admin-subtitle">🎨 Personalizar Identidade & Logótipo do Site</h3>
+            <p class="section-sub mb-14">Carrega uma imagem do teu dispositivo (PNG, JPG, SVG, WebP) ou cola um link direto para substituir o logótipo em todo o site.</p>
+            <form onsubmit="saveSiteBrandSettings(event)">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="brand-name-input">Nome da plataforma</label>
+                  <input type="text" id="brand-name-input" class="input" placeholder="Ex: stub." oninput="previewSiteBrand()" />
+                </div>
+                <div class="form-group">
+                  <label for="brand-logo-file">Carregar imagem do computador/telemóvel</label>
+                  <input type="file" id="brand-logo-file" class="input" accept="image/*" onchange="handleLogoFileUpload(event)" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="brand-logo-url">Ou URL da imagem do logótipo (opcional)</label>
+                <input type="text" id="brand-logo-url" class="input" placeholder="https://exemplo.com/meu-logo.png" oninput="previewSiteBrand()" />
+                <small class="form-hint">Se carregares um ficheiro acima, a imagem é convertida e guardada automaticamente na base de dados para todos os utilizadores.</small>
+              </div>
+              <div class="brand-preview-bar mb-14">
+                <span class="muted-label">Pré-visualização no cabeçalho:</span>
+                <div id="brand-logo-preview-box" class="brand-preview-box">
+                  <span class="logo text-brand logo-sm">stub.</span>
+                </div>
+              </div>
+              <div class="admin-actions-row">
+                <button type="submit" class="btn btn-primary btn-sm">Guardar logótipo</button>
+                <button type="button" onclick="resetSiteLogo()" class="btn btn-outline btn-sm">Repor texto "stub."</button>
+              </div>
+            </form>
           </div>
 
           <div class="mb-16">

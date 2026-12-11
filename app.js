@@ -53,6 +53,194 @@ function toggleTheme() {
 applyTheme(localStorage.getItem('stub-theme') || 'light');
 
 // =========================================================
+// PERSONALIZAÇÃO DO LOGÓTIPO & IDENTIDADE DO SITE
+// =========================================================
+let siteBrandSettings = {
+  brand_name: 'stub.',
+  logo_url: ''
+};
+
+function isValidLogoSource(src) {
+  if (!src) return false;
+  const trimmed = String(src).trim();
+  return (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('./')
+  );
+}
+
+function renderBrandSlotHTML(brandName, logoUrl) {
+  const safeName = escapeHTML((brandName || 'stub.').trim() || 'stub.');
+  if (isValidLogoSource(logoUrl)) {
+    return `<img src="${escapeHTML(logoUrl.trim())}" alt="${safeName}" class="site-logo-img" />`;
+  }
+  return safeName;
+}
+
+function applySiteBrandSettings() {
+  const html = renderBrandSlotHTML(siteBrandSettings.brand_name, siteBrandSettings.logo_url);
+  document.querySelectorAll('.site-brand-slot').forEach(el => {
+    el.innerHTML = html;
+  });
+
+  const cleanTitle = (siteBrandSettings.brand_name || 'stub.').trim() || 'stub.';
+  document.title = `${cleanTitle} — Estudo e Tutoria Universitária`;
+
+  const nameInput = document.getElementById('brand-name-input');
+  const urlInput = document.getElementById('brand-logo-url');
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = cleanTitle;
+  }
+  if (urlInput && document.activeElement !== urlInput) {
+    urlInput.value = siteBrandSettings.logo_url || '';
+  }
+  previewSiteBrand();
+}
+
+function previewSiteBrand() {
+  const previewBox = document.getElementById('brand-logo-preview-box');
+  if (!previewBox) return;
+  const nameVal = document.getElementById('brand-name-input')?.value.trim() || siteBrandSettings.brand_name || 'stub.';
+  const urlVal = document.getElementById('brand-logo-url')?.value.trim() || '';
+  previewBox.innerHTML = `<span class="logo text-brand logo-sm site-brand-slot">${renderBrandSlotHTML(nameVal, urlVal)}</span>`;
+}
+
+async function fetchSiteBrandSettings() {
+  try {
+    const cached = localStorage.getItem('stub-brand-settings');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && typeof parsed === 'object') {
+        siteBrandSettings = {
+          brand_name: parsed.brand_name || 'stub.',
+          logo_url: parsed.logo_url || ''
+        };
+        applySiteBrandSettings();
+      }
+    }
+  } catch {}
+
+  const { data, error } = await sb
+    .from('site_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (!error && data) {
+    siteBrandSettings = {
+      brand_name: data.brand_name || 'stub.',
+      logo_url: data.logo_url || ''
+    };
+    try {
+      localStorage.setItem('stub-brand-settings', JSON.stringify(siteBrandSettings));
+    } catch {}
+    applySiteBrandSettings();
+  }
+}
+
+function handleLogoFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (file.type === 'image/svg+xml') {
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('brand-logo-url').value = String(reader.result || '');
+      previewSiteBrand();
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  // Redimensionar suavemente via canvas para manter o carregamento instantâneo
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxH = 140;
+      const scale = img.height > maxH ? maxH / img.height : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
+      document.getElementById('brand-logo-url').value = dataUrl;
+      previewSiteBrand();
+    };
+    img.src = String(ev.target?.result || '');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveSiteBrandSettings(e) {
+  e.preventDefault();
+  if (!isUserAdmin()) return;
+
+  const newBrandName = document.getElementById('brand-name-input').value.trim() || 'stub.';
+  const newLogoUrl = document.getElementById('brand-logo-url').value.trim();
+
+  if (newLogoUrl && !isValidLogoSource(newLogoUrl)) {
+    alert('Introduz um link válido (https://...) ou carrega uma imagem do dispositivo.');
+    return;
+  }
+
+  const { error } = await sb
+    .from('site_settings')
+    .upsert({
+      id: 1,
+      brand_name: newBrandName,
+      logo_url: newLogoUrl,
+      updated_by: currentUser.email,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+
+  if (error) {
+    alert('Erro ao guardar logótipo: ' + error.message);
+    return;
+  }
+
+  siteBrandSettings = { brand_name: newBrandName, logo_url: newLogoUrl };
+  try {
+    localStorage.setItem('stub-brand-settings', JSON.stringify(siteBrandSettings));
+  } catch {}
+  applySiteBrandSettings();
+  alert('Logótipo e identidade atualizados com sucesso!');
+}
+
+async function resetSiteLogo() {
+  if (!isUserAdmin()) return;
+  const fileInput = document.getElementById('brand-logo-file');
+  if (fileInput) fileInput.value = '';
+  document.getElementById('brand-logo-url').value = '';
+  document.getElementById('brand-name-input').value = 'stub.';
+
+  const { error } = await sb
+    .from('site_settings')
+    .upsert({
+      id: 1,
+      brand_name: 'stub.',
+      logo_url: '',
+      updated_by: currentUser.email,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+
+  if (error) {
+    alert('Erro ao repor logótipo: ' + error.message);
+    return;
+  }
+
+  siteBrandSettings = { brand_name: 'stub.', logo_url: '' };
+  try {
+    localStorage.setItem('stub-brand-settings', JSON.stringify(siteBrandSettings));
+  } catch {}
+  applySiteBrandSettings();
+}
+
+
+// =========================================================
 // ESTADO GLOBAL & REALTIME
 // =========================================================
 let allProfiles = [];
@@ -134,6 +322,7 @@ async function initApp() {
 
 async function refreshAllData() {
   const tasks = [
+    fetchSiteBrandSettings(),
     fetchProfiles(),
     fetchMaterials(),
     fetchForum(),
@@ -229,6 +418,9 @@ function setupRealtimeSubscriptions() {
       if (isUserAdmin()) {
         fetchReports();
       }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, () => {
+      fetchSiteBrandSettings();
     })
     .subscribe();
 }
@@ -1771,4 +1963,5 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+fetchSiteBrandSettings();
 restoreSessionOnLoad();
