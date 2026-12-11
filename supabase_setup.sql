@@ -101,6 +101,16 @@ create table if not exists public.reports (
 
 alter table public.reports add column if not exists reported_email text;
 
+-- Campos extra de perfil académico e contactos
+alter table public.profiles add column if not exists academic_year text default '';
+alter table public.profiles add column if not exists university text default '';
+alter table public.profiles add column if not exists skills text default '';
+alter table public.profiles add column if not exists status_text text default 'Disponível para estudar';
+alter table public.profiles add column if not exists discord_tag text default '';
+alter table public.profiles add column if not exists github_url text default '';
+alter table public.profiles add column if not exists linkedin_url text default '';
+
+
 alter table public.profiles enable row level security;
 alter table public.materials enable row level security;
 alter table public.forum_posts enable row level security;
@@ -225,6 +235,7 @@ drop policy if exists "Apagar mensagem de grupo própria ou admin" on public.gro
 drop policy if exists "Ler reports" on public.reports;
 drop policy if exists "Criar report" on public.reports;
 drop policy if exists "Atualizar report admin" on public.reports;
+drop policy if exists "Apagar report admin" on public.reports;
 
 -- Perfis
 create policy "Perfis visíveis para autenticados" on public.profiles
@@ -309,7 +320,7 @@ create policy "Ler grupos" on public.chat_groups
 
 create policy "Criar grupos" on public.chat_groups
   for insert to authenticated with check (
-    public.is_active_user() and public.current_user_email() = lower(created_by)
+    auth.uid() is not null and public.is_active_user()
   );
 
 create policy "Atualizar grupos admin ou criador" on public.chat_groups
@@ -332,12 +343,12 @@ create policy "Ler membros de grupo" on public.group_members
 
 create policy "Adicionar membros de grupo" on public.group_members
   for insert to authenticated with check (
-    public.is_active_user() and (
+    auth.uid() is not null and public.is_active_user() and (
       public.is_admin()
-      or public.current_user_email() = lower(member_email)
+      or public.current_user_email() = lower(trim(member_email))
       or exists (
         select 1 from public.chat_groups g
-        where g.id = group_id and lower(g.created_by) = public.current_user_email()
+        where g.id = group_id and lower(trim(g.created_by)) = public.current_user_email()
       )
     )
   );
@@ -388,6 +399,9 @@ create policy "Criar report" on public.reports
 
 create policy "Atualizar report admin" on public.reports
   for update to authenticated using (public.is_admin());
+
+create policy "Apagar report admin" on public.reports
+  for delete to authenticated using (public.is_admin());
 
 -- Ativar Realtime para todas as tabelas dinâmicas
 do $$

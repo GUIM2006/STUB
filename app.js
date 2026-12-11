@@ -234,23 +234,119 @@ function setupRealtimeSubscriptions() {
 }
 
 // =========================================================
-// O MEU PERFIL
+// O MEU PERFIL & CARTÕES DE MEMBROS
 // =========================================================
+function getInitials(name) {
+  const parts = String(name || 'U').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function buildMemberCardHTML(u, isPreview = false) {
+  const emailLower = (u.email || '').toLowerCase();
+  const skills = String(u.skills || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const safeGithub = isValidHttpUrl(u.github_url) ? u.github_url : '';
+  const safeLinkedin = isValidHttpUrl(u.linkedin_url) ? u.linkedin_url : '';
+  const discordTag = (u.discord_tag || '').trim();
+  const statusText = (u.status_text || '').trim();
+  const uniAndYear = [u.university, u.academic_year].filter(Boolean).join(' · ');
+
+  return `
+    <div class="card member-card">
+      <div>
+        <div class="member-card-top">
+          <div class="avatar-circle">${escapeHTML(getInitials(u.name))}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>${escapeHTML(u.name || 'Estudante')}</strong>
+              <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role || 'Estudante')}</span>
+            </div>
+            <div style="font-size:13px; color:var(--muted-fg); margin-top:2px;">
+              ${escapeHTML(u.course || 'Ensino Superior')}
+            </div>
+            ${uniAndYear ? `<div style="font-size:12px; color:var(--muted-fg);">🏛️ ${escapeHTML(uniAndYear)}</div>` : ''}
+            ${statusText ? `<span class="status-chip">${escapeHTML(statusText)}</span>` : ''}
+          </div>
+        </div>
+
+        ${u.bio ? `<p style="font-size:13px; color:var(--fg); margin-top:10px;">${escapeHTML(u.bio)}</p>` : ''}
+
+        ${skills.length > 0 ? `
+          <div class="skill-tags">
+            ${skills.map(sk => `<span class="skill-chip">${escapeHTML(sk)}</span>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="member-card-footer">
+        <div class="social-links-row">
+          ${discordTag ? `<span class="skill-chip" title="Discord">💬 ${escapeHTML(discordTag)}</span>` : ''}
+          ${safeGithub ? `<a href="${escapeHTML(safeGithub)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs btn-link">GitHub</a>` : ''}
+          ${safeLinkedin ? `<a href="${escapeHTML(safeLinkedin)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs btn-link">LinkedIn</a>` : ''}
+        </div>
+        ${isPreview
+          ? `<span style="font-size:11px; color:var(--muted-fg);">Visível na aba Membros</span>`
+          : (emailLower !== currentUser.email
+              ? `<button type="button" onclick="startChatWith('${escapeHTML(emailLower)}')" class="btn btn-primary btn-xs">✉️ Mensagem</button>`
+              : `<button type="button" onclick="switchTab('perfil')" class="btn btn-outline btn-xs">Editar perfil</button>`)}
+      </div>
+    </div>
+  `;
+}
+
+function updateProfilePreview() {
+  const previewBox = document.getElementById('profile-live-preview');
+  if (!previewBox || !currentUser) return;
+  const draft = {
+    email: currentUser.email,
+    role: currentUser.role,
+    name: document.getElementById('prof-name').value.trim() || currentUser.name,
+    university: document.getElementById('prof-university').value.trim(),
+    academic_year: document.getElementById('prof-year').value,
+    course: document.getElementById('prof-course').value.trim() || 'Ensino Superior',
+    status_text: document.getElementById('prof-status').value,
+    skills: document.getElementById('prof-skills').value.trim(),
+    bio: document.getElementById('prof-bio').value.trim(),
+    discord_tag: document.getElementById('prof-discord').value.trim(),
+    github_url: document.getElementById('prof-github').value.trim(),
+    linkedin_url: document.getElementById('prof-linkedin').value.trim()
+  };
+  previewBox.innerHTML = buildMemberCardHTML(draft, true);
+}
+
 function loadProfileForm() {
   if (!currentUser) return;
   document.getElementById('prof-email').value = currentUser.email;
   document.getElementById('prof-name').value = currentUser.name || '';
+  document.getElementById('prof-university').value = currentUser.university || '';
+  document.getElementById('prof-year').value = currentUser.academic_year || '';
   document.getElementById('prof-course').value = currentUser.course || '';
+  document.getElementById('prof-status').value = currentUser.status_text || '🟢 Disponível para estudar';
+  document.getElementById('prof-skills').value = currentUser.skills || '';
   document.getElementById('prof-bio').value = currentUser.bio || '';
+  document.getElementById('prof-discord').value = currentUser.discord_tag || '';
+  document.getElementById('prof-github').value = currentUser.github_url || '';
+  document.getElementById('prof-linkedin').value = currentUser.linkedin_url || '';
   document.getElementById('prof-new-pass').value = '';
   document.getElementById('prof-feedback').classList.add('hidden');
+  updateProfilePreview();
 }
 
 async function saveUserProfile(e) {
   e.preventDefault();
   const newName = document.getElementById('prof-name').value.trim();
+  const newUniversity = document.getElementById('prof-university').value.trim();
+  const newYear = document.getElementById('prof-year').value;
   const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
+  const newStatus = document.getElementById('prof-status').value;
+  const newSkills = document.getElementById('prof-skills').value.trim();
   const newBio = document.getElementById('prof-bio').value.trim();
+  const newDiscord = document.getElementById('prof-discord').value.trim();
+  const newGithub = document.getElementById('prof-github').value.trim();
+  const newLinkedin = document.getElementById('prof-linkedin').value.trim();
   const newPass = document.getElementById('prof-new-pass').value;
   const feedbackEl = document.getElementById('prof-feedback');
 
@@ -258,7 +354,18 @@ async function saveUserProfile(e) {
 
   const { error } = await sb
     .from('profiles')
-    .update({ name: newName, course: newCourse, bio: newBio })
+    .update({
+      name: newName,
+      university: newUniversity,
+      academic_year: newYear,
+      course: newCourse,
+      status_text: newStatus,
+      skills: newSkills,
+      bio: newBio,
+      discord_tag: newDiscord,
+      github_url: newGithub,
+      linkedin_url: newLinkedin
+    })
     .eq('id', currentUser.id);
 
   if (error) {
@@ -275,13 +382,21 @@ async function saveUserProfile(e) {
   }
 
   currentUser.name = newName;
+  currentUser.university = newUniversity;
+  currentUser.academic_year = newYear;
   currentUser.course = newCourse;
+  currentUser.status_text = newStatus;
+  currentUser.skills = newSkills;
   currentUser.bio = newBio;
+  currentUser.discord_tag = newDiscord;
+  currentUser.github_url = newGithub;
+  currentUser.linkedin_url = newLinkedin;
   syncUserHeaderUI();
   document.getElementById('prof-new-pass').value = '';
 
   await fetchProfiles();
   renderConversationsList();
+  updateProfilePreview();
 
   feedbackEl.textContent = 'Perfil atualizado com sucesso.';
   feedbackEl.classList.remove('hidden');
@@ -594,8 +709,15 @@ async function fetchProfiles() {
     if (me) {
       const wasAdmin = isUserAdmin();
       currentUser.name = me.name;
+      currentUser.university = me.university || '';
+      currentUser.academic_year = me.academic_year || '';
       currentUser.course = me.course || 'Ensino Superior';
+      currentUser.status_text = me.status_text || '🟢 Disponível para estudar';
+      currentUser.skills = me.skills || '';
       currentUser.bio = me.bio || '';
+      currentUser.discord_tag = me.discord_tag || '';
+      currentUser.github_url = me.github_url || '';
+      currentUser.linkedin_url = me.linkedin_url || '';
       currentUser.role = (me.role || 'Estudante').trim();
       syncUserHeaderUI();
       if (!wasAdmin && isUserAdmin()) {
@@ -611,22 +733,30 @@ function renderUsers() {
   const activeProfiles = allProfiles.filter(u => !u.banned);
   document.getElementById('stat-users').textContent = activeProfiles.length;
 
-  document.getElementById('users-list').innerHTML = activeProfiles.map(u => {
-    const emailLower = (u.email || '').toLowerCase();
-    return `
-      <div class="card user-row">
-        <div>
-          <strong>${escapeHTML(u.name)}</strong>
-          <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role)}</span><br />
-          <span style="font-size:13px; color:var(--muted-fg);">${escapeHTML(u.course || 'Ensino Superior')}</span>
-          ${u.bio ? `<p style="font-size:12px; color:var(--muted-fg); margin-top:4px;">${escapeHTML(u.bio)}</p>` : ''}
-        </div>
-        ${emailLower !== currentUser.email
-          ? `<button type="button" onclick="startChatWith('${escapeHTML(emailLower)}')" class="btn btn-outline btn-xs">Mensagem privada</button>`
-          : `<button type="button" onclick="switchTab('perfil')" class="btn btn-ghost btn-xs">Editar perfil</button>`}
-      </div>
-    `;
-  }).join('');
+  const memberSearchInput = document.getElementById('members-search');
+  const memberRoleFilter = document.getElementById('members-role-filter');
+  const mQuery = memberSearchInput ? memberSearchInput.value.trim().toLowerCase() : '';
+  const mRole = memberRoleFilter ? memberRoleFilter.value : 'all';
+
+  const visibleMembers = activeProfiles.filter(u => {
+    const matchesRole = mRole === 'all' || (u.role || 'Estudante') === mRole;
+    if (!matchesRole) return false;
+    if (!mQuery) return true;
+    return (
+      (u.name || '').toLowerCase().includes(mQuery) ||
+      (u.course || '').toLowerCase().includes(mQuery) ||
+      (u.university || '').toLowerCase().includes(mQuery) ||
+      (u.skills || '').toLowerCase().includes(mQuery) ||
+      (u.bio || '').toLowerCase().includes(mQuery)
+    );
+  });
+
+  const usersListEl = document.getElementById('users-list');
+  if (visibleMembers.length === 0) {
+    usersListEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhum membro encontrado com os filtros aplicados.</div>`;
+  } else {
+    usersListEl.innerHTML = visibleMembers.map(u => buildMemberCardHTML(u, false)).join('');
+  }
 
   const searchInput = document.getElementById('admin-search');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -789,7 +919,7 @@ function renderReportsBadgeAndList() {
             </button>
             ${!isResolved
               ? `<button type="button" onclick="resolveReport(${rep.id})" class="btn btn-outline btn-xs btn-success">Marcar resolvido</button>`
-              : ''}
+              : `<button type="button" onclick="deleteReport(${rep.id})" class="btn btn-outline btn-xs btn-danger">🗑️ Eliminar</button>`}
           </div>
         </div>
         <div class="report-snippet">"${escapeHTML(rep.snippet)}"</div>
@@ -802,6 +932,17 @@ async function resolveReport(reportId) {
   await sb.from('reports').update({ status: 'resolvido' }).eq('id', reportId);
   await fetchReports();
 }
+
+async function deleteReport(reportId) {
+  if (!isUserAdmin()) return;
+  const { error } = await sb.from('reports').delete().eq('id', reportId);
+  if (error) {
+    alert('Erro ao eliminar denúncia: ' + error.message);
+    return;
+  }
+  await fetchReports();
+}
+
 
 // Modal de contexto completo para o administrador (todas as mensagens do grupo, da DM ou do tópico)
 async function inspectReportContext(reportId) {
@@ -861,22 +1002,28 @@ async function inspectReportContext(reportId) {
   }
 
   if (rep.target_type === 'private_message') {
-    const userA = (rep.reporter_email || '').toLowerCase();
-    const userB = (rep.reported_email || rep.peer_email || '').toLowerCase();
+    const userA = (rep.reporter_email || '').trim().toLowerCase();
+    const userB = (rep.reported_email || rep.peer_email || '').trim().toLowerCase();
     titleEl.textContent = `🔍 Conversa Privada (1-para-1)`;
     subEl.textContent = `Entre ${getProfileNameByEmail(userA)} (${userA}) e ${getProfileNameByEmail(userB)} (${userB})`;
 
-    const { data, error } = await sb
+    const { data: rawData, error } = await sb
       .from('private_messages')
       .select('*')
-      .or(`and(sender_email.ilike.${userA},recipient_email.ilike.${userB}),and(sender_email.ilike.${userB},recipient_email.ilike.${userA})`)
       .order('created_at', { ascending: true });
 
     if (error) {
       box.innerHTML = `<div class="msg msg-ai">Erro ao carregar histórico privado: ${escapeHTML(error.message)}</div>`;
       return;
     }
-    if (!data || data.length === 0) {
+
+    const data = (rawData || []).filter(m => {
+      const s = (m.sender_email || '').trim().toLowerCase();
+      const r = (m.recipient_email || '').trim().toLowerCase();
+      return (s === userA && r === userB) || (s === userB && r === userA);
+    });
+
+    if (data.length === 0) {
       box.innerHTML = `<div class="msg msg-ai">Sem histórico encontrado entre ${escapeHTML(userA)} e ${escapeHTML(userB)}.</div>`;
       return;
     }
@@ -1074,7 +1221,8 @@ async function createChatGroup(e) {
   const isPrivate = document.getElementById('group-visibility').value === 'private';
   if (!name) return;
 
-  const me = currentUser.email.toLowerCase();
+  const { data: sessionData } = await sb.auth.getSession();
+  const me = (sessionData?.session?.user?.email || currentUser.email || '').trim().toLowerCase();
 
   const { data, error } = await sb
     .from('chat_groups')
@@ -1442,10 +1590,9 @@ async function renderActiveChat() {
     submitBtn.disabled = false;
   }
 
-  const { data, error } = await sb
+  const { data: rawDmData, error } = await sb
     .from('private_messages')
     .select('*')
-    .or(`and(sender_email.ilike.${userA},recipient_email.ilike.${userB}),and(sender_email.ilike.${userB},recipient_email.ilike.${userA})`)
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -1453,7 +1600,13 @@ async function renderActiveChat() {
     return;
   }
 
-  currentDmMessages = data || [];
+  const uALower = userA.trim().toLowerCase();
+  const uBLower = userB.trim().toLowerCase();
+  currentDmMessages = (rawDmData || []).filter(m => {
+    const s = (m.sender_email || '').trim().toLowerCase();
+    const r = (m.recipient_email || '').trim().toLowerCase();
+    return (s === uALower && r === uBLower) || (s === uBLower && r === uALower);
+  });
   if (currentDmMessages.length === 0) {
     box.innerHTML = `<div class="msg msg-ai">Conversa privada entre <strong>${escapeHTML(getProfileNameByEmail(userA))}</strong> e <strong>${escapeHTML(recipientName)}</strong>.</div>`;
     return;

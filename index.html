@@ -356,11 +356,20 @@
         <section id="tab-utilizadores" class="app-tab hidden">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Membros Registados</h2>
-              <p class="section-sub">Estudantes e tutores com conta registada na plataforma.</p>
+              <h2 class="section-title">Comunidade & Membros</h2>
+              <p class="section-sub">Encontra colegas do mesmo curso, tutores ou parceiros de projeto.</p>
+            </div>
+            <div class="header-actions">
+              <input type="text" id="members-search" class="input admin-search" placeholder="Pesquisar nome, curso, cadeira..." oninput="renderUsers()" />
+              <select id="members-role-filter" class="role-select" style="padding: 9px 12px;" onchange="renderUsers()">
+                <option value="all">Todos os cargos</option>
+                <option value="Estudante">Estudantes</option>
+                <option value="Tutor">Tutores</option>
+                <option value="Administrador">Administradores</option>
+              </select>
             </div>
           </div>
-          <div id="users-list" class="stack-list"></div>
+          <div id="users-list" class="members-grid"></div>
         </section>
 
         <!-- TAB: O MEU PERFIL -->
@@ -368,35 +377,100 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">O Meu Perfil</h2>
-              <p class="section-sub">Atualiza os teus dados académicos e a tua palavra-passe.</p>
+              <p class="section-sub">Personaliza o teu cartão académico, competências e contactos para outros colegas.</p>
             </div>
           </div>
 
-          <div class="card" style="max-width: 560px;">
-            <form onsubmit="saveUserProfile(event)">
-              <div class="form-group">
-                <label for="prof-email">Email da conta (não editável)</label>
-                <input type="email" id="prof-email" class="input" disabled />
-              </div>
-              <div class="form-group">
-                <label for="prof-name">Nome de apresentação</label>
-                <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" />
-              </div>
-              <div class="form-group">
-                <label for="prof-course">Curso / Área de Estudo</label>
-                <input type="text" id="prof-course" class="input" required placeholder="Ex: Eng. Eletrotécnica e de Computadores" />
-              </div>
-              <div class="form-group">
-                <label for="prof-bio">Biografia / Cadeiras de interesse (opcional)</label>
-                <textarea id="prof-bio" class="input" rows="3" placeholder="Ex: 3º ano · Interesse em Robótica, Programação e Sistemas Digitais"></textarea>
-              </div>
-              <div class="form-group">
-                <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter a atual)</label>
-                <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
-              </div>
-              <p id="prof-feedback" class="success-banner hidden"></p>
-              <button type="submit" class="btn btn-primary">Guardar alterações</button>
-            </form>
+          <div class="profile-grid">
+            <div class="card">
+              <form onsubmit="saveUserProfile(event)">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="prof-name">Nome de apresentação</label>
+                    <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" oninput="updateProfilePreview()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-email">Email da conta</label>
+                    <input type="email" id="prof-email" class="input" disabled />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="prof-university">Universidade / Faculdade</label>
+                    <input type="text" id="prof-university" class="input" placeholder="Ex: FCTUC · Univ. de Coimbra" oninput="updateProfilePreview()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-year">Ano Curricular</label>
+                    <select id="prof-year" class="input" onchange="updateProfilePreview()">
+                      <option value="">Selecionar ano...</option>
+                      <option value="1º Ano · Licenciatura">1º Ano · Licenciatura</option>
+                      <option value="2º Ano · Licenciatura">2º Ano · Licenciatura</option>
+                      <option value="3º Ano · Licenciatura">3º Ano · Licenciatura</option>
+                      <option value="1º Ano · Mestrado">1º Ano · Mestrado</option>
+                      <option value="2º Ano · Mestrado">2º Ano · Mestrado</option>
+                      <option value="Doutoramento / Investigação">Doutoramento / Investigação</option>
+                      <option value="Docente / Tutor">Docente / Tutor</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="prof-course">Curso / Área de Estudo</label>
+                    <input type="text" id="prof-course" class="input" required placeholder="Ex: Eng. Eletrotécnica e de Computadores" oninput="updateProfilePreview()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-status">Estado de Estudo</label>
+                    <select id="prof-status" class="input" onchange="updateProfilePreview()">
+                      <option value="🟢 Disponível para estudar">🟢 Disponível para estudar</option>
+                      <option value="📚 Em época de exames">📚 Em época de exames</option>
+                      <option value="🤝 Aberto a grupos de projeto">🤝 Aberto a grupos de projeto</option>
+                      <option value="🎓 Posso dar tutoria">🎓 Posso dar tutoria</option>
+                      <option value="🔕 Modo focado">🔕 Modo focado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="prof-skills">Cadeiras fortes / Competências (separadas por vírgula)</label>
+                  <input type="text" id="prof-skills" class="input" placeholder="Ex: Cálculo I, C/C++, Eletrónica, Robótica, LaTeX" oninput="updateProfilePreview()" />
+                </div>
+
+                <div class="form-group">
+                  <label for="prof-bio">Biografia / Apresentação</label>
+                  <textarea id="prof-bio" class="input" rows="3" placeholder="Fala um pouco sobre o que estudas e o que procuras na plataforma..." oninput="updateProfilePreview()"></textarea>
+                </div>
+
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="prof-discord">Discord (opcional)</label>
+                    <input type="text" id="prof-discord" class="input" placeholder="ex: utilizador#1234" oninput="updateProfilePreview()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-github">GitHub URL (opcional)</label>
+                    <input type="url" id="prof-github" class="input" placeholder="https://github.com/..." oninput="updateProfilePreview()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-linkedin">LinkedIn URL (opcional)</label>
+                    <input type="url" id="prof-linkedin" class="input" placeholder="https://linkedin.com/in/..." oninput="updateProfilePreview()" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter)</label>
+                  <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
+                </div>
+
+                <p id="prof-feedback" class="success-banner hidden"></p>
+                <button type="submit" class="btn btn-primary">Guardar alterações</button>
+              </form>
+            </div>
+
+            <div class="card profile-preview-card">
+              <span class="muted-label">Pré-visualização do teu cartão público</span>
+              <div id="profile-live-preview" class="mt-16"></div>
+            </div>
           </div>
         </section>
 
