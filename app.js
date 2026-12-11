@@ -206,6 +206,18 @@ function getProfileNameByEmail(email) {
   return found ? found.name : email;
 }
 
+
+function syncAdminStatusOption() {
+  const opt = document.getElementById('prof-status-admin-watch');
+  const sel = document.getElementById('prof-status');
+  if (!opt || !sel) return;
+  const adminAllowed = Boolean(isUserAdmin());
+  opt.classList.toggle('hidden', !adminAllowed);
+  if (!adminAllowed && sel.value === '🛡️ Vigiar') {
+    sel.value = '🟢 Disponível para estudar';
+  }
+}
+
 function syncUserHeaderUI() {
   if (!currentUser) return;
   document.getElementById('user-name-display').textContent = currentUser.name;
@@ -214,6 +226,7 @@ function syncUserHeaderUI() {
   document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
   document.getElementById('stat-role').textContent = currentUser.role;
   document.getElementById('nav-admin').classList.toggle('hidden', !isUserAdmin());
+  syncAdminStatusOption();
 }
 
 async function initApp() {
@@ -421,7 +434,11 @@ function loadProfileForm() {
   document.getElementById('prof-university').value = currentUser.university || '';
   document.getElementById('prof-year').value = currentUser.academic_year || '';
   document.getElementById('prof-course').value = currentUser.course || '';
+  syncAdminStatusOption();
   document.getElementById('prof-status').value = currentUser.status_text || '🟢 Disponível para estudar';
+  if (!isUserAdmin() && document.getElementById('prof-status').value === '🛡️ Vigiar') {
+    document.getElementById('prof-status').value = '🟢 Disponível para estudar';
+  }
   document.getElementById('prof-skills').value = currentUser.skills || '';
   document.getElementById('prof-bio').value = currentUser.bio || '';
   document.getElementById('prof-discord').value = currentUser.discord_tag || '';
@@ -440,7 +457,10 @@ async function saveUserProfile(e) {
   const newUniversity = document.getElementById('prof-university').value.trim();
   const newYear = document.getElementById('prof-year').value;
   const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
-  const newStatus = document.getElementById('prof-status').value;
+  let newStatus = document.getElementById('prof-status').value;
+  if (newStatus === '🛡️ Vigiar' && !isUserAdmin()) {
+    newStatus = '🟢 Disponível para estudar';
+  }
   const newSkills = document.getElementById('prof-skills').value.trim();
   const newBio = document.getElementById('prof-bio').value.trim();
   const newDiscord = document.getElementById('prof-discord').value.trim();
