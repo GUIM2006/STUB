@@ -63,7 +63,7 @@ function syncUserHeaderUI() {
   document.getElementById('user-course-badge').textContent = currentUser.course || 'Ensino Superior';
   document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
   document.getElementById('stat-role').textContent = currentUser.role;
-  document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador');
+  document.getElementById('nav-admin').classList.toggle('hidden', currentUser.role !== 'Administrador' || currentUser.role === 'admin');
 }
 
 async function initApp() {
