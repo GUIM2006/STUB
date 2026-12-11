@@ -100,7 +100,9 @@ async function handleAuth(e) {
           course: prof.course,
           bio: prof.bio || '',
           role: (prof.role || 'Caloiro').trim(),
-          banned: Boolean(prof.banned)
+          banned: Boolean(prof.banned),
+      coins: Number(prof.coins ?? 50),
+      avatar_frame: prof.avatar_frame || 'auto'
         };
         navigate('app');
       } else {
@@ -133,7 +135,9 @@ async function handleAuth(e) {
       course: prof.course || 'Ensino Superior',
       bio: prof.bio || '',
       role: (prof.role || 'Caloiro').trim(),
-      banned: Boolean(prof.banned)
+      banned: Boolean(prof.banned),
+      coins: Number(prof.coins ?? 50),
+      avatar_frame: prof.avatar_frame || 'auto'
     };
     navigate('app');
   } finally {
@@ -164,7 +168,10 @@ async function restoreSessionOnLoad() {
       course: prof.course || 'Ensino Superior',
       bio: prof.bio || '',
       role: (prof.role || 'Estudante').trim(),
-      banned: false
+      banned: false,
+    coins: 50,
+      coins: Number(prof.coins ?? 50),
+      avatar_frame: prof.avatar_frame || 'auto'
     };
     navigate('app');
   } else {

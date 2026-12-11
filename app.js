@@ -202,7 +202,6 @@ function isUserAdmin() {
 
 const PLATFORM_ROLES = [
   'Caloiro',
-  'Bicho',
   'Estudante',
   'Mestre',
   'Doutor',
@@ -337,6 +336,10 @@ function setupRealtimeSubscriptions() {
 
   realtimeChannel = sb
     .channel('stub-realtime-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
+      await fetchProfiles();
+      renderConversationsList();
+    })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_posts' }, () => {
       fetchForum();
     })
@@ -386,6 +389,27 @@ function setupRealtimeSubscriptions() {
 // =========================================================
 // O MEU PERFIL & CARTÕES DE MEMBROS
 // =========================================================
+
+function getAvatarFrameClass(u) {
+  const chosen = (u.avatar_frame || 'auto').trim().toLowerCase();
+  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
+  const mapRoleToFrame = {
+    caloiro: 'frame-caloiro',
+    estudante: 'frame-estudante',
+    veterano: 'frame-veterano',
+    tutor: 'frame-tutor',
+    mestre: 'frame-mestre',
+    doutor: 'frame-doutor',
+    thestubiest: 'frame-stubiest',
+    administrador: 'frame-administrador'
+  };
+  if (chosen && chosen !== 'auto') {
+    if (chosen.startsWith('frame-')) return chosen;
+    return `frame-${chosen}`;
+  }
+  return mapRoleToFrame[roleKey] || 'frame-caloiro';
+}
+
 function getInitials(name) {
   const parts = String(name || 'U').trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -408,7 +432,7 @@ function buildMemberCardHTML(u, isPreview = false) {
     <div class="card member-card">
       <div>
         <div class="member-card-top">
-          <div class="avatar-circle">${renderAvatarContent(u)}</div>
+          <div class="avatar-circle ${getAvatarFrameClass(u)}"><div class="avatar-inner">${renderAvatarContent(u)}</div></div>
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong>${escapeHTML(u.name || 'Estudante')}</strong>
@@ -432,7 +456,7 @@ function buildMemberCardHTML(u, isPreview = false) {
       </div>
 
       <div class="member-card-footer">
-        <div class="social-links-row">
+        <div class="social-links-row"><span class="coin-pill" title="Moedas da app">🪙 ${Number(u.coins ?? 50)}</span>
           ${discordTag ? `<span class="skill-chip" title="Discord">💬 ${escapeHTML(discordTag)}</span>` : ''}
           ${safeGithub ? `<a href="${escapeHTML(safeGithub)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs btn-link">GitHub</a>` : ''}
           ${safeLinkedin ? `<a href="${escapeHTML(safeLinkedin)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs btn-link">LinkedIn</a>` : ''}
@@ -455,6 +479,8 @@ function updateProfilePreview() {
     role: currentUser.role,
     name: document.getElementById('prof-name').value.trim() || currentUser.name,
     avatar_url: document.getElementById('prof-avatar-url')?.value.trim() || '',
+    avatar_frame: document.getElementById('prof-avatar-frame')?.value || 'auto',
+    coins: Number(currentUser.coins ?? 50),
     university: document.getElementById('prof-university').value.trim(),
     academic_year: document.getElementById('prof-year').value,
     course: document.getElementById('prof-course').value.trim() || 'Ensino Superior',
@@ -473,6 +499,7 @@ function loadProfileForm() {
   document.getElementById('prof-email').value = currentUser.email;
   document.getElementById('prof-cosmetic').value = currentUser.cosmetic_theme || 'default';
   document.getElementById('prof-avatar-url').value = currentUser.avatar_url || '';
+  if (document.getElementById('prof-avatar-frame')) document.getElementById('prof-avatar-frame').value = currentUser.avatar_frame || 'auto';
   document.getElementById('prof-name').value = currentUser.name || '';
   document.getElementById('prof-university').value = currentUser.university || '';
   document.getElementById('prof-year').value = currentUser.academic_year || '';
@@ -497,6 +524,7 @@ async function saveUserProfile(e) {
   const newName = document.getElementById('prof-name').value.trim();
   const newCosmetic = document.getElementById('prof-cosmetic').value || 'default';
   const newAvatarUrl = document.getElementById('prof-avatar-url').value.trim();
+  const newAvatarFrame = document.getElementById('prof-avatar-frame')?.value || 'auto';
   const newUniversity = document.getElementById('prof-university').value.trim();
   const newYear = document.getElementById('prof-year').value;
   const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
@@ -520,6 +548,7 @@ async function saveUserProfile(e) {
       name: newName,
       cosmetic_theme: newCosmetic,
       avatar_url: newAvatarUrl,
+      avatar_frame: newAvatarFrame,
       university: newUniversity,
       academic_year: newYear,
       course: newCourse,
@@ -548,6 +577,7 @@ async function saveUserProfile(e) {
   currentUser.name = newName;
   currentUser.cosmetic_theme = newCosmetic;
   currentUser.avatar_url = newAvatarUrl;
+  currentUser.avatar_frame = newAvatarFrame;
   currentUser.university = newUniversity;
   applyCosmeticTheme(newCosmetic);
   currentUser.academic_year = newYear;
@@ -882,6 +912,10 @@ async function fetchProfiles() {
       currentUser.name = me.name;
       currentUser.cosmetic_theme = me.cosmetic_theme || 'default';
       currentUser.avatar_url = me.avatar_url || '';
+      currentUser.avatar_frame = me.avatar_frame || 'auto';
+      currentUser.coins = Number(me.coins ?? 50);
+      const coinsEl = document.getElementById('stat-coins');
+      if (coinsEl) coinsEl.textContent = `🪙 ${currentUser.coins}`;
       applyCosmeticTheme(currentUser.cosmetic_theme);
       currentUser.university = me.university || '';
       currentUser.academic_year = me.academic_year || '';
@@ -955,6 +989,8 @@ function renderUsers() {
             <select class="role-select" onchange="changeUserRole('${escapeHTML(u.id)}', this.value)" title="Atribuir cargo">
               ${PLATFORM_ROLES.map(r => `<option value="${escapeHTML(r)}" ${normalizeRole(u.role) === r ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
             </select>
+            <span class="coin-pill">🪙 ${Number(u.coins ?? 50)}</span>
+            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, 50)" class="btn btn-outline btn-xs" title="Atribuir +50 StubCoins">+50 🪙</button>
             <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
             </button>
@@ -969,6 +1005,18 @@ async function changeUserRole(userId, newRole) {
   await sb.from('profiles').update({ role: newRole }).eq('id', userId);
   await fetchProfiles();
   renderConversationsList();
+}
+
+
+async function adjustUserCoins(userId, currentCoins, delta) {
+  if (!isUserAdmin()) return;
+  const nextCoins = Math.max(0, Number(currentCoins || 0) + Number(delta || 0));
+  const { error } = await sb.from('profiles').update({ coins: nextCoins }).eq('id', userId);
+  if (error) {
+    alert('Erro ao atualizar StubCoins: ' + error.message);
+    return;
+  }
+  await fetchProfiles();
 }
 
 async function toggleBanUser(userId, currentBanned) {
@@ -1988,9 +2036,16 @@ function submitGuess(e) {
 
   const status = document.getElementById('wordle-status');
   if (guess === target) {
-    status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)!`;
+    status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
     status.style.color = '#ec4899';
     document.getElementById('wordle-form').classList.add('hidden');
+    if (currentUser) {
+      const nextCoins = Number(currentUser.coins ?? 50) + 15;
+      currentUser.coins = nextCoins;
+      const coinsEl = document.getElementById('stat-coins');
+      if (coinsEl) coinsEl.textContent = `🪙 ${nextCoins}`;
+      sb.from('profiles').update({ coins: nextCoins }).eq('id', currentUser.id).then(() => fetchProfiles());
+    }
   } else if (guesses.length >= 5) {
     status.style.color = 'var(--muted-fg)';
     status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;

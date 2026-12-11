@@ -114,6 +114,11 @@ alter table public.profiles add column if not exists linkedin_url text default '
 alter table public.profiles add column if not exists avatar_url text default '';
 alter table public.profiles add column if not exists cosmetic_theme text default 'default';
 
+-- Moeda da aplicação (StubCoins) e Borda de Avatar por Cargo
+alter table public.profiles add column if not exists coins int default 50;
+alter table public.profiles add column if not exists avatar_frame text default 'auto';
+
+
 
 
 alter table public.profiles enable row level security;
@@ -576,3 +581,10 @@ create policy "chat_groups_insert_policy" on public.chat_groups
   with check (
     auth.uid() is not null and not public.is_caloiro()
   );
+
+
+do $$
+begin
+  alter publication supabase_realtime add table public.profiles;
+exception when duplicate_object then null;
+end $$;
