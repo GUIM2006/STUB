@@ -111,7 +111,21 @@ alter table public.group_members enable row level security;
 alter table public.group_messages enable row level security;
 alter table public.reports enable row level security;
 
--- Funções auxiliares SECURITY DEFINER
+-- Funções auxiliares SECURITY DEFINER (com fallback de email e case-insensitive)
+create or replace function public.current_user_email()
+returns text
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select lower(coalesce(
+    nullif(auth.jwt() ->> 'email', ''),
+    (select email from public.profiles where id = auth.uid() limit 1),
+    ''
+  ));
+$$;
+
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -122,8 +136,8 @@ as $$
   select exists (
     select 1
     from public.profiles
-    where id = auth.uid()
-      and role = 'Administrador'
+    where (id = auth.uid() or lower(email) = public.current_user_email())
+      and lower(trim(coalesce(role, ''))) in ('administrador', 'admin')
       and coalesce(banned, false) = false
   );
 $$;
@@ -135,12 +149,13 @@ security definer
 set search_path = public
 stable
 as $$
-  select not exists (
-    select 1
-    from public.profiles
-    where id = auth.uid()
-      and coalesce(banned, false) = true
-  );
+  select auth.uid() is not null
+    and not exists (
+      select 1
+      from public.profiles
+      where (id = auth.uid() or lower(email) = public.current_user_email())
+        and coalesce(banned, false) = true
+    );
 $$;
 
 create or replace function public.can_access_group(gid bigint)
@@ -156,17 +171,22 @@ as $$
     where g.id = gid
       and (
         coalesce(g.is_private, false) = false
-        or lower(g.created_by) = lower(auth.jwt() ->> 'email')
+        or lower(trim(g.created_by)) = public.current_user_email()
         or public.is_admin()
         or exists (
           select 1
           from public.group_members gm
           where gm.group_id = g.id
-            and lower(gm.member_email) = lower(auth.jwt() ->> 'email')
+            and lower(trim(gm.member_email)) = public.current_user_email()
         )
       )
   );
 $$;
+
+grant execute on function public.current_user_email() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_active_user() to authenticated;
+grant execute on function public.can_access_group(bigint) to authenticated;
 
 -- Limpar políticas anteriores
 drop policy if exists "Perfis visíveis para autenticados" on public.profiles;
@@ -224,12 +244,12 @@ create policy "Ler materiais" on public.materials
 
 create policy "Inserir materiais" on public.materials
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email)
+    public.is_active_user() and public.current_user_email() = lower(author_email)
   );
 
 create policy "Apagar materiais próprios ou admin" on public.materials
   for delete to authenticated using (
-    (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email))
+    (public.is_active_user() and public.current_user_email() = lower(author_email))
     or public.is_admin()
   );
 
@@ -239,7 +259,7 @@ create policy "Ler posts fórum" on public.forum_posts
 
 create policy "Criar post fórum" on public.forum_posts
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email)
+    public.is_active_user() and public.current_user_email() = lower(author_email)
   );
 
 create policy "Votar post fórum" on public.forum_posts
@@ -247,7 +267,7 @@ create policy "Votar post fórum" on public.forum_posts
 
 create policy "Apagar post fórum próprio ou admin" on public.forum_posts
   for delete to authenticated using (
-    (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email))
+    (public.is_active_user() and public.current_user_email() = lower(author_email))
     or public.is_admin()
   );
 
@@ -257,12 +277,12 @@ create policy "Ler respostas fórum" on public.forum_replies
 
 create policy "Criar resposta fórum" on public.forum_replies
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email)
+    public.is_active_user() and public.current_user_email() = lower(author_email)
   );
 
 create policy "Apagar resposta própria ou admin" on public.forum_replies
   for delete to authenticated using (
-    (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(author_email))
+    (public.is_active_user() and public.current_user_email() = lower(author_email))
     or public.is_admin()
   );
 
@@ -270,15 +290,15 @@ create policy "Apagar resposta própria ou admin" on public.forum_replies
 create policy "Ler apenas mensagens privadas próprias" on public.private_messages
   for select to authenticated using (
     public.is_active_user() and (
-      lower(auth.jwt() ->> 'email') = lower(sender_email)
-      or lower(auth.jwt() ->> 'email') = lower(recipient_email)
+      public.current_user_email() = lower(sender_email)
+      or public.current_user_email() = lower(recipient_email)
       or public.is_admin()
     )
   );
 
 create policy "Enviar mensagem privada como próprio remetente" on public.private_messages
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email)
+    public.is_active_user() and public.current_user_email() = lower(sender_email)
   );
 
 -- Grupos de chat (grupos abertos visíveis a todos; privados apenas aos membros, criador ou admin)
@@ -289,19 +309,19 @@ create policy "Ler grupos" on public.chat_groups
 
 create policy "Criar grupos" on public.chat_groups
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by)
+    public.is_active_user() and public.current_user_email() = lower(created_by)
   );
 
 create policy "Atualizar grupos admin ou criador" on public.chat_groups
   for update to authenticated using (
     public.is_admin()
-    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by))
+    or (public.is_active_user() and public.current_user_email() = lower(created_by))
   );
 
 create policy "Apagar grupos admin ou criador" on public.chat_groups
   for delete to authenticated using (
     public.is_admin()
-    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by))
+    or (public.is_active_user() and public.current_user_email() = lower(created_by))
   );
 
 -- Membros dos grupos
@@ -314,10 +334,10 @@ create policy "Adicionar membros de grupo" on public.group_members
   for insert to authenticated with check (
     public.is_active_user() and (
       public.is_admin()
-      or lower(auth.jwt() ->> 'email') = lower(member_email)
+      or public.current_user_email() = lower(member_email)
       or exists (
         select 1 from public.chat_groups g
-        where g.id = group_id and lower(g.created_by) = lower(auth.jwt() ->> 'email')
+        where g.id = group_id and lower(g.created_by) = public.current_user_email()
       )
     )
   );
@@ -326,10 +346,10 @@ create policy "Remover membros de grupo" on public.group_members
   for delete to authenticated using (
     public.is_active_user() and (
       public.is_admin()
-      or lower(auth.jwt() ->> 'email') = lower(member_email)
+      or public.current_user_email() = lower(member_email)
       or exists (
         select 1 from public.chat_groups g
-        where g.id = group_id and lower(g.created_by) = lower(auth.jwt() ->> 'email')
+        where g.id = group_id and lower(g.created_by) = public.current_user_email()
       )
     )
   );
@@ -343,27 +363,27 @@ create policy "Ler mensagens de grupo" on public.group_messages
 create policy "Enviar mensagem de grupo" on public.group_messages
   for insert to authenticated with check (
     public.is_active_user()
-    and lower(auth.jwt() ->> 'email') = lower(sender_email)
+    and public.current_user_email() = lower(sender_email)
     and public.can_access_group(group_id)
   );
 
 create policy "Apagar mensagem de grupo própria ou admin" on public.group_messages
   for delete to authenticated using (
     public.is_admin()
-    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email))
+    or (public.is_active_user() and public.current_user_email() = lower(sender_email))
   );
 
 -- Reports / Denúncias
 create policy "Ler reports" on public.reports
   for select to authenticated using (
     public.is_active_user() and (
-      public.is_admin() or lower(auth.jwt() ->> 'email') = lower(reporter_email)
+      public.is_admin() or public.current_user_email() = lower(reporter_email)
     )
   );
 
 create policy "Criar report" on public.reports
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(reporter_email)
+    public.is_active_user() and public.current_user_email() = lower(reporter_email)
   );
 
 create policy "Atualizar report admin" on public.reports

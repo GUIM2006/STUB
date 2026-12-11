@@ -99,7 +99,7 @@ async function handleAuth(e) {
           name: prof.name,
           course: prof.course,
           bio: prof.bio || '',
-          role: prof.role || 'Estudante',
+          role: (prof.role || 'Estudante').trim(),
           banned: Boolean(prof.banned)
         };
         navigate('app');
@@ -132,7 +132,7 @@ async function handleAuth(e) {
       name: prof.name,
       course: prof.course || 'Ensino Superior',
       bio: prof.bio || '',
-      role: prof.role || 'Estudante',
+      role: (prof.role || 'Estudante').trim(),
       banned: Boolean(prof.banned)
     };
     navigate('app');
@@ -163,7 +163,7 @@ async function restoreSessionOnLoad() {
       name: prof.name,
       course: prof.course || 'Ensino Superior',
       bio: prof.bio || '',
-      role: prof.role || 'Estudante',
+      role: (prof.role || 'Estudante').trim(),
       banned: false
     };
     navigate('app');

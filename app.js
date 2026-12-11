@@ -596,10 +596,11 @@ async function fetchProfiles() {
       currentUser.name = me.name;
       currentUser.course = me.course || 'Ensino Superior';
       currentUser.bio = me.bio || '';
-      currentUser.role = me.role || 'Estudante';
+      currentUser.role = (me.role || 'Estudante').trim();
       syncUserHeaderUI();
       if (!wasAdmin && isUserAdmin()) {
         fetchReports();
+        fetchGroups();
       }
     }
   }
@@ -821,6 +822,7 @@ async function inspectReportContext(reportId) {
   toggleModal('modal-report-context');
 
   if (rep.target_type === 'group_message' && rep.group_id) {
+    if (allGroups.length === 0) await fetchGroups();
     const grp = allGroups.find(g => Number(g.id) === Number(rep.group_id));
     titleEl.textContent = `🔍 Contexto no Grupo: ${grp ? grp.name : '#' + rep.group_id}`;
     subEl.textContent = `Histórico completo do grupo (mensagem reportada destacada a vermelho)`;
@@ -831,8 +833,12 @@ async function inspectReportContext(reportId) {
       .eq('group_id', rep.group_id)
       .order('created_at', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      box.innerHTML = `<div class="msg msg-ai">Não foi possível obter mensagens anteriores deste grupo.</div>`;
+    if (error) {
+      box.innerHTML = `<div class="msg msg-ai">Erro ao obter mensagens do grupo: ${escapeHTML(error.message)}</div>`;
+      return;
+    }
+    if (!data || data.length === 0) {
+      box.innerHTML = `<div class="msg msg-ai">Não existem mensagens registadas neste grupo (ou foram apagadas).</div>`;
       return;
     }
 
@@ -863,11 +869,15 @@ async function inspectReportContext(reportId) {
     const { data, error } = await sb
       .from('private_messages')
       .select('*')
-      .or(`and(sender_email.ilike."${userA}",recipient_email.ilike."${userB}"),and(sender_email.ilike."${userB}",recipient_email.ilike."${userA}")`)
+      .or(`and(sender_email.ilike.${userA},recipient_email.ilike.${userB}),and(sender_email.ilike.${userB},recipient_email.ilike.${userA})`)
       .order('created_at', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      box.innerHTML = `<div class="msg msg-ai">Sem histórico adicional encontrado para esta conversa privada.</div>`;
+    if (error) {
+      box.innerHTML = `<div class="msg msg-ai">Erro ao carregar histórico privado: ${escapeHTML(error.message)}</div>`;
+      return;
+    }
+    if (!data || data.length === 0) {
+      box.innerHTML = `<div class="msg msg-ai">Sem histórico encontrado entre ${escapeHTML(userA)} e ${escapeHTML(userB)}.</div>`;
       return;
     }
 
@@ -1084,9 +1094,9 @@ async function createChatGroup(e) {
   }
 
   if (data) {
-    const selectedEmails = Array.from(
-      document.querySelectorAll('input[name="new-group-member"]:checked')
-    ).map(cb => cb.value.toLowerCase());
+    const selectedEmails = isPrivate
+      ? Array.from(document.querySelectorAll('input[name="new-group-member"]:checked')).map(cb => cb.value.toLowerCase())
+      : [];
 
     const uniqueMembers = Array.from(new Set([me, ...selectedEmails]));
     const rows = uniqueMembers.map(memberEmail => ({
@@ -1095,7 +1105,10 @@ async function createChatGroup(e) {
       added_by: me
     }));
 
-    await sb.from('group_members').insert(rows);
+    const { error: membersError } = await sb.from('group_members').insert(rows);
+    if (membersError) {
+      alert('Grupo criado, mas ocorreu um erro ao adicionar membros: ' + membersError.message);
+    }
     activeGroupId = data.id;
   }
 
@@ -1432,7 +1445,7 @@ async function renderActiveChat() {
   const { data, error } = await sb
     .from('private_messages')
     .select('*')
-    .or(`and(sender_email.ilike."${userA}",recipient_email.ilike."${userB}"),and(sender_email.ilike."${userB}",recipient_email.ilike."${userA}")`)
+    .or(`and(sender_email.ilike.${userA},recipient_email.ilike.${userB}),and(sender_email.ilike.${userB},recipient_email.ilike.${userA})`)
     .order('created_at', { ascending: true });
 
   if (error) {
