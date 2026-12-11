@@ -261,24 +261,30 @@ function syncAdminStatusOption() {
 
 function syncUserHeaderUI() {
   if (!currentUser) return;
-  document.getElementById('user-name-display').textContent = currentUser.name;
-  document.getElementById('user-role-display').textContent = `${currentUser.role} · ${currentUser.course || 'Ensino Superior'}`;
-  document.getElementById('user-course-badge').textContent = currentUser.course || 'Ensino Superior';
-  document.getElementById('welcome-heading').textContent = `Olá, ${currentUser.name}! 👋`;
-  document.getElementById('stat-role').textContent = currentUser.role;
-  document.getElementById('nav-admin').classList.toggle('hidden', !isUserAdmin());
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setText('user-name-display', currentUser.name);
+  setText('user-role-display', `${currentUser.role} · ${currentUser.course || 'Ensino Superior'}`);
+  setText('user-course-badge', currentUser.course || 'Ensino Superior');
+  setText('welcome-heading', `Olá, ${currentUser.name}! 👋`);
+  setText('stat-role', currentUser.role);
+  setText('stat-coins', `🪙 ${Number(currentUser.coins ?? 50)}`);
+  const navAdmin = document.getElementById('nav-admin');
+  if (navAdmin) navAdmin.classList.toggle('hidden', !isUserAdmin());
   syncAdminStatusOption();
   syncCreateGroupButtonState();
 }
 
 async function initApp() {
-  syncUserHeaderUI();
-  loadProfileForm();
-  initAiChat();
-  setupWordleRound();
-  switchTab('painel');
+  try { syncUserHeaderUI(); } catch (err) { console.error(err); }
+  try { loadProfileForm(); } catch (err) { console.error(err); }
+  try { initAiChat(); } catch (err) { console.error(err); }
+  try { setupWordleRound(); } catch (err) { console.error(err); }
+  try { switchTab('painel'); } catch (err) { console.error(err); }
   await refreshAllData();
-  setupRealtimeSubscriptions();
+  try { setupRealtimeSubscriptions(); } catch (err) { console.error(err); }
 }
 
 async function refreshAllData() {
@@ -629,7 +635,7 @@ async function fetchMaterials() {
 }
 
 function renderMaterials() {
-  document.getElementById('stat-materiais').textContent = allMaterials.length;
+  if (document.getElementById('stat-materiais')) document.getElementById('stat-materiais').textContent = allMaterials.length;
   const container = document.getElementById('materials-list');
 
   if (allMaterials.length === 0) {
@@ -749,7 +755,7 @@ async function fetchForum() {
 }
 
 function renderForum() {
-  document.getElementById('stat-forum').textContent = allForumPosts.length;
+  if (document.getElementById('stat-forum')) document.getElementById('stat-forum').textContent = allForumPosts.length;
   const container = document.getElementById('forum-list');
 
   if (allForumPosts.length === 0) {
@@ -939,7 +945,7 @@ async function fetchProfiles() {
 
 function renderUsers() {
   const activeProfiles = allProfiles.filter(u => !u.banned);
-  document.getElementById('stat-users').textContent = activeProfiles.length;
+  if (document.getElementById('stat-users')) document.getElementById('stat-users').textContent = activeProfiles.length;
 
   const memberSearchInput = document.getElementById('members-search');
   const memberRoleFilter = document.getElementById('members-role-filter');

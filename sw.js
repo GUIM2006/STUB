@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stub-pwa-supabase-v16';
+const CACHE_NAME = 'stub-pwa-supabase-v17';
 const ASSETS = [
   './',
   './index.html',
