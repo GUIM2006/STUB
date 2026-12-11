@@ -168,7 +168,7 @@ as $$
     and not exists (
       select 1
       from public.profiles
-      where (id = auth.uid() or lower(email) = public.current_user_email())
+      where id = auth.uid()
         and coalesce(banned, false) = true
     );
 $$;

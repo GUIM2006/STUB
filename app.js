@@ -1349,7 +1349,11 @@ async function createChatGroup(e) {
   if (!name) return;
 
   const { data: sessionData } = await sb.auth.getSession();
-  const me = (sessionData?.session?.user?.email || currentUser.email || '').trim().toLowerCase();
+  const authUser = sessionData?.session?.user || null;
+  if (authUser && typeof ensureProfileRow === 'function') {
+    await ensureProfileRow(authUser);
+  }
+  const me = (authUser?.email || currentUser?.email || '').trim().toLowerCase();
 
   const { data, error } = await sb
     .from('chat_groups')
