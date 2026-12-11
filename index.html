@@ -49,7 +49,7 @@
           <span class="badge">Plataforma Académica · Ensino Superior</span>
           <h1>Estudar em conjunto <span class="text-brand">é mais simples.</span></h1>
           <p class="lead">
-            Organiza e partilha apontamentos com ligação direta ao Google Drive, conversa em grupos ou privado em tempo real e acompanha os desafios diários.
+            Organiza e partilha apontamentos com ligação direta ao Google Drive, cria grupos abertos ou privados em tempo real e acompanha os desafios diários.
           </p>
           <div class="hero-actions">
             <button type="button" onclick="navigate('auth', 'register')" class="btn btn-primary btn-lg">Começar agora</button>
@@ -97,8 +97,8 @@
         </div>
         <div class="card">
           <span class="feat-icon">✉️</span>
-          <h3>Grupos e Mensagens</h3>
-          <p>Cria grupos de estudo por cadeira, troca mensagens diretas e reporta conteúdos ao administrador.</p>
+          <h3>Grupos Abertos e Privados</h3>
+          <p>Cria grupos abertos à comunidade ou grupos privados com seleção exata de membros.</p>
         </div>
         <div class="card">
           <span class="feat-icon">🌓</span>
@@ -222,7 +222,7 @@
             <span class="badge" id="user-course-badge">Ensino Superior</span>
             <h2 id="welcome-heading" class="welcome-title">Olá! 👋</h2>
             <p class="welcome-text">
-              Acede aos teus materiais ligados ao Google Drive, conversa em grupos ou mensagens diretas em tempo real e acompanha o fórum sem atualizar a página.
+              Acede aos teus materiais ligados ao Google Drive, cria grupos abertos ou privados em tempo real e acompanha o fórum sem atualizar a página.
             </p>
             <div class="welcome-actions">
               <button type="button" onclick="switchTab('mensagens')" class="btn btn-primary">Abrir Mensagens</button>
@@ -297,9 +297,9 @@
                 <h2 class="section-title">Mensagens</h2>
                 <span class="live-pill">● Tempo real</span>
               </div>
-              <p class="section-sub">Cria grupos por cadeira ou envia mensagens privadas com entrega instantânea.</p>
+              <p class="section-sub">Cria grupos abertos ou privados e troca mensagens instantâneas.</p>
             </div>
-            <button type="button" onclick="toggleModal('modal-group')" class="btn btn-primary btn-sm">+ Novo grupo</button>
+            <button type="button" onclick="openCreateGroupModal()" class="btn btn-primary btn-sm">+ Novo grupo</button>
           </div>
 
           <div class="card messenger-shell">
@@ -319,7 +319,8 @@
                 </div>
                 <div class="header-actions">
                   <span id="chat-privacy-badge" class="pill-tag">👥 Grupo</span>
-                  <button type="button" id="delete-group-btn" onclick="deleteActiveGroup()" class="btn btn-outline btn-xs btn-danger hidden">Apagar grupo</button>
+                  <button type="button" id="manage-group-members-btn" onclick="openManageGroupMembersModal()" class="btn btn-outline btn-xs hidden">👥 Membros</button>
+                  <button type="button" id="delete-group-btn" onclick="deleteActiveGroup()" class="btn btn-outline btn-xs btn-danger hidden">Apagar</button>
                 </div>
               </div>
 
@@ -367,7 +368,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">O Meu Perfil</h2>
-              <p class="section-sub">Atualiza os teus dados académicos, tema e palavra-passe.</p>
+              <p class="section-sub">Atualiza os teus dados académicos e a tua palavra-passe.</p>
             </div>
           </div>
 
@@ -403,7 +404,7 @@
         <section id="tab-admin" class="app-tab hidden">
           <div class="card mb-16">
             <h2 class="section-title mb-8">Painel de Administração</h2>
-            <p class="section-sub mb-16">Gere denúncias recebidas, cargos, suspensões de conta e conteúdos da plataforma.</p>
+            <p class="section-sub mb-16">Gere denúncias recebidas (com contexto completo), cargos, suspensões de conta e conteúdos.</p>
             <div class="admin-actions-row">
               <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
               <button type="button" onclick="clearAllContent()" class="btn btn-outline btn-sm btn-danger">Limpar materiais e fórum</button>
@@ -476,7 +477,7 @@
     </div>
   </div>
 
-  <!-- MODAL: CRIAR GRUPO DE MENSAGENS -->
+  <!-- MODAL: CRIAR GRUPO DE MENSAGENS (ABERTO OU PRIVADO) -->
   <div id="modal-group" class="modal-backdrop hidden">
     <div class="modal-card">
       <h3 class="modal-title">Criar Grupo de Estudo</h3>
@@ -490,6 +491,18 @@
           <input type="text" id="group-subject" class="input" placeholder="Ex: Redes de Computadores" />
         </div>
         <div class="form-group">
+          <label for="group-visibility">Privacidade do grupo</label>
+          <select id="group-visibility" class="input" onchange="toggleGroupMemberPicker()">
+            <option value="open">🌐 Grupo Aberto (qualquer estudante pode ver e participar)</option>
+            <option value="private">🔒 Grupo Privado (apenas os membros selecionados)</option>
+          </select>
+        </div>
+        <div id="group-members-picker-wrap" class="form-group hidden">
+          <label>Selecionar membros convidados:</label>
+          <div id="create-group-members-list" class="member-picker-list"></div>
+          <small class="form-hint">Tu ficas incluído automaticamente como criador do grupo.</small>
+        </div>
+        <div class="form-group">
           <label for="group-desc">Descrição curta (opcional)</label>
           <textarea id="group-desc" class="input" rows="2" placeholder="Objetivo do grupo ou combinação de horários..."></textarea>
         </div>
@@ -498,6 +511,24 @@
           <button type="submit" class="btn btn-primary">Criar grupo</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GERIR MEMBROS E PRIVACIDADE DO GRUPO -->
+  <div id="modal-group-members" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title" id="manage-members-title">Membros do Grupo</h3>
+      <div id="manage-group-privacy-box" class="form-group hidden">
+        <label for="edit-group-visibility">Alterar privacidade:</label>
+        <select id="edit-group-visibility" class="input" onchange="updateActiveGroupPrivacy(this.value)">
+          <option value="open">🌐 Grupo Aberto (todos podem participar)</option>
+          <option value="private">🔒 Grupo Privado (apenas membros autorizados)</option>
+        </select>
+      </div>
+      <div id="manage-group-members-list" class="member-picker-list"></div>
+      <div class="modal-actions">
+        <button type="button" onclick="toggleModal('modal-group-members')" class="btn btn-primary">Concluir</button>
+      </div>
     </div>
   </div>
 
@@ -525,6 +556,19 @@
           <button type="submit" class="btn btn-primary">Enviar denúncia</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONTEXTO COMPLETO DA DENÚNCIA (ADMIN) -->
+  <div id="modal-report-context" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-lg">
+      <h3 class="modal-title" id="context-modal-title">🔍 Contexto Completo da Conversa</h3>
+      <p class="section-sub mb-14" id="context-modal-sub"></p>
+      <div id="context-messages-box" class="chat-box" style="height: 360px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="context-jump-btn" class="btn btn-outline">Abrir na aba original</button>
+        <button type="button" onclick="toggleModal('modal-report-context')" class="btn btn-primary">Fechar</button>
+      </div>
     </div>
   </div>
 

@@ -1,5 +1,5 @@
 -- =========================================================
--- SCRIPT SQL PARA SUPABASE (TABELAS + RLS + REALTIME)
+-- SCRIPT SQL PARA SUPABASE (TABELAS + GRUPOS PRIVADOS/ABERTOS + REPORTS + REALTIME)
 -- =========================================================
 
 create table if not exists public.profiles (
@@ -56,8 +56,21 @@ create table if not exists public.chat_groups (
   name text not null,
   subject text default 'Geral',
   description text default '',
+  is_private boolean default false,
   created_by text not null,
   created_at timestamptz default now()
+);
+
+-- Caso a tabela chat_groups já exista de antes, garantir a coluna is_private:
+alter table public.chat_groups add column if not exists is_private boolean default false;
+
+create table if not exists public.group_members (
+  id bigint generated always as identity primary key,
+  group_id bigint references public.chat_groups on delete cascade not null,
+  member_email text not null,
+  added_by text not null,
+  created_at timestamptz default now(),
+  unique(group_id, member_email)
 );
 
 create table if not exists public.group_messages (
@@ -79,11 +92,14 @@ create table if not exists public.reports (
   peer_email text,
   forum_post_id bigint,
   reported_author text not null,
+  reported_email text,
   snippet text not null,
   reason text not null,
   status text default 'pendente', -- 'pendente' | 'resolvido'
   created_at timestamptz default now()
 );
+
+alter table public.reports add column if not exists reported_email text;
 
 alter table public.profiles enable row level security;
 alter table public.materials enable row level security;
@@ -91,6 +107,7 @@ alter table public.forum_posts enable row level security;
 alter table public.forum_replies enable row level security;
 alter table public.private_messages enable row level security;
 alter table public.chat_groups enable row level security;
+alter table public.group_members enable row level security;
 alter table public.group_messages enable row level security;
 alter table public.reports enable row level security;
 
@@ -126,6 +143,31 @@ as $$
   );
 $$;
 
+create or replace function public.can_access_group(gid bigint)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1
+    from public.chat_groups g
+    where g.id = gid
+      and (
+        coalesce(g.is_private, false) = false
+        or lower(g.created_by) = lower(auth.jwt() ->> 'email')
+        or public.is_admin()
+        or exists (
+          select 1
+          from public.group_members gm
+          where gm.group_id = g.id
+            and lower(gm.member_email) = lower(auth.jwt() ->> 'email')
+        )
+      )
+  );
+$$;
+
 -- Limpar políticas anteriores
 drop policy if exists "Perfis visíveis para autenticados" on public.profiles;
 drop policy if exists "Inserir próprio perfil" on public.profiles;
@@ -149,7 +191,12 @@ drop policy if exists "Enviar mensagem privada como próprio remetente" on publi
 
 drop policy if exists "Ler grupos" on public.chat_groups;
 drop policy if exists "Criar grupos" on public.chat_groups;
+drop policy if exists "Atualizar grupos admin ou criador" on public.chat_groups;
 drop policy if exists "Apagar grupos admin ou criador" on public.chat_groups;
+
+drop policy if exists "Ler membros de grupo" on public.group_members;
+drop policy if exists "Adicionar membros de grupo" on public.group_members;
+drop policy if exists "Remover membros de grupo" on public.group_members;
 
 drop policy if exists "Ler mensagens de grupo" on public.group_messages;
 drop policy if exists "Enviar mensagem de grupo" on public.group_messages;
@@ -219,7 +266,7 @@ create policy "Apagar resposta própria ou admin" on public.forum_replies
     or public.is_admin()
   );
 
--- Mensagens privadas 1-para-1 (remetente, destinatário ou admin quando alvo de report)
+-- Mensagens privadas 1-para-1 (remetente, destinatário ou admin)
 create policy "Ler apenas mensagens privadas próprias" on public.private_messages
   for select to authenticated using (
     public.is_active_user() and (
@@ -234,13 +281,21 @@ create policy "Enviar mensagem privada como próprio remetente" on public.privat
     public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email)
   );
 
--- Grupos de chat
+-- Grupos de chat (grupos abertos visíveis a todos; privados apenas aos membros, criador ou admin)
 create policy "Ler grupos" on public.chat_groups
-  for select to authenticated using (public.is_active_user());
+  for select to authenticated using (
+    public.is_active_user() and public.can_access_group(id)
+  );
 
 create policy "Criar grupos" on public.chat_groups
   for insert to authenticated with check (
     public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by)
+  );
+
+create policy "Atualizar grupos admin ou criador" on public.chat_groups
+  for update to authenticated using (
+    public.is_admin()
+    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by))
   );
 
 create policy "Apagar grupos admin ou criador" on public.chat_groups
@@ -249,13 +304,47 @@ create policy "Apagar grupos admin ou criador" on public.chat_groups
     or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by))
   );
 
--- Mensagens dos grupos
+-- Membros dos grupos
+create policy "Ler membros de grupo" on public.group_members
+  for select to authenticated using (
+    public.is_active_user() and public.can_access_group(group_id)
+  );
+
+create policy "Adicionar membros de grupo" on public.group_members
+  for insert to authenticated with check (
+    public.is_active_user() and (
+      public.is_admin()
+      or lower(auth.jwt() ->> 'email') = lower(member_email)
+      or exists (
+        select 1 from public.chat_groups g
+        where g.id = group_id and lower(g.created_by) = lower(auth.jwt() ->> 'email')
+      )
+    )
+  );
+
+create policy "Remover membros de grupo" on public.group_members
+  for delete to authenticated using (
+    public.is_active_user() and (
+      public.is_admin()
+      or lower(auth.jwt() ->> 'email') = lower(member_email)
+      or exists (
+        select 1 from public.chat_groups g
+        where g.id = group_id and lower(g.created_by) = lower(auth.jwt() ->> 'email')
+      )
+    )
+  );
+
+-- Mensagens dos grupos (apenas quem tem acesso ao grupo)
 create policy "Ler mensagens de grupo" on public.group_messages
-  for select to authenticated using (public.is_active_user());
+  for select to authenticated using (
+    public.is_active_user() and public.can_access_group(group_id)
+  );
 
 create policy "Enviar mensagem de grupo" on public.group_messages
   for insert to authenticated with check (
-    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email)
+    public.is_active_user()
+    and lower(auth.jwt() ->> 'email') = lower(sender_email)
+    and public.can_access_group(group_id)
   );
 
 create policy "Apagar mensagem de grupo própria ou admin" on public.group_messages
@@ -264,7 +353,7 @@ create policy "Apagar mensagem de grupo própria ou admin" on public.group_messa
     or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email))
   );
 
--- Reports / Denúncias (autor vê os seus, admin vê todos)
+-- Reports / Denúncias
 create policy "Ler reports" on public.reports
   for select to authenticated using (
     public.is_active_user() and (
@@ -280,7 +369,7 @@ create policy "Criar report" on public.reports
 create policy "Atualizar report admin" on public.reports
   for update to authenticated using (public.is_admin());
 
--- Ativar Realtime para atualização instantânea sem refresh
+-- Ativar Realtime para todas as tabelas dinâmicas
 do $$
 begin
   alter publication supabase_realtime add table public.forum_posts;
@@ -302,6 +391,12 @@ end $$;
 do $$
 begin
   alter publication supabase_realtime add table public.chat_groups;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.group_members;
 exception when duplicate_object then null;
 end $$;
 

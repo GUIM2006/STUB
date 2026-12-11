@@ -59,6 +59,7 @@ let allProfiles = [];
 let allMaterials = [];
 let allForumPosts = [];
 let allGroups = [];
+let activeGroupMembers = [];
 let currentGroupMessages = [];
 let currentDmMessages = [];
 let allReports = [];
@@ -66,6 +67,7 @@ let allReports = [];
 let chatMode = 'groups'; // 'groups' | 'dms'
 let activeGroupId = null;
 let activeDmEmail = null;
+let adminInspectingPair = null; // { userA, userB } quando o admin abre uma DM reportada
 let pendingReportPayload = null;
 let highlightedTargetId = null;
 let realtimeChannel = null;
@@ -102,6 +104,12 @@ function navigate(view, mode = 'login') {
 
 function isUserAdmin() {
   return currentUser && (currentUser.role === 'Administrador' || currentUser.role === 'admin');
+}
+
+function getProfileNameByEmail(email) {
+  const lower = (email || '').toLowerCase();
+  const found = allProfiles.find(p => (p.email || '').toLowerCase() === lower);
+  return found ? found.name : email;
 }
 
 function syncUserHeaderUI() {
@@ -172,7 +180,7 @@ function teardownRealtime() {
 }
 
 // =========================================================
-// REALTIME (FÓRUM, MENSAGENS PRIVADAS, GRUPOS E REPORTS)
+// REALTIME (FÓRUM, MENSAGENS PRIVADAS, GRUPOS, MEMBROS E REPORTS)
 // =========================================================
 function setupRealtimeSubscriptions() {
   teardownRealtime();
@@ -198,6 +206,13 @@ function setupRealtimeSubscriptions() {
       }
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, async () => {
+      await fetchGroups();
+      if (chatMode === 'groups') {
+        renderConversationsList();
+        renderActiveChat();
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members' }, async () => {
       await fetchGroups();
       if (chatMode === 'groups') {
         renderConversationsList();
@@ -452,6 +467,7 @@ function renderForum() {
                 target_id: '${escapeHTML(r.id)}',
                 forum_post_id: ${f.id},
                 reported_author: '${escapeHTML(r.author)}',
+                reported_email: '${escapeHTML(r.author_email)}',
                 snippet: '${escapeHTML(r.text)}'
               })">🚨 Reportar</button>
             </span>
@@ -476,6 +492,7 @@ function renderForum() {
                 target_id: '${escapeHTML(f.id)}',
                 forum_post_id: ${f.id},
                 reported_author: '${escapeHTML(f.author)}',
+                reported_email: '${escapeHTML(f.author_email)}',
                 snippet: '${escapeHTML(f.title + ': ' + f.body)}'
               })">🚨 Reportar</button>
             </span>
@@ -666,7 +683,7 @@ async function clearAllContent() {
 }
 
 // =========================================================
-// SISTEMA DE REPORT PARA O ADMINISTRADOR
+// SISTEMA DE REPORT + CONTEXTO COMPLETO PARA O ADMINISTRADOR
 // =========================================================
 function openReportModal(payload) {
   pendingReportPayload = payload;
@@ -693,6 +710,7 @@ async function submitReport(e) {
     peer_email: pendingReportPayload.peer_email || null,
     forum_post_id: pendingReportPayload.forum_post_id || null,
     reported_author: pendingReportPayload.reported_author,
+    reported_email: pendingReportPayload.reported_email || pendingReportPayload.peer_email || null,
     snippet: pendingReportPayload.snippet.slice(0, 240),
     reason: fullReason,
     status: 'pendente'
@@ -762,7 +780,10 @@ function renderReportsBadgeAndList() {
             </span>
           </div>
           <div class="header-actions">
-            <button type="button" onclick="jumpToReportedTarget(${rep.id})" class="btn btn-primary btn-xs">
+            <button type="button" onclick="inspectReportContext(${rep.id})" class="btn btn-primary btn-xs">
+              🔍 Ver conversa completa
+            </button>
+            <button type="button" onclick="jumpToReportedTarget(${rep.id})" class="btn btn-outline btn-xs">
               Ir para o local
             </button>
             ${!isResolved
@@ -781,6 +802,126 @@ async function resolveReport(reportId) {
   await fetchReports();
 }
 
+// Modal de contexto completo para o administrador (todas as mensagens do grupo, da DM ou do tópico)
+async function inspectReportContext(reportId) {
+  const rep = allReports.find(r => Number(r.id) === Number(reportId));
+  if (!rep || !isUserAdmin()) return;
+
+  const titleEl = document.getElementById('context-modal-title');
+  const subEl = document.getElementById('context-modal-sub');
+  const box = document.getElementById('context-messages-box');
+  const jumpBtn = document.getElementById('context-jump-btn');
+
+  jumpBtn.onclick = () => {
+    toggleModal('modal-report-context');
+    jumpToReportedTarget(rep.id);
+  };
+
+  box.innerHTML = `<div class="msg msg-ai">A carregar todo o histórico da conversa...</div>`;
+  toggleModal('modal-report-context');
+
+  if (rep.target_type === 'group_message' && rep.group_id) {
+    const grp = allGroups.find(g => Number(g.id) === Number(rep.group_id));
+    titleEl.textContent = `🔍 Contexto no Grupo: ${grp ? grp.name : '#' + rep.group_id}`;
+    subEl.textContent = `Histórico completo do grupo (mensagem reportada destacada a vermelho)`;
+
+    const { data, error } = await sb
+      .from('group_messages')
+      .select('*')
+      .eq('group_id', rep.group_id)
+      .order('created_at', { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      box.innerHTML = `<div class="msg msg-ai">Não foi possível obter mensagens anteriores deste grupo.</div>`;
+      return;
+    }
+
+    box.innerHTML = data.map(m => {
+      const isTarget = String(m.id) === String(rep.target_id);
+      const timeStr = m.created_at
+        ? new Date(m.created_at).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '';
+      return `
+        <div class="msg msg-ai ${isTarget ? 'msg-reported-focus' : ''}" style="max-width:92%;">
+          <span class="msg-author">${escapeHTML(m.sender_name || m.sender_email)} (${escapeHTML(m.sender_email)}) ${isTarget ? '· 🚨 MENSAGEM REPORTADA' : ''}</span>
+          <div>${escapeHTML(m.text)}</div>
+          <div class="msg-footer"><span>${timeStr}</span></div>
+        </div>
+      `;
+    }).join('');
+    const targetEl = box.querySelector('.msg-reported-focus');
+    if (targetEl) targetEl.scrollIntoView({ block: 'center' });
+    return;
+  }
+
+  if (rep.target_type === 'private_message') {
+    const userA = (rep.reporter_email || '').toLowerCase();
+    const userB = (rep.reported_email || rep.peer_email || '').toLowerCase();
+    titleEl.textContent = `🔍 Conversa Privada (1-para-1)`;
+    subEl.textContent = `Entre ${getProfileNameByEmail(userA)} (${userA}) e ${getProfileNameByEmail(userB)} (${userB})`;
+
+    const { data, error } = await sb
+      .from('private_messages')
+      .select('*')
+      .or(`and(sender_email.ilike."${userA}",recipient_email.ilike."${userB}"),and(sender_email.ilike."${userB}",recipient_email.ilike."${userA}")`)
+      .order('created_at', { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      box.innerHTML = `<div class="msg msg-ai">Sem histórico adicional encontrado para esta conversa privada.</div>`;
+      return;
+    }
+
+    box.innerHTML = data.map(m => {
+      const isTarget = String(m.id) === String(rep.target_id);
+      const senderLower = (m.sender_email || '').toLowerCase();
+      const timeStr = m.created_at
+        ? new Date(m.created_at).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '';
+      return `
+        <div class="msg msg-ai ${isTarget ? 'msg-reported-focus' : ''}" style="max-width:92%;">
+          <span class="msg-author">${escapeHTML(getProfileNameByEmail(senderLower))} (${escapeHTML(senderLower)}) ${isTarget ? '· 🚨 MENSAGEM REPORTADA' : ''}</span>
+          <div>${escapeHTML(m.text)}</div>
+          <div class="msg-footer"><span>${timeStr}</span></div>
+        </div>
+      `;
+    }).join('');
+    const targetEl = box.querySelector('.msg-reported-focus');
+    if (targetEl) targetEl.scrollIntoView({ block: 'center' });
+    return;
+  }
+
+  // Fórum (tópico + todas as respostas)
+  const postId = Number(rep.forum_post_id || rep.target_id);
+  const post = allForumPosts.find(p => Number(p.id) === postId);
+  titleEl.textContent = `🔍 Tópico do Fórum`;
+  subEl.textContent = post ? post.title : `Tópico #${postId}`;
+
+  if (!post) {
+    box.innerHTML = `<div class="msg msg-ai">Este tópico já foi removido.</div>`;
+    return;
+  }
+
+  const isPostTarget = rep.target_type === 'forum_post' && String(post.id) === String(rep.target_id);
+  let html = `
+    <div class="msg msg-ai ${isPostTarget ? 'msg-reported-focus' : ''}" style="max-width:95%;">
+      <span class="msg-author">Tópico original por ${escapeHTML(post.author)} ${isPostTarget ? '· 🚨 REPORTADO' : ''}</span>
+      <strong>${escapeHTML(post.title)}</strong>
+      <div style="margin-top:4px;">${escapeHTML(post.body)}</div>
+    </div>
+  `;
+
+  for (const r of (post.replies || [])) {
+    const isReplyTarget = rep.target_type === 'forum_reply' && String(r.id) === String(rep.target_id);
+    html += `
+      <div class="msg msg-ai ${isReplyTarget ? 'msg-reported-focus' : ''}" style="max-width:92%;">
+        <span class="msg-author">Resposta de ${escapeHTML(r.author)} ${isReplyTarget ? '· 🚨 REPORTADO' : ''}</span>
+        <div>${escapeHTML(r.text)}</div>
+      </div>
+    `;
+  }
+  box.innerHTML = html;
+}
+
 async function jumpToReportedTarget(reportId) {
   const rep = allReports.find(r => Number(r.id) === Number(reportId));
   if (!rep) return;
@@ -792,9 +933,12 @@ async function jumpToReportedTarget(reportId) {
     switchTab('mensagens');
     renderConversationsList();
     await renderActiveChat();
-  } else if (rep.target_type === 'private_message' && rep.peer_email) {
+  } else if (rep.target_type === 'private_message') {
+    const userA = (rep.reporter_email || '').toLowerCase();
+    const userB = (rep.reported_email || rep.peer_email || '').toLowerCase();
     chatMode = 'dms';
-    activeDmEmail = (rep.peer_email || '').toLowerCase();
+    activeDmEmail = userB;
+    adminInspectingPair = { userA, userB };
     highlightedTargetId = `dm-msg-${rep.target_id}`;
     switchTab('mensagens');
     renderConversationsList();
@@ -815,7 +959,7 @@ async function jumpToReportedTarget(reportId) {
 
   setTimeout(() => {
     highlightedTargetId = null;
-  }, 4500);
+  }, 5000);
 }
 
 // =========================================================
@@ -845,7 +989,7 @@ function sendAiMessage(e) {
 }
 
 // =========================================================
-// MENSAGENS ESTILO APP: GRUPOS + PRIVADAS (1-PARA-1)
+// MENSAGENS ESTILO APP: GRUPOS (ABERTOS / PRIVADOS) + DMs
 // =========================================================
 async function fetchGroups() {
   const { data, error } = await sb
@@ -863,12 +1007,64 @@ async function fetchGroups() {
   }
 }
 
+async function fetchGroupMembers(groupId) {
+  const { data, error } = await sb
+    .from('group_members')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: true });
+
+  if (!error && Array.isArray(data)) {
+    activeGroupMembers = data;
+  } else {
+    activeGroupMembers = [];
+  }
+}
+
+function openCreateGroupModal() {
+  document.getElementById('group-visibility').value = 'open';
+  toggleGroupMemberPicker();
+  renderCreateGroupMemberCheckboxes();
+  toggleModal('modal-group');
+}
+
+function toggleGroupMemberPicker() {
+  const isPrivate = document.getElementById('group-visibility').value === 'private';
+  document.getElementById('group-members-picker-wrap').classList.toggle('hidden', !isPrivate);
+}
+
+function renderCreateGroupMemberCheckboxes() {
+  const container = document.getElementById('create-group-members-list');
+  const me = (currentUser?.email || '').toLowerCase();
+  const others = allProfiles.filter(u => (u.email || '').toLowerCase() !== me && !u.banned);
+
+  if (others.length === 0) {
+    container.innerHTML = `<span style="font-size:12px; color:var(--muted-fg);">Ainda não existem outros membros registados.</span>`;
+    return;
+  }
+
+  container.innerHTML = others.map(u => {
+    const emailLower = (u.email || '').toLowerCase();
+    return `
+      <label class="member-check-row">
+        <span class="member-check-left">
+          <input type="checkbox" name="new-group-member" value="${escapeHTML(emailLower)}" />
+          <span><strong>${escapeHTML(u.name)}</strong> <span style="font-size:11px; color:var(--muted-fg);">(${escapeHTML(u.course || 'Estudante')})</span></span>
+        </span>
+      </label>
+    `;
+  }).join('');
+}
+
 async function createChatGroup(e) {
   e.preventDefault();
   const name = document.getElementById('group-name').value.trim();
   const subject = document.getElementById('group-subject').value.trim() || 'Geral';
   const description = document.getElementById('group-desc').value.trim();
+  const isPrivate = document.getElementById('group-visibility').value === 'private';
   if (!name) return;
+
+  const me = currentUser.email.toLowerCase();
 
   const { data, error } = await sb
     .from('chat_groups')
@@ -876,7 +1072,8 @@ async function createChatGroup(e) {
       name,
       subject,
       description,
-      created_by: currentUser.email
+      is_private: isPrivate,
+      created_by: me
     })
     .select()
     .single();
@@ -886,10 +1083,113 @@ async function createChatGroup(e) {
     return;
   }
 
+  if (data) {
+    const selectedEmails = Array.from(
+      document.querySelectorAll('input[name="new-group-member"]:checked')
+    ).map(cb => cb.value.toLowerCase());
+
+    const uniqueMembers = Array.from(new Set([me, ...selectedEmails]));
+    const rows = uniqueMembers.map(memberEmail => ({
+      group_id: data.id,
+      member_email: memberEmail,
+      added_by: me
+    }));
+
+    await sb.from('group_members').insert(rows);
+    activeGroupId = data.id;
+  }
+
   e.target.reset();
   toggleModal('modal-group');
   chatMode = 'groups';
-  if (data) activeGroupId = data.id;
+  await fetchGroups();
+  renderConversationsList();
+  await renderActiveChat();
+}
+
+async function openManageGroupMembersModal() {
+  const grp = allGroups.find(g => Number(g.id) === Number(activeGroupId));
+  if (!grp) return;
+
+  await fetchGroupMembers(grp.id);
+  const me = currentUser.email.toLowerCase();
+  const canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
+
+  document.getElementById('manage-members-title').textContent = `👥 Membros · ${grp.name}`;
+  const privacyBox = document.getElementById('manage-group-privacy-box');
+  privacyBox.classList.toggle('hidden', !canManage);
+  if (canManage) {
+    document.getElementById('edit-group-visibility').value = grp.is_private ? 'private' : 'open';
+  }
+
+  renderManageGroupMembersList(grp, canManage);
+  toggleModal('modal-group-members');
+}
+
+function renderManageGroupMembersList(grp, canManage) {
+  const listEl = document.getElementById('manage-group-members-list');
+  const creatorEmail = (grp.created_by || '').toLowerCase();
+  const memberSet = new Set(activeGroupMembers.map(m => (m.member_email || '').toLowerCase()));
+  memberSet.add(creatorEmail);
+
+  const activeUsers = allProfiles.filter(u => !u.banned);
+
+  if (!grp.is_private && !canManage) {
+    listEl.innerHTML = `<div style="padding:10px; font-size:13px; color:var(--muted-fg);">Este grupo é <strong>🌐 Aberto</strong> — qualquer membro registado pode participar nas mensagens.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = activeUsers.map(u => {
+    const emailLower = (u.email || '').toLowerCase();
+    const isCreator = emailLower === creatorEmail;
+    const isMember = memberSet.has(emailLower);
+
+    if (!canManage && !isMember) return '';
+
+    return `
+      <div class="member-check-row" style="cursor:default;">
+        <div>
+          <strong>${escapeHTML(u.name)}</strong>
+          ${isCreator ? '<span class="badge badge-sm">Criador</span>' : ''}
+          <div style="font-size:11px; color:var(--muted-fg);">${escapeHTML(emailLower)}</div>
+        </div>
+        ${canManage && !isCreator
+          ? `<button type="button" onclick="toggleGroupMemberMembership(${grp.id}, '${escapeHTML(emailLower)}', ${isMember})" class="btn btn-outline btn-xs ${isMember ? 'btn-danger' : 'btn-success'}">
+              ${isMember ? 'Remover' : '+ Adicionar'}
+            </button>`
+          : `<span style="font-size:11px; color:var(--muted-fg);">${isMember ? 'Membro' : ''}</span>`}
+      </div>
+    `;
+  }).join('');
+}
+
+async function toggleGroupMemberMembership(groupId, memberEmail, currentlyMember) {
+  const me = currentUser.email.toLowerCase();
+  if (currentlyMember) {
+    await sb
+      .from('group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .ilike('member_email', memberEmail);
+  } else {
+    await sb.from('group_members').insert({
+      group_id: groupId,
+      member_email: memberEmail,
+      added_by: me
+    });
+  }
+  await fetchGroupMembers(groupId);
+  const grp = allGroups.find(g => Number(g.id) === Number(groupId));
+  if (grp) {
+    const canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
+    renderManageGroupMembersList(grp, canManage);
+  }
+}
+
+async function updateActiveGroupPrivacy(value) {
+  if (!activeGroupId) return;
+  const isPrivate = value === 'private';
+  await sb.from('chat_groups').update({ is_private: isPrivate }).eq('id', activeGroupId);
   await fetchGroups();
   renderConversationsList();
   await renderActiveChat();
@@ -915,6 +1215,7 @@ async function deleteActiveGroup() {
 
 function setChatMode(mode) {
   chatMode = mode === 'dms' ? 'dms' : 'groups';
+  adminInspectingPair = null;
   document.getElementById('mode-btn-groups').classList.toggle('active', chatMode === 'groups');
   document.getElementById('mode-btn-dms').classList.toggle('active', chatMode === 'dms');
   renderConversationsList();
@@ -927,17 +1228,18 @@ function renderConversationsList() {
 
   if (chatMode === 'groups') {
     if (allGroups.length === 0) {
-      listEl.innerHTML = `<div class="empty-state" style="padding:18px;">Ainda não há grupos. Clica em <strong>"+ Novo grupo"</strong> para começar.</div>`;
+      listEl.innerHTML = `<div class="empty-state" style="padding:18px;">Ainda não há grupos disponíveis. Clica em <strong>"+ Novo grupo"</strong> para criar um.</div>`;
       return;
     }
 
     listEl.innerHTML = allGroups.map(g => {
       const isSelected = Number(g.id) === Number(activeGroupId);
+      const lockIcon = g.is_private ? '🔒' : '🌐';
       return `
         <button type="button" onclick="selectGroup(${g.id})" class="conv-item ${isSelected ? 'active' : ''}">
           <div>
-            <span class="conv-name">👥 ${escapeHTML(g.name)}</span>
-            <span class="conv-sub">${escapeHTML(g.subject || 'Grupo de estudo')}</span>
+            <span class="conv-name">${lockIcon} ${escapeHTML(g.name)}</span>
+            <span class="conv-sub">${escapeHTML(g.subject || 'Grupo')} · ${g.is_private ? 'Privado' : 'Aberto'}</span>
           </div>
         </button>
       `;
@@ -971,6 +1273,7 @@ function renderConversationsList() {
 
 function selectGroup(groupId) {
   chatMode = 'groups';
+  adminInspectingPair = null;
   activeGroupId = Number(groupId);
   document.getElementById('mode-btn-groups').classList.add('active');
   document.getElementById('mode-btn-dms').classList.remove('active');
@@ -980,6 +1283,7 @@ function selectGroup(groupId) {
 
 function selectDmRecipient(email) {
   chatMode = 'dms';
+  adminInspectingPair = null;
   activeDmEmail = (email || '').toLowerCase();
   document.getElementById('mode-btn-groups').classList.remove('active');
   document.getElementById('mode-btn-dms').classList.add('active');
@@ -998,6 +1302,7 @@ async function renderActiveChat() {
   const titleEl = document.getElementById('chat-active-title');
   const subEl = document.getElementById('chat-active-sub');
   const badgeEl = document.getElementById('chat-privacy-badge');
+  const membersBtn = document.getElementById('manage-group-members-btn');
   const delGroupBtn = document.getElementById('delete-group-btn');
   const box = document.getElementById('chat-messages-box');
   const input = document.getElementById('chat-message-input');
@@ -1007,22 +1312,27 @@ async function renderActiveChat() {
 
   if (chatMode === 'groups') {
     const grp = allGroups.find(g => Number(g.id) === Number(activeGroupId));
-    badgeEl.textContent = '👥 Grupo';
 
     if (!grp) {
+      badgeEl.textContent = '👥 Grupo';
       titleEl.textContent = 'Sem grupo selecionado';
       subEl.textContent = 'Cria um novo grupo para começar a conversar.';
+      membersBtn.classList.add('hidden');
       delGroupBtn.classList.add('hidden');
       input.disabled = true;
       submitBtn.disabled = true;
-      box.innerHTML = `<div class="msg msg-ai">Clica em <strong>"+ Novo grupo"</strong> para criar um espaço de discussão por cadeira ou projeto.</div>`;
+      box.innerHTML = `<div class="msg msg-ai">Clica em <strong>"+ Novo grupo"</strong> para criar um grupo aberto ou privado.</div>`;
       return;
     }
 
+    badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Aberto';
     titleEl.textContent = grp.name;
     subEl.textContent = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
-    const canDelete = isUserAdmin() || (grp.created_by || '').toLowerCase() === currentUser.email;
-    delGroupBtn.classList.toggle('hidden', !canDelete);
+
+    const me = currentUser.email.toLowerCase();
+    const canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
+    membersBtn.classList.remove('hidden');
+    delGroupBtn.classList.toggle('hidden', !canManage);
     input.disabled = false;
     submitBtn.disabled = false;
 
@@ -1043,9 +1353,9 @@ async function renderActiveChat() {
       return;
     }
 
-    const me = currentUser.email.toLowerCase();
     box.innerHTML = currentGroupMessages.map(m => {
-      const isMine = (m.sender_email || '').toLowerCase() === me;
+      const senderLower = (m.sender_email || '').toLowerCase();
+      const isMine = senderLower === me;
       const isHighlighted = highlightedTargetId === `group-msg-${m.id}`;
       const timeStr = m.created_at
         ? new Date(m.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
@@ -1063,6 +1373,7 @@ async function renderActiveChat() {
                   target_id: '${escapeHTML(m.id)}',
                   group_id: ${grp.id},
                   reported_author: '${escapeHTML(m.sender_name || m.sender_email)}',
+                  reported_email: '${escapeHTML(senderLower)}',
                   snippet: '${escapeHTML(m.text)}'
                 })">🚨 Reportar</button>`
               : ''}
@@ -1075,11 +1386,28 @@ async function renderActiveChat() {
   }
 
   // Modo DMs (1-para-1)
+  membersBtn.classList.add('hidden');
   delGroupBtn.classList.add('hidden');
   badgeEl.textContent = '🔒 Privado (1-para-1)';
   const me = currentUser.email.toLowerCase();
 
-  if (!activeDmEmail || activeDmEmail === me) {
+  let userA = me;
+  let userB = activeDmEmail;
+  const isInspectingThirdParty = Boolean(
+    isUserAdmin() &&
+    adminInspectingPair &&
+    adminInspectingPair.userA &&
+    adminInspectingPair.userB &&
+    adminInspectingPair.userA !== me &&
+    adminInspectingPair.userB !== me
+  );
+
+  if (isInspectingThirdParty) {
+    userA = adminInspectingPair.userA;
+    userB = adminInspectingPair.userB;
+  }
+
+  if (!userB || (!isInspectingThirdParty && userB === me)) {
     titleEl.textContent = 'Conversa privada';
     subEl.textContent = 'Seleciona um membro na lista lateral.';
     input.disabled = true;
@@ -1088,17 +1416,23 @@ async function renderActiveChat() {
     return;
   }
 
-  const targetProfile = allProfiles.find(u => (u.email || '').toLowerCase() === activeDmEmail);
-  const recipientName = targetProfile ? targetProfile.name : activeDmEmail;
-  titleEl.textContent = recipientName;
-  subEl.textContent = `Conversa privada · ${activeDmEmail}`;
-  input.disabled = false;
-  submitBtn.disabled = false;
+  const recipientName = getProfileNameByEmail(userB);
+  if (isInspectingThirdParty) {
+    titleEl.textContent = `🛡️ Auditoria: ${getProfileNameByEmail(userA)} & ${recipientName}`;
+    subEl.textContent = `Visualização de contexto completo pelo administrador`;
+    input.disabled = true;
+    submitBtn.disabled = true;
+  } else {
+    titleEl.textContent = recipientName;
+    subEl.textContent = `Conversa privada · ${userB}`;
+    input.disabled = false;
+    submitBtn.disabled = false;
+  }
 
   const { data, error } = await sb
     .from('private_messages')
     .select('*')
-    .or(`and(sender_email.ilike."${me}",recipient_email.ilike."${activeDmEmail}"),and(sender_email.ilike."${activeDmEmail}",recipient_email.ilike."${me}")`)
+    .or(`and(sender_email.ilike."${userA}",recipient_email.ilike."${userB}"),and(sender_email.ilike."${userB}",recipient_email.ilike."${userA}")`)
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -1108,12 +1442,13 @@ async function renderActiveChat() {
 
   currentDmMessages = data || [];
   if (currentDmMessages.length === 0) {
-    box.innerHTML = `<div class="msg msg-ai">Conversa privada entre <strong>${escapeHTML(currentUser.name)}</strong> e <strong>${escapeHTML(recipientName)}</strong>.</div>`;
+    box.innerHTML = `<div class="msg msg-ai">Conversa privada entre <strong>${escapeHTML(getProfileNameByEmail(userA))}</strong> e <strong>${escapeHTML(recipientName)}</strong>.</div>`;
     return;
   }
 
   box.innerHTML = currentDmMessages.map(m => {
-    const isMine = (m.sender_email || '').toLowerCase() === me;
+    const senderLower = (m.sender_email || '').toLowerCase();
+    const isMine = !isInspectingThirdParty && senderLower === me;
     const isHighlighted = highlightedTargetId === `dm-msg-${m.id}`;
     const timeStr = m.created_at
       ? new Date(m.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
@@ -1123,13 +1458,14 @@ async function renderActiveChat() {
       <div id="dm-msg-${m.id}" class="msg ${isMine ? 'msg-me' : 'msg-ai'} ${isHighlighted ? 'highlight-target' : ''}">
         <div>${escapeHTML(m.text)}</div>
         <div class="msg-footer">
-          <span>${isMine ? 'Tu' : escapeHTML(recipientName)}${timeStr ? ' · ' + timeStr : ''}</span>
-          ${!isMine
+          <span>${isMine ? 'Tu' : escapeHTML(getProfileNameByEmail(senderLower))}${timeStr ? ' · ' + timeStr : ''}</span>
+          ${!isMine && !isInspectingThirdParty
             ? `<button type="button" class="report-btn" onclick="openReportModal({
                 target_type: 'private_message',
                 target_id: '${escapeHTML(m.id)}',
-                peer_email: '${escapeHTML(activeDmEmail)}',
-                reported_author: '${escapeHTML(recipientName)}',
+                peer_email: '${escapeHTML(userB)}',
+                reported_author: '${escapeHTML(getProfileNameByEmail(senderLower))}',
+                reported_email: '${escapeHTML(senderLower)}',
                 snippet: '${escapeHTML(m.text)}'
               })">🚨 Reportar</button>`
             : ''}

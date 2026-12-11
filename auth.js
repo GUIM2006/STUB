@@ -24,23 +24,6 @@ function setAuthMode(mode) {
   document.getElementById('auth-error').classList.add('hidden');
 }
 
-async function handleGoogleOAuth() {
-  const errEl = document.getElementById('auth-error');
-  errEl.classList.add('hidden');
-
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: window.location.origin + window.location.pathname
-    }
-  });
-
-  if (error) {
-    errEl.textContent = 'Google OAuth não ativado no Supabase ou erro ao redirecionar: ' + error.message;
-    errEl.classList.remove('hidden');
-  }
-}
-
 async function ensureProfileRow(authUser, extra = {}) {
   if (!authUser) return null;
   const email = (authUser.email || '').toLowerCase();

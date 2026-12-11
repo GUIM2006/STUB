@@ -496,7 +496,7 @@ header.site-header {
 }
 .highlight-target {
   outline: 2px solid var(--brand-pink);
-  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.18);
+  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.22);
 }
 
 /* Mensagens Estilo App (WhatsApp + DMs + Reports) */
@@ -599,6 +599,35 @@ header.site-header {
 }
 .messenger-title { font-size: 16px; font-weight: 700; }
 
+/* Picker de Membros no Grupo */
+.member-picker-list {
+  max-height: 170px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.member-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.member-check-row:hover { background: var(--muted); }
+.member-check-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Chats */
 .chat-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
 .status-online { color: var(--success); }
@@ -631,6 +660,10 @@ header.site-header {
   color: #fff;
   align-self: flex-end;
   border-bottom-right-radius: 4px;
+}
+.msg-reported-focus {
+  border: 2px solid var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
 }
 .msg-author {
   display: block;
@@ -724,9 +757,14 @@ header.site-header {
   background: var(--card);
   border-radius: 20px;
   padding: 24px;
-  max-width: 450px;
+  max-width: 460px;
   width: 100%;
   border: 1px solid var(--border);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-card-lg {
+  max-width: 640px;
 }
 .modal-title { font-size: 19px; margin-bottom: 14px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
