@@ -451,3 +451,91 @@ begin
   alter publication supabase_realtime add table public.reports;
 exception when duplicate_object then null;
 end $$;
+
+
+-- Garantir que created_by é sempre preenchido automaticamente e remover quaisquer políticas antigas residuais em chat_groups
+create or replace function public.set_chat_group_creator()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text;
+begin
+  v_email := lower(trim(coalesce(
+    nullif(new.created_by, ''),
+    nullif(auth.jwt() ->> 'email', ''),
+    (select email from public.profiles where id = auth.uid() limit 1),
+    ''
+  )));
+  new.created_by := v_email;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_set_chat_group_creator on public.chat_groups;
+create trigger trg_set_chat_group_creator
+  before insert on public.chat_groups
+  for each row
+  execute function public.set_chat_group_creator();
+
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname from pg_policies where schemaname = 'public' and tablename = 'chat_groups'
+  loop
+    execute format('drop policy if exists %I on public.chat_groups', pol.policyname);
+  end loop;
+end $$;
+
+create policy "chat_groups_select_policy" on public.chat_groups
+  for select to authenticated using (
+    public.is_active_user() and public.can_access_group(id)
+  );
+
+create policy "chat_groups_insert_policy" on public.chat_groups
+  for insert to authenticated with check (
+    auth.uid() is not null
+  );
+
+create policy "chat_groups_update_policy" on public.chat_groups
+  for update to authenticated using (
+    public.is_admin()
+    or (auth.uid() is not null and lower(trim(created_by)) = public.current_user_email())
+  );
+
+create policy "chat_groups_delete_policy" on public.chat_groups
+  for delete to authenticated using (
+    public.is_admin()
+    or (auth.uid() is not null and lower(trim(created_by)) = public.current_user_email())
+  );
+
+
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname from pg_policies where schemaname = 'public' and tablename = 'group_members'
+  loop
+    execute format('drop policy if exists %I on public.group_members', pol.policyname);
+  end loop;
+end $$;
+
+create policy "group_members_select_policy" on public.group_members
+  for select to authenticated using (
+    auth.uid() is not null and public.can_access_group(group_id)
+  );
+
+create policy "group_members_insert_policy" on public.group_members
+  for insert to authenticated with check (
+    auth.uid() is not null
+  );
+
+create policy "group_members_delete_policy" on public.group_members
+  for delete to authenticated using (
+    auth.uid() is not null
+  );

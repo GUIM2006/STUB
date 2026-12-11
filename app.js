@@ -1353,84 +1353,104 @@ function renderCreateGroupMemberCheckboxes() {
   }).join('');
 }
 
+let isCreatingGroup = false;
+
 async function createChatGroup(e) {
   e.preventDefault();
+  if (isCreatingGroup) return;
+
+  const form = e.target;
+  const submitBtn = form.querySelector('button[type="submit"]');
   const name = document.getElementById('group-name').value.trim();
   const subject = document.getElementById('group-subject').value.trim() || 'Geral';
   const description = document.getElementById('group-desc').value.trim();
   const isPrivate = document.getElementById('group-visibility').value === 'private';
   if (!name) return;
 
-  const { data: sessionData } = await sb.auth.getSession();
-  const authUser = sessionData?.session?.user || null;
-  if (authUser && typeof ensureProfileRow === 'function') {
-    await ensureProfileRow(authUser);
-  }
-  const me = (authUser?.email || currentUser?.email || '').trim().toLowerCase();
+  isCreatingGroup = true;
+  if (submitBtn) submitBtn.disabled = true;
 
-  const insertPayload = {
-    name,
-    subject,
-    description,
-    is_private: isPrivate,
-    created_by: me
-  };
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const authUser = sessionData?.session?.user || null;
+    if (authUser && typeof ensureProfileRow === 'function') {
+      await ensureProfileRow(authUser);
+    }
+    const me = (authUser?.email || currentUser?.email || '').trim().toLowerCase();
 
-  let createdGroup = null;
-  const { data: insertedSingle, error: singleErr } = await sb
-    .from('chat_groups')
-    .insert(insertPayload)
-    .select()
-    .single();
+    const insertPayload = {
+      name,
+      subject,
+      description,
+      is_private: isPrivate,
+      created_by: me
+    };
 
-  if (singleErr) {
-    // Tenta inserir sem .select().single() para verificar se o bloqueio é apenas no RETURNING/SELECT
-    const { error: plainErr } = await sb
+    let createdGroup = null;
+    const { data: insertedSingle, error: singleErr } = await sb
       .from('chat_groups')
-      .insert(insertPayload);
+      .insert(insertPayload)
+      .select()
+      .single();
 
-    if (plainErr) {
-      alert('Erro ao criar grupo: ' + plainErr.message);
-      return;
+    if (singleErr) {
+      const { error: plainErr } = await sb
+        .from('chat_groups')
+        .insert(insertPayload);
+
+      if (plainErr) {
+        alert('Erro ao criar grupo: ' + plainErr.message);
+        return;
+      }
+
+      const { data: fetchedGroups } = await sb
+        .from('chat_groups')
+        .select('*')
+        .eq('created_by', me)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      createdGroup = (fetchedGroups && fetchedGroups[0]) || null;
+    } else {
+      createdGroup = insertedSingle;
     }
 
-    const { data: fetchedGroups } = await sb
-      .from('chat_groups')
-      .select('*')
-      .eq('name', name)
-      .order('created_at', { ascending: false })
-      .limit(1);
+    if (createdGroup) {
+      const selectedEmails = isPrivate
+        ? Array.from(document.querySelectorAll('input[name="new-group-member"]:checked'))
+            .map(cb => cb.value.trim().toLowerCase())
+            .filter(Boolean)
+        : [];
 
-    createdGroup = (fetchedGroups && fetchedGroups[0]) || null;
-  } else {
-    createdGroup = insertedSingle;
-  }
+      const uniqueMembers = Array.from(new Set([me, ...selectedEmails].filter(Boolean)));
+      const rows = uniqueMembers.map(memberEmail => ({
+        group_id: createdGroup.id,
+        member_email: memberEmail,
+        added_by: me
+      }));
 
-  if (createdGroup) {
-    const selectedEmails = isPrivate
-      ? Array.from(document.querySelectorAll('input[name="new-group-member"]:checked')).map(cb => cb.value.toLowerCase())
-      : [];
+      if (rows.length > 0) {
+        const { error: membersError } = await sb
+          .from('group_members')
+          .upsert(rows, { onConflict: 'group_id,member_email', ignoreDuplicates: true });
 
-    const uniqueMembers = Array.from(new Set([me, ...selectedEmails]));
-    const rows = uniqueMembers.map(memberEmail => ({
-      group_id: createdGroup.id,
-      member_email: memberEmail,
-      added_by: me
-    }));
-
-    const { error: membersError } = await sb.from('group_members').insert(rows);
-    if (membersError) {
-      alert('Grupo criado, mas ocorreu um erro ao adicionar membros: ' + membersError.message);
+        if (membersError) {
+          alert('Grupo criado, mas ocorreu um erro ao adicionar membros: ' + membersError.message);
+        }
+      }
+      activeGroupId = createdGroup.id;
     }
-    activeGroupId = createdGroup.id;
-  }
 
-  e.target.reset();
-  toggleModal('modal-group');
-  chatMode = 'groups';
-  await fetchGroups();
-  renderConversationsList();
-  await renderActiveChat();
+    form.reset();
+    toggleModal('modal-group');
+    chatMode = 'groups';
+    await fetchGroups();
+    renderConversationsList();
+    await renderActiveChat();
+  } finally {
+    isCreatingGroup = false;
+    if (submitBtn) submitBtn.disabled = false;
+  }
 }
 
 async function openManageGroupMembersModal() {
