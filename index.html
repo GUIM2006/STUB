@@ -338,10 +338,25 @@
           </div>
         </section>
 
-        <!-- TAB: DESAFIO DIÁRIO -->
+        <!-- TAB: DESAFIOS DIÁRIOS (ESTILO LINKEDIN GAMES) -->
         <section id="tab-jogos" class="app-tab hidden">
-          <div class="card wordle-card">
-            <span id="wordle-category-badge" class="badge">Desafio Diário · 5 Letras</span>
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">🎮 Desafios Diários</h2>
+              <p class="section-sub">Minijogos rápidos de lógica e palavras para ganhar StubCoins todos os dias.</p>
+            </div>
+          </div>
+
+          <div class="games-hub-tabs">
+            <button type="button" class="game-subtab-btn active" data-game="wordle" onclick="switchMiniGame('wordle')">🔤 Palavra do Dia</button>
+            <button type="button" class="game-subtab-btn" data-game="pinpoint" onclick="switchMiniGame('pinpoint')">🎯 Pinpoint (Tema)</button>
+            <button type="button" class="game-subtab-btn" data-game="queens" onclick="switchMiniGame('queens')">👑 Queens (Coroas)</button>
+            <button type="button" class="game-subtab-btn" data-game="tango" onclick="switchMiniGame('tango')">🌗 Tango (Sol & Lua)</button>
+          </div>
+
+          <!-- JOGO 1: PALAVRA DO DIA -->
+          <div id="minigame-wordle" class="card wordle-card">
+            <span id="wordle-category-badge" class="badge">Desafio · 5 Letras (+15 🪙)</span>
             <h2 class="section-title">Palavra do Dia</h2>
             <p id="wordle-hint" class="wordle-hint">Dica: A carregar...</p>
 
@@ -353,6 +368,57 @@
             </form>
             <p id="wordle-status" class="wordle-status"></p>
             <button type="button" onclick="nextWordleRound()" class="btn btn-outline btn-xs" style="margin-top: 14px;">Próxima palavra</button>
+          </div>
+
+          <!-- JOGO 2: PINPOINT (LINKEDIN STYLE) -->
+          <div id="minigame-pinpoint" class="card wordle-card hidden">
+            <span class="badge">Associação · Até +20 🪙</span>
+            <h2 class="section-title">Pinpoint</h2>
+            <p class="section-sub">Descobre o tema comum que liga as 5 pistas. Quanto menos pistas precisares, mais StubCoins ganhas!</p>
+
+            <div id="pinpoint-clues" class="pinpoint-clues-list"></div>
+
+            <form id="pinpoint-form" onsubmit="submitPinpointGuess(event)" class="wordle-form" style="max-width:420px; margin:0 auto;">
+              <input type="text" id="pinpoint-input" class="input" placeholder="Qual é o tema comum?" required />
+              <button type="submit" class="btn btn-primary">Adivinhar</button>
+            </form>
+            <p id="pinpoint-status" class="wordle-status"></p>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+              <button type="button" id="pinpoint-reveal-btn" onclick="revealNextPinpointClue()" class="btn btn-outline btn-xs">Revelar próxima pista</button>
+              <button type="button" onclick="nextPinpointRound()" class="btn btn-outline btn-xs">Próximo desafio</button>
+            </div>
+          </div>
+
+          <!-- JOGO 3: QUEENS / COROAS (LINKEDIN STYLE) -->
+          <div id="minigame-queens" class="card wordle-card hidden">
+            <span class="badge">Lógica 5×5 · +20 🪙</span>
+            <h2 class="section-title">Queens</h2>
+            <p class="section-sub">Coloca exatamente <strong>1 coroa (👑)</strong> em cada linha, cada coluna e cada cor, sem duas coroas se tocarem (nem na diagonal). Clica: vazio → ❌ → 👑.</p>
+
+            <div id="queens-board" class="logic-board-grid" style="grid-template-columns: repeat(5, 46px);"></div>
+
+            <p id="queens-status" class="wordle-status"></p>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+              <button type="button" onclick="checkQueensSolution()" class="btn btn-primary btn-xs">Verificar solução</button>
+              <button type="button" onclick="resetQueensBoard()" class="btn btn-outline btn-xs">Limpar tabuleiro</button>
+              <button type="button" onclick="nextQueensRound()" class="btn btn-outline btn-xs">Novo puzzle</button>
+            </div>
+          </div>
+
+          <!-- JOGO 4: TANGO / SOL & LUA (LINKEDIN STYLE) -->
+          <div id="minigame-tango" class="card wordle-card hidden">
+            <span class="badge">Binário 4×4 · +15 🪙</span>
+            <h2 class="section-title">Tango</h2>
+            <p class="section-sub">Preenche todas as casas com <strong>☀️</strong> e <strong>🌙</strong>: cada linha e coluna deve ter <strong>2 ☀️ e 2 🌙</strong>, sem 3 símbolos iguais seguidos.</p>
+
+            <div id="tango-board" class="logic-board-grid" style="grid-template-columns: repeat(4, 48px);"></div>
+
+            <p id="tango-status" class="wordle-status"></p>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+              <button type="button" onclick="checkTangoSolution()" class="btn btn-primary btn-xs">Verificar solução</button>
+              <button type="button" onclick="resetTangoBoard()" class="btn btn-outline btn-xs">Reiniciar puzzle</button>
+              <button type="button" onclick="nextTangoRound()" class="btn btn-outline btn-xs">Novo puzzle</button>
+            </div>
           </div>
         </section>
 
@@ -581,6 +647,7 @@
             <h2 class="section-title mb-8">Painel de Administração</h2>
             <p class="section-sub mb-16">Gere denúncias recebidas (com contexto completo), cargos, suspensões de conta e conteúdos.</p>
             <div class="admin-actions-row">
+              <button type="button" onclick="editOwnAdminCoins()" class="btn btn-primary btn-sm">🪙 Editar as minhas StubCoins</button>
               <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
               <button type="button" onclick="clearAllContent()" class="btn btn-outline btn-sm btn-danger">Limpar materiais e fórum</button>
             </div>

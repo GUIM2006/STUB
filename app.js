@@ -282,7 +282,7 @@ async function initApp() {
   try { syncUserHeaderUI(); } catch (err) { console.error(err); }
   try { loadProfileForm(); } catch (err) { console.error(err); }
   try { initAiChat(); } catch (err) { console.error(err); }
-  try { setupWordleRound(); } catch (err) { console.error(err); }
+  try { setupWordleRound(); setupPinpointRound(); setupQueensBoard(); setupTangoBoard(); } catch (err) { console.error(err); }
   try { switchTab('painel'); } catch (err) { console.error(err); }
   await refreshAllData();
   try { setupRealtimeSubscriptions(); } catch (err) { console.error(err); }
@@ -455,6 +455,20 @@ const SHOP_AVATAR_FRAMES = [
     price: 150,
     cssClass: 'frame-royal',
     desc: 'Brilho dourado intenso de edição especial.'
+  },
+  {
+    key: 'gorro',
+    name: 'Gorro Festivo',
+    price: 90,
+    cssClass: 'frame-gorro',
+    desc: 'Borda listrada vermelho e branco com gorro no topo do avatar.'
+  },
+  {
+    key: 'fogos',
+    name: 'Fogo de Artifício',
+    price: 130,
+    cssClass: 'frame-fogos',
+    desc: 'Anel multicolorido com faíscas e fogo de artifício animados.'
   }
 ];
 
@@ -805,6 +819,12 @@ function renderCoinTransactions() {
   }).join('');
 }
 
+
+async function editOwnAdminCoins() {
+  if (!isUserAdmin() || !currentUser) return;
+  await setExactUserCoins(currentUser.id, Number(currentUser.coins ?? 50), currentUser.email);
+}
+
 async function setExactUserCoins(userId, currentCoins, userEmail) {
   if (!isUserAdmin()) return;
   const raw = prompt(`Novo saldo de StubCoins para ${userEmail} (atual: ${currentCoins}):`, String(currentCoins));
@@ -819,6 +839,9 @@ async function setExactUserCoins(userId, currentCoins, userEmail) {
   if (error) {
     alert('Erro ao definir StubCoins: ' + error.message);
     return;
+  }
+  if (currentUser && String(currentUser.id) === String(userId)) {
+    currentUser.coins = parsed;
   }
   await recordCoinTransaction({
     sender_email: currentUser.email,
@@ -1463,6 +1486,9 @@ async function adjustUserCoins(userId, currentCoins, delta) {
   if (error) {
     alert('Erro ao atualizar StubCoins: ' + error.message);
     return;
+  }
+  if (currentUser && String(currentUser.id) === String(userId)) {
+    currentUser.coins = nextCoins;
   }
   if (actualDelta !== 0) {
     await recordCoinTransaction({
@@ -2441,6 +2467,370 @@ let guesses = [];
 
 function getActiveWordObj() {
   return WORD_BANK[wordIndex % WORD_BANK.length];
+}
+
+
+// =========================================================
+// MINIJOGOS ESTILO LINKEDIN GAMES (PINPOINT, QUEENS, TANGO)
+// =========================================================
+function switchMiniGame(gameKey) {
+  ['wordle', 'pinpoint', 'queens', 'tango'].forEach(k => {
+    const panel = document.getElementById(`minigame-${k}`);
+    if (panel) panel.classList.toggle('hidden', k !== gameKey);
+  });
+  document.querySelectorAll('.game-subtab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.game === gameKey);
+  });
+}
+
+async function grantMiniGameReward(amount, description) {
+  if (!currentUser || !amount || amount <= 0) return;
+  const nextCoins = Number(currentUser.coins ?? 50) + amount;
+  currentUser.coins = nextCoins;
+  const coinsEl = document.getElementById('stat-coins');
+  if (coinsEl) coinsEl.textContent = `🪙 ${nextCoins}`;
+  await sb.from('profiles').update({ coins: nextCoins }).eq('id', currentUser.id);
+  await recordCoinTransaction({
+    sender_email: null,
+    recipient_email: currentUser.email,
+    amount,
+    tx_type: 'daily_reward',
+    description
+  });
+  await fetchProfiles();
+  await fetchCoinTransactions();
+}
+
+// --- JOGO 2: PINPOINT ---
+const PINPOINT_ROUNDS = [
+  {
+    theme: 'Componentes Eletrónicos',
+    accepted: ['componentes', 'componentes eletronicos', 'eletronica', 'circuitos'],
+    clues: ['Resistência', 'Condensador', 'Díodo LED', 'Transístor', 'Indutor']
+  },
+  {
+    theme: 'Linguagens de Programação',
+    accepted: ['linguagens', 'programacao', 'linguagens de programacao', 'codigo'],
+    clues: ['Python', 'JavaScript', 'C++', 'Rust', 'TypeScript']
+  },
+  {
+    theme: 'Cidades Universitárias Portuguesas',
+    accepted: ['cidades', 'universidades', 'cidades universitarias', 'portugal'],
+    clues: ['Coimbra', 'Aveiro', 'Braga', 'Covilhã', 'Évora']
+  },
+  {
+    theme: 'Física & Grandezas Elétricas',
+    accepted: ['fisica', 'eletricidade', 'grandezas', 'unidades', 'grandezas eletricas'],
+    clues: ['Volt', 'Ampere', 'Ohm', 'Watt', 'Farad']
+  },
+  {
+    theme: 'Ferramentas de Estudo & Organização',
+    accepted: ['estudo', 'organizacao', 'produtividade', 'ferramentas'],
+    clues: ['Pomodoro', 'Flashcards', 'Mapas Mentais', 'Resumos', 'Calendário']
+  }
+];
+
+let pinpointIdx = 0;
+let pinpointRevealedCount = 1;
+let pinpointSolved = false;
+
+function normalizeTextSimple(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function setupPinpointRound() {
+  const round = PINPOINT_ROUNDS[pinpointIdx % PINPOINT_ROUNDS.length];
+  pinpointRevealedCount = 1;
+  pinpointSolved = false;
+  const statusEl = document.getElementById('pinpoint-status');
+  const inputEl = document.getElementById('pinpoint-input');
+  const revBtn = document.getElementById('pinpoint-reveal-btn');
+  if (statusEl) { statusEl.textContent = ''; statusEl.style.color = ''; }
+  if (inputEl) { inputEl.value = ''; inputEl.disabled = false; }
+  if (revBtn) revBtn.disabled = false;
+  renderPinpointClues();
+}
+
+function renderPinpointClues() {
+  const box = document.getElementById('pinpoint-clues');
+  if (!box) return;
+  const round = PINPOINT_ROUNDS[pinpointIdx % PINPOINT_ROUNDS.length];
+  box.innerHTML = round.clues.map((clue, idx) => {
+    const shown = idx < pinpointRevealedCount || pinpointSolved;
+    return `
+      <div class="pinpoint-clue-pill">
+        <span>Pista ${idx + 1}</span>
+        <span>${shown ? escapeHTML(clue) : '🔒 Oculta'}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function revealNextPinpointClue() {
+  if (pinpointSolved) return;
+  const round = PINPOINT_ROUNDS[pinpointIdx % PINPOINT_ROUNDS.length];
+  if (pinpointRevealedCount < round.clues.length) {
+    pinpointRevealedCount++;
+    renderPinpointClues();
+  }
+  if (pinpointRevealedCount >= round.clues.length) {
+    const revBtn = document.getElementById('pinpoint-reveal-btn');
+    if (revBtn) revBtn.disabled = true;
+  }
+}
+
+async function submitPinpointGuess(e) {
+  e.preventDefault();
+  if (pinpointSolved) return;
+  const inputEl = document.getElementById('pinpoint-input');
+  const statusEl = document.getElementById('pinpoint-status');
+  const guess = normalizeTextSimple(inputEl.value);
+  if (!guess) return;
+
+  const round = PINPOINT_ROUNDS[pinpointIdx % PINPOINT_ROUNDS.length];
+  const matched = round.accepted.some(acc => guess.includes(acc) || acc.includes(guess));
+
+  if (matched) {
+    pinpointSolved = true;
+    renderPinpointClues();
+    const reward = Math.max(8, 24 - (pinpointRevealedCount - 1) * 4);
+    statusEl.textContent = `🎯 Acertaste! Tema: "${round.theme}" (+${reward} StubCoins)`;
+    statusEl.style.color = '#10b981';
+    inputEl.disabled = true;
+    await grantMiniGameReward(reward, `Prémio Pinpoint (${round.theme})`);
+  } else {
+    if (pinpointRevealedCount < round.clues.length) {
+      pinpointRevealedCount++;
+      renderPinpointClues();
+      statusEl.textContent = 'Ainda não é esse tema — revelámos mais uma pista!';
+      statusEl.style.color = '#f59e0b';
+    } else {
+      pinpointSolved = true;
+      statusEl.textContent = `O tema era: "${round.theme}". Tenta o próximo!`;
+      statusEl.style.color = '#ef4444';
+      inputEl.disabled = true;
+    }
+    inputEl.value = '';
+  }
+}
+
+function nextPinpointRound() {
+  pinpointIdx = (pinpointIdx + 1) % PINPOINT_ROUNDS.length;
+  setupPinpointRound();
+}
+
+// --- JOGO 3: QUEENS / COROAS 5x5 ---
+const QUEENS_PUZZLES = [
+  // Cada puzzle tem 5 regiões de cores (0..4) com solução única válida
+  [
+    [0, 0, 1, 1, 2],
+    [0, 3, 1, 2, 2],
+    [3, 3, 1, 4, 2],
+    [3, 4, 4, 4, 2],
+    [3, 4, 4, 4, 4]
+  ],
+  [
+    [0, 0, 0, 1, 1],
+    [0, 2, 2, 1, 3],
+    [2, 2, 4, 3, 3],
+    [2, 4, 4, 3, 3],
+    [4, 4, 4, 4, 3]
+  ]
+];
+const QUEENS_REGION_COLORS = [
+  'rgba(236, 72, 153, 0.28)',
+  'rgba(59, 130, 246, 0.28)',
+  'rgba(16, 185, 129, 0.28)',
+  'rgba(245, 158, 11, 0.28)',
+  'rgba(139, 92, 246, 0.28)'
+];
+
+let queensRoundIdx = 0;
+let queensState = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0=vazio, 1=X, 2=Coroa
+let queensSolved = false;
+
+function setupQueensBoard() {
+  queensState = Array.from({ length: 5 }, () => Array(5).fill(0));
+  queensSolved = false;
+  const st = document.getElementById('queens-status');
+  if (st) { st.textContent = ''; st.style.color = ''; }
+  renderQueensBoard();
+}
+
+function renderQueensBoard() {
+  const board = document.getElementById('queens-board');
+  if (!board) return;
+  const regions = QUEENS_PUZZLES[queensRoundIdx % QUEENS_PUZZLES.length];
+  let html = '';
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const reg = regions[r][c];
+      const val = queensState[r][c];
+      const symbol = val === 2 ? '👑' : val === 1 ? '×' : '';
+      html += `<div class="logic-cell" style="background:${QUEENS_REGION_COLORS[reg]};" onclick="toggleQueensCell(${r}, ${c})">${symbol}</div>`;
+    }
+  }
+  board.innerHTML = html;
+}
+
+function toggleQueensCell(r, c) {
+  if (queensSolved) return;
+  queensState[r][c] = (queensState[r][c] + 1) % 3;
+  renderQueensBoard();
+}
+
+function resetQueensBoard() {
+  setupQueensBoard();
+}
+
+function nextQueensRound() {
+  queensRoundIdx = (queensRoundIdx + 1) % QUEENS_PUZZLES.length;
+  setupQueensBoard();
+}
+
+async function checkQueensSolution() {
+  if (queensSolved) return;
+  const statusEl = document.getElementById('queens-status');
+  const regions = QUEENS_PUZZLES[queensRoundIdx % QUEENS_PUZZLES.length];
+  const crowns = [];
+
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      if (queensState[r][c] === 2) crowns.push([r, c, regions[r][c]]);
+    }
+  }
+
+  if (crowns.length !== 5) {
+    statusEl.textContent = `Colocaste ${crowns.length} coroa(s). Precisas de exatamente 5 coroas (1 por linha, coluna e cor).`;
+    statusEl.style.color = '#f59e0b';
+    return;
+  }
+
+  const rows = new Set(crowns.map(x => x[0]));
+  const cols = new Set(crowns.map(x => x[1]));
+  const regs = new Set(crowns.map(x => x[2]));
+  if (rows.size !== 5 || cols.size !== 5 || regs.size !== 5) {
+    statusEl.textContent = 'Cada linha, coluna e região de cor deve ter exatamente 1 coroa!';
+    statusEl.style.color = '#ef4444';
+    return;
+  }
+
+  for (let i = 0; i < crowns.length; i++) {
+    for (let j = i + 1; j < crowns.length; j++) {
+      if (Math.abs(crowns[i][0] - crowns[j][0]) <= 1 && Math.abs(crowns[i][1] - crowns[j][1]) <= 1) {
+        statusEl.textContent = 'Duas coroas não podem tocar-se (nem na diagonal)!';
+        statusEl.style.color = '#ef4444';
+        return;
+      }
+    }
+  }
+
+  queensSolved = true;
+  statusEl.textContent = '👑 Perfeito! Resolveste o Queens (+20 StubCoins)!';
+  statusEl.style.color = '#10b981';
+  await grantMiniGameReward(20, 'Prémio Queens (Lógica 5×5)');
+}
+
+// --- JOGO 4: TANGO 4x4 (SOL & LUA) ---
+const TANGO_PUZZLES = [
+  [
+    ['☀️', '', '🌙', ''],
+    ['', '🌙', '', '☀️'],
+    ['🌙', '', '☀️', ''],
+    ['', '☀️', '', '🌙']
+  ],
+  [
+    ['', '☀️', '', '🌙'],
+    ['🌙', '', '☀️', ''],
+    ['', '🌙', '', '☀️'],
+    ['☀️', '', '🌙', '']
+  ]
+];
+
+let tangoRoundIdx = 0;
+let tangoBoardState = [];
+let tangoLockedMask = [];
+let tangoSolved = false;
+
+function setupTangoBoard() {
+  const template = TANGO_PUZZLES[tangoRoundIdx % TANGO_PUZZLES.length];
+  tangoBoardState = template.map(row => [...row]);
+  tangoLockedMask = template.map(row => row.map(cell => cell !== ''));
+  tangoSolved = false;
+  const st = document.getElementById('tango-status');
+  if (st) { st.textContent = ''; st.style.color = ''; }
+  renderTangoBoard();
+}
+
+function renderTangoBoard() {
+  const board = document.getElementById('tango-board');
+  if (!board) return;
+  let html = '';
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const locked = tangoLockedMask[r][c];
+      const val = tangoBoardState[r][c];
+      html += `<div class="tango-cell ${locked ? 'locked' : ''}" onclick="toggleTangoCell(${r}, ${c})">${val}</div>`;
+    }
+  }
+  board.innerHTML = html;
+}
+
+function toggleTangoCell(r, c) {
+  if (tangoSolved || tangoLockedMask[r][c]) return;
+  const cur = tangoBoardState[r][c];
+  tangoBoardState[r][c] = cur === '' ? '☀️' : cur === '☀️' ? '🌙' : '';
+  renderTangoBoard();
+}
+
+function resetTangoBoard() {
+  setupTangoBoard();
+}
+
+function nextTangoRound() {
+  tangoRoundIdx = (tangoRoundIdx + 1) % TANGO_PUZZLES.length;
+  setupTangoBoard();
+}
+
+async function checkTangoSolution() {
+  if (tangoSolved) return;
+  const statusEl = document.getElementById('tango-status');
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (!tangoBoardState[r][c]) {
+        statusEl.textContent = 'Preenche todas as casas com ☀️ ou 🌙 primeiro.';
+        statusEl.style.color = '#f59e0b';
+        return;
+      }
+    }
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const row = tangoBoardState[i];
+    const col = [0, 1, 2, 3].map(r => tangoBoardState[r][i]);
+    if (row.filter(x => x === '☀️').length !== 2 || col.filter(x => x === '☀️').length !== 2) {
+      statusEl.textContent = 'Cada linha e cada coluna deve ter exatamente 2 ☀️ e 2 🌙.';
+      statusEl.style.color = '#ef4444';
+      return;
+    }
+    for (let k = 0; k < 2; k++) {
+      if ((row[k] === row[k + 1] && row[k] === row[k + 2]) || (col[k] === col[k + 1] && col[k] === col[k + 2])) {
+        statusEl.textContent = 'Não podes ter 3 símbolos iguais seguidos!';
+        statusEl.style.color = '#ef4444';
+        return;
+      }
+    }
+  }
+
+  tangoSolved = true;
+  statusEl.textContent = '🌗 Excelente! Resolveste o Tango (+15 StubCoins)!';
+  statusEl.style.color = '#10b981';
+  await grantMiniGameReward(15, 'Prémio Tango (Binário 4×4)');
 }
 
 function setupWordleRound() {
