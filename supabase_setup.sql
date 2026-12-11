@@ -110,6 +110,11 @@ alter table public.profiles add column if not exists discord_tag text default ''
 alter table public.profiles add column if not exists github_url text default '';
 alter table public.profiles add column if not exists linkedin_url text default '';
 
+-- Avatar personalizado e tema cosmético individual por utilizador
+alter table public.profiles add column if not exists avatar_url text default '';
+alter table public.profiles add column if not exists cosmetic_theme text default 'default';
+
+
 
 alter table public.profiles enable row level security;
 alter table public.materials enable row level security;
@@ -443,40 +448,5 @@ end $$;
 do $$
 begin
   alter publication supabase_realtime add table public.reports;
-exception when duplicate_object then null;
-end $$;
-
-
--- Configurações globais do site (Logótipo personalizado e identidade)
-create table if not exists public.site_settings (
-  id int primary key default 1 check (id = 1),
-  brand_name text default 'stub.',
-  logo_url text default '',
-  updated_by text default '',
-  updated_at timestamptz default now()
-);
-
-insert into public.site_settings (id, brand_name, logo_url)
-values (1, 'stub.', '')
-on conflict (id) do nothing;
-
-alter table public.site_settings enable row level security;
-
-drop policy if exists "Ler configuracoes do site" on public.site_settings;
-drop policy if exists "Atualizar configuracoes do site admin" on public.site_settings;
-drop policy if exists "Inserir configuracoes do site admin" on public.site_settings;
-
-create policy "Ler configuracoes do site" on public.site_settings
-  for select to anon, authenticated using (true);
-
-create policy "Inserir configuracoes do site admin" on public.site_settings
-  for insert to authenticated with check (public.is_admin());
-
-create policy "Atualizar configuracoes do site admin" on public.site_settings
-  for update to authenticated using (public.is_admin());
-
-do $$
-begin
-  alter publication supabase_realtime add table public.site_settings;
 exception when duplicate_object then null;
 end $$;
