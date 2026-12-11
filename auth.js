@@ -102,7 +102,9 @@ async function handleAuth(e) {
           role: (prof.role || 'Caloiro').trim(),
           banned: Boolean(prof.banned),
       coins: Number(prof.coins ?? 50),
-      avatar_frame: prof.avatar_frame || 'auto'
+      avatar_frame: prof.avatar_frame || 'auto',
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
         };
         navigate('app');
       } else {
@@ -137,7 +139,9 @@ async function handleAuth(e) {
       role: (prof.role || 'Caloiro').trim(),
       banned: Boolean(prof.banned),
       coins: Number(prof.coins ?? 50),
-      avatar_frame: prof.avatar_frame || 'auto'
+      avatar_frame: prof.avatar_frame || 'auto',
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
     };
     navigate('app');
   } finally {
@@ -171,7 +175,9 @@ async function restoreSessionOnLoad() {
       banned: false,
     coins: 50,
       coins: Number(prof.coins ?? 50),
-      avatar_frame: prof.avatar_frame || 'auto'
+      avatar_frame: prof.avatar_frame || 'auto',
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
     };
     navigate('app');
   } else {

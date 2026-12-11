@@ -201,6 +201,9 @@
           <button type="button" class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">
             <span class="nav-btn-left">👥 Membros</span>
           </button>
+          <button type="button" class="nav-btn" data-tab="moedas" onclick="switchTab('moedas')">
+            <span class="nav-btn-left">🪙 StubCoins</span>
+          </button>
           <button type="button" class="nav-btn" data-tab="perfil" onclick="switchTab('perfil')">
             <span class="nav-btn-left">👤 O Meu Perfil</span>
           </button>
@@ -350,6 +353,61 @@
             </form>
             <p id="wordle-status" class="wordle-status"></p>
             <button type="button" onclick="nextWordleRound()" class="btn btn-outline btn-xs" style="margin-top: 14px;">Próxima palavra</button>
+          </div>
+        </section>
+
+        <!-- TAB: STUBCOINS, TRANSFERÊNCIAS, LOJA DE BORDAS & TRANSAÇÕES -->
+        <section id="tab-moedas" class="app-tab hidden">
+          <div class="section-header">
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 class="section-title">🪙 StubCoins & Loja de Bordas</h2>
+                <span class="live-pill">● Tempo real</span>
+              </div>
+              <p class="section-sub">Envia moedas a colegas, desbloqueia bordas exclusivas de avatar e acompanha as transações.</p>
+            </div>
+          </div>
+
+          <div class="card coins-hero-card">
+            <div>
+              <span class="muted-label">O teu saldo disponível</span>
+              <div id="wallet-balance-display" class="coins-balance-big">🪙 50</div>
+              <span class="form-hint" style="margin-top:4px;">Ganha +15 StubCoins ao acertar a Palavra do Dia ou recebe transferências de colegas.</span>
+            </div>
+          </div>
+
+          <div class="coins-layout-grid">
+            <div class="card">
+              <h3 class="admin-subtitle">💸 Enviar StubCoins</h3>
+              <form onsubmit="handleTransferCoins(event)">
+                <div class="form-group">
+                  <label for="transfer-recipient">Destinatário</label>
+                  <select id="transfer-recipient" class="input" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="transfer-amount">Quantidade de StubCoins</label>
+                  <input type="number" id="transfer-amount" class="input" min="1" step="1" required placeholder="Ex: 10" />
+                </div>
+                <div class="form-group">
+                  <label for="transfer-note">Mensagem / Motivo (opcional)</label>
+                  <input type="text" id="transfer-note" class="input" placeholder="Ex: Obrigado pela ajuda no projeto!" />
+                </div>
+                <p id="transfer-feedback" class="success-banner hidden"></p>
+                <p id="transfer-error" class="error-banner hidden"></p>
+                <button type="submit" class="btn btn-primary btn-block">Enviar StubCoins</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="admin-subtitle">✨ Loja de Bordas de Avatar</h3>
+              <p class="section-sub mb-14">Compra bordas especiais com as tuas StubCoins e aplica-as no teu perfil.</p>
+              <div id="coin-shop-frames-list" class="shop-frames-grid"></div>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <h3 class="admin-subtitle">📜 Histórico de Transações</h3>
+            <div id="coin-transactions-list" class="stack-list mt-16"></div>
           </div>
         </section>
 

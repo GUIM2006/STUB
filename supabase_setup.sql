@@ -588,3 +588,45 @@ begin
   alter publication supabase_realtime add table public.profiles;
 exception when duplicate_object then null;
 end $$;
+
+
+-- Tabela de transações da moeda da aplicação (StubCoins)
+create table if not exists public.coin_transactions (
+  id bigint generated always as identity primary key,
+  sender_email text,
+  recipient_email text,
+  amount int not null,
+  tx_type text not null, -- 'transfer' | 'admin_adjust' | 'shop_frame' | 'daily_reward'
+  description text default '',
+  created_at timestamptz default now()
+);
+
+alter table public.profiles add column if not exists unlocked_frames jsonb default '[]'::jsonb;
+
+alter table public.coin_transactions enable row level security;
+
+drop policy if exists "Ler transacoes relevantes" on public.coin_transactions;
+drop policy if exists "Inserir transacoes autenticadas" on public.coin_transactions;
+
+create policy "Ler transacoes relevantes" on public.coin_transactions
+  for select to authenticated using (
+    auth.uid() is not null and (
+      public.is_admin()
+      or lower(trim(coalesce(sender_email, ''))) = public.current_user_email()
+      or lower(trim(coalesce(recipient_email, ''))) = public.current_user_email()
+    )
+  );
+
+create policy "Inserir transacoes autenticadas" on public.coin_transactions
+  for insert to authenticated with check (
+    auth.uid() is not null
+  );
+
+grant select, insert on table public.coin_transactions to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.coin_transactions;
+exception when duplicate_object then null;
+end $$;

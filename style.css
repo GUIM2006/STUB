@@ -1064,3 +1064,151 @@ header.site-header {
   color: var(--warning);
   border: 1px solid var(--warning-border);
 }
+
+
+/* Bordas de Avatar Visíveis e Chamativas (Estilo Discord + Loja de Bordas) */
+.avatar-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  padding: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.avatar-circle:hover {
+  transform: scale(1.04);
+}
+.avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: var(--gradient-brand);
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+  border: 2px solid var(--card);
+}
+.avatar-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Bordas dos Cargos (hierarquia: Caloiro -> Estudante -> Veterano -> Tutor -> Mestre -> Doutor -> THE STUBIEST -> Administrador) */
+.frame-caloiro {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.35);
+}
+.frame-estudante {
+  background: linear-gradient(135deg, #3b82f6, #06b6d4);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
+}
+.frame-veterano {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.55);
+}
+.frame-tutor {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+}
+.frame-mestre {
+  background: linear-gradient(135deg, #06b6d4, #3b82f6, #818cf8);
+  box-shadow: 0 0 14px rgba(6, 182, 212, 0.6);
+}
+.frame-doutor {
+  background: linear-gradient(135deg, #f59e0b, #eab308, #f97316);
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.65);
+}
+.frame-stubiest {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6, #f59e0b);
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.7);
+}
+.frame-administrador {
+  background: linear-gradient(135deg, #ef4444, #f97316, #eab308);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.72);
+}
+
+/* Novas Bordas Exclusivas da Loja de StubCoins */
+.frame-nebula {
+  background: linear-gradient(135deg, #00f5d4, #00bbf9, #9b5de5, #f15bb5);
+  box-shadow: 0 0 18px rgba(0, 187, 249, 0.65);
+}
+.frame-royal {
+  background: linear-gradient(135deg, #fde047, #eab308, #b45309, #fef08a);
+  box-shadow: 0 0 18px rgba(234, 179, 8, 0.72);
+}
+.frame-cyber {
+  background: linear-gradient(135deg, #22d3ee, #e879f9, #4ade80);
+  box-shadow: 0 0 18px rgba(232, 121, 249, 0.65);
+}
+.frame-sakura {
+  background: linear-gradient(135deg, #fbcfe8, #f472b6, #fb7185);
+  box-shadow: 0 0 16px rgba(244, 114, 182, 0.6);
+}
+
+/* Aba StubCoins & Loja de Bordas */
+.coins-hero-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: linear-gradient(135deg, var(--card) 0%, var(--warning-bg) 100%);
+  border: 1px solid var(--warning-border);
+}
+.coins-balance-big {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--warning);
+  line-height: 1.1;
+}
+.coins-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (min-width: 860px) {
+  .coins-layout-grid { grid-template-columns: 1fr 1.2fr; }
+}
+.shop-frames-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (min-width: 560px) {
+  .shop-frames-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.shop-frame-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+.tx-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.tx-amount-pos { color: var(--success); font-weight: 800; }
+.tx-amount-neg { color: var(--danger); font-weight: 800; }

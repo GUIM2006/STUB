@@ -275,6 +275,7 @@ function syncUserHeaderUI() {
   if (navAdmin) navAdmin.classList.toggle('hidden', !isUserAdmin());
   syncAdminStatusOption();
   syncCreateGroupButtonState();
+  syncProfileFrameSelectOptions();
 }
 
 async function initApp() {
@@ -292,7 +293,8 @@ async function refreshAllData() {
     fetchProfiles(),
     fetchMaterials(),
     fetchForum(),
-    fetchGroups()
+    fetchGroups(),
+    fetchCoinTransactions()
   ];
   if (isUserAdmin()) {
     tasks.push(fetchReports());
@@ -313,6 +315,10 @@ function switchTab(tabId) {
 
   if (tabId === 'perfil') {
     loadProfileForm();
+  }
+  if (tabId === 'moedas') {
+    renderWalletTab();
+    fetchCoinTransactions();
   }
   if (tabId === 'mensagens') {
     renderConversationsList();
@@ -396,7 +402,436 @@ function setupRealtimeSubscriptions() {
 // O MEU PERFIL & CARTÕES DE MEMBROS
 // =========================================================
 
+
+let allCoinTransactions = [];
+
+const ROLE_HIERARCHY_ORDER = [
+  'Caloiro',
+  'Estudante',
+  'Veterano',
+  'Tutor',
+  'Mestre',
+  'Doutor',
+  'THE STUBIEST',
+  'Administrador'
+];
+
+const ROLE_FRAME_CATALOG = [
+  { key: 'caloiro', label: 'Borda Caloiro', roleName: 'Caloiro', cssClass: 'frame-caloiro', isShop: false },
+  { key: 'estudante', label: 'Borda Estudante', roleName: 'Estudante', cssClass: 'frame-estudante', isShop: false },
+  { key: 'veterano', label: 'Borda Veterano', roleName: 'Veterano', cssClass: 'frame-veterano', isShop: false },
+  { key: 'tutor', label: 'Borda Tutor', roleName: 'Tutor', cssClass: 'frame-tutor', isShop: false },
+  { key: 'mestre', label: 'Borda Mestre', roleName: 'Mestre', cssClass: 'frame-mestre', isShop: false },
+  { key: 'doutor', label: 'Borda Doutor', roleName: 'Doutor', cssClass: 'frame-doutor', isShop: false },
+  { key: 'stubiest', label: 'Borda THE STUBIEST', roleName: 'THE STUBIEST', cssClass: 'frame-stubiest', isShop: false },
+  { key: 'administrador', label: 'Borda Administrador', roleName: 'Administrador', cssClass: 'frame-administrador', isShop: false }
+];
+
+const SHOP_AVATAR_FRAMES = [
+  {
+    key: 'sakura',
+    name: 'Sakura Académico',
+    price: 35,
+    cssClass: 'frame-sakura',
+    desc: 'Rosa pastel e coral suave para sessões de estudo.'
+  },
+  {
+    key: 'nebula',
+    name: 'Nebula Neon',
+    price: 75,
+    cssClass: 'frame-nebula',
+    desc: 'Anel luminoso ciano, roxo e magenta.'
+  },
+  {
+    key: 'cyber',
+    name: 'Cyber Pulse',
+    price: 110,
+    cssClass: 'frame-cyber',
+    desc: 'Contraste vibrante ciano, neon e verde-esmeralda.'
+  },
+  {
+    key: 'royal',
+    name: 'Ouro Real',
+    price: 150,
+    cssClass: 'frame-royal',
+    desc: 'Brilho dourado intenso de edição especial.'
+  }
+];
+
+function getRoleRank(role) {
+  const norm = normalizeRole(role);
+  const idx = ROLE_HIERARCHY_ORDER.indexOf(norm);
+  return idx === -1 ? 0 : idx;
+}
+
+function getUnlockedFramesList(userObj = currentUser) {
+  const raw = userObj?.unlocked_frames;
+  if (Array.isArray(raw)) return raw.map(x => String(x).toLowerCase());
+  return [];
+}
+
+// Apenas bordas de cargos ANTERIORES ao cargo atual do utilizador + bordas compradas na loja
+function getAllowedFrameOptionsForUser(userObj = currentUser) {
+  const currentRank = getRoleRank(userObj?.role || 'Caloiro');
+  const unlocked = new Set(getUnlockedFramesList(userObj));
+  const options = [{ value: 'auto', label: '✨ Automática (conforme o teu cargo)' }];
+
+  for (const rf of ROLE_FRAME_CATALOG) {
+    const frameRank = getRoleRank(rf.roleName);
+    if (frameRank < currentRank) {
+      options.push({ value: rf.key, label: `${rf.label} (Cargo anterior)` });
+    }
+  }
+
+  for (const sf of SHOP_AVATAR_FRAMES) {
+    if (unlocked.has(sf.key.toLowerCase())) {
+      options.push({ value: sf.key, label: `🪙 ${sf.name} (Desbloqueada)` });
+    }
+  }
+
+  return options;
+}
+
+function syncProfileFrameSelectOptions(preferredValue = null) {
+  const sel = document.getElementById('prof-avatar-frame');
+  if (!sel || !currentUser) return;
+
+  const allowed = getAllowedFrameOptionsForUser(currentUser);
+  const allowedSet = new Set(allowed.map(o => o.value));
+  const desired = preferredValue ?? currentUser.avatar_frame ?? 'auto';
+  const finalValue = allowedSet.has(desired) ? desired : 'auto';
+
+  sel.innerHTML = allowed
+    .map(opt => `<option value="${escapeHTML(opt.value)}" ${opt.value === finalValue ? 'selected' : ''}>${escapeHTML(opt.label)}</option>`)
+    .join('');
+}
+
 function getAvatarFrameClass(u) {
+  const chosen = String(u.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
+  const shopMatch = SHOP_AVATAR_FRAMES.find(sf => sf.key === chosen);
+  if (shopMatch) return shopMatch.cssClass;
+
+  const roleFrameMatch = ROLE_FRAME_CATALOG.find(rf => rf.key === chosen);
+  if (roleFrameMatch) return roleFrameMatch.cssClass;
+
+  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
+  const mapRoleToFrame = {
+    caloiro: 'frame-caloiro',
+    estudante: 'frame-estudante',
+    veterano: 'frame-veterano',
+    tutor: 'frame-tutor',
+    mestre: 'frame-mestre',
+    doutor: 'frame-doutor',
+    thestubiest: 'frame-stubiest',
+    administrador: 'frame-administrador'
+  };
+  return mapRoleToFrame[roleKey] || 'frame-caloiro';
+}
+
+async function recordCoinTransaction({ sender_email, recipient_email, amount, tx_type, description }) {
+  const numericAmount = Number(amount || 0);
+  if (!numericAmount) return;
+  await sb.from('coin_transactions').insert({
+    sender_email: sender_email ? String(sender_email).trim().toLowerCase() : null,
+    recipient_email: recipient_email ? String(recipient_email).trim().toLowerCase() : null,
+    amount: numericAmount,
+    tx_type: tx_type || 'transfer',
+    description: description || ''
+  });
+}
+
+async function fetchCoinTransactions() {
+  if (!currentUser) return;
+  const { data, error } = await sb
+    .from('coin_transactions')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(60);
+
+  if (!error && Array.isArray(data)) {
+    allCoinTransactions = data;
+  }
+  renderCoinTransactions();
+}
+
+function renderWalletTab() {
+  if (!currentUser) return;
+  const myCoins = Number(currentUser.coins ?? 50);
+  const balEl = document.getElementById('wallet-balance-display');
+  if (balEl) balEl.textContent = `🪙 ${myCoins}`;
+  const statEl = document.getElementById('stat-coins');
+  if (statEl) statEl.textContent = `🪙 ${myCoins}`;
+
+  // Populate recipient select
+  const sel = document.getElementById('transfer-recipient');
+  if (sel) {
+    const prevVal = sel.value;
+    const others = allProfiles.filter(u => !u.banned && (u.email || '').toLowerCase() !== currentUser.email.toLowerCase());
+    if (others.length === 0) {
+      sel.innerHTML = `<option value="">Sem outros membros disponíveis</option>`;
+    } else {
+      sel.innerHTML = others
+        .map(u => {
+          const em = (u.email || '').toLowerCase();
+          return `<option value="${escapeHTML(em)}" ${em === prevVal ? 'selected' : ''}>${escapeHTML(u.name)} (${escapeHTML(em)})</option>`;
+        })
+        .join('');
+    }
+  }
+
+  renderCoinShopFrames();
+  renderCoinTransactions();
+}
+
+function renderCoinShopFrames() {
+  const box = document.getElementById('coin-shop-frames-list');
+  if (!box || !currentUser) return;
+
+  const unlocked = new Set(getUnlockedFramesList(currentUser));
+  const myCoins = Number(currentUser.coins ?? 50);
+
+  box.innerHTML = SHOP_AVATAR_FRAMES.map(sf => {
+    const isOwned = unlocked.has(sf.key);
+    const isEquipped = (currentUser.avatar_frame || 'auto') === sf.key;
+    const canAfford = myCoins >= sf.price;
+
+    return `
+      <div class="shop-frame-item">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="avatar-circle ${sf.cssClass}" style="width:42px; height:42px;">
+            <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
+          </div>
+          <div style="min-width:0;">
+            <strong style="font-size:13px; display:block;">${escapeHTML(sf.name)}</strong>
+            <span style="font-size:11px; color:var(--muted-fg); display:block;">${escapeHTML(sf.desc)}</span>
+          </div>
+        </div>
+        <div>
+          ${isEquipped
+            ? `<span class="badge badge-sm" style="margin:0;">Equipada</span>`
+            : isOwned
+              ? `<button type="button" onclick="equipShopFrame('${sf.key}')" class="btn btn-outline btn-xs">Equipar</button>`
+              : `<button type="button" onclick="buyShopFrame('${sf.key}', ${sf.price})" class="btn btn-primary btn-xs" ${!canAfford ? 'disabled style="opacity:0.5;"' : ''}>🪙 ${sf.price}</button>`}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function buyShopFrame(frameKey, price) {
+  if (!currentUser) return;
+  const shopItem = SHOP_AVATAR_FRAMES.find(f => f.key === frameKey);
+  if (!shopItem) return;
+
+  const myCoins = Number(currentUser.coins ?? 50);
+  if (myCoins < price) {
+    alert('Não tens StubCoins suficientes para esta borda.');
+    return;
+  }
+
+  const nextCoins = myCoins - price;
+  const nextUnlocked = Array.from(new Set([...getUnlockedFramesList(currentUser), frameKey]));
+
+  const { error } = await sb
+    .from('profiles')
+    .update({
+      coins: nextCoins,
+      unlocked_frames: nextUnlocked,
+      avatar_frame: frameKey
+    })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    alert('Erro ao comprar borda: ' + error.message);
+    return;
+  }
+
+  currentUser.coins = nextCoins;
+  currentUser.unlocked_frames = nextUnlocked;
+  currentUser.avatar_frame = frameKey;
+
+  await recordCoinTransaction({
+    sender_email: currentUser.email,
+    recipient_email: 'loja-stub',
+    amount: -price,
+    tx_type: 'shop_frame',
+    description: `Compra da borda "${shopItem.name}"`
+  });
+
+  await fetchProfiles();
+  await fetchCoinTransactions();
+  renderWalletTab();
+}
+
+async function equipShopFrame(frameKey) {
+  if (!currentUser) return;
+  const { error } = await sb
+    .from('profiles')
+    .update({ avatar_frame: frameKey })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    alert('Erro ao equipar borda: ' + error.message);
+    return;
+  }
+  currentUser.avatar_frame = frameKey;
+  await fetchProfiles();
+  renderWalletTab();
+}
+
+async function handleTransferCoins(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const okEl = document.getElementById('transfer-feedback');
+  const errEl = document.getElementById('transfer-error');
+  okEl.classList.add('hidden');
+  errEl.classList.add('hidden');
+
+  const recipientEmail = (document.getElementById('transfer-recipient').value || '').trim().toLowerCase();
+  const amount = Math.floor(Number(document.getElementById('transfer-amount').value || 0));
+  const note = (document.getElementById('transfer-note').value || '').trim();
+
+  if (!recipientEmail || recipientEmail === currentUser.email.toLowerCase()) {
+    errEl.textContent = 'Seleciona um destinatário válido.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    errEl.textContent = 'Indica uma quantidade positiva de StubCoins.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const myCoins = Number(currentUser.coins ?? 50);
+  if (myCoins < amount) {
+    errEl.textContent = `Saldo insuficiente (tens ${myCoins} StubCoins).`;
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const recipientProfile = allProfiles.find(p => (p.email || '').toLowerCase() === recipientEmail);
+  if (!recipientProfile) {
+    errEl.textContent = 'Perfil do destinatário não encontrado.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const nextSenderCoins = myCoins - amount;
+  const nextRecipientCoins = Number(recipientProfile.coins ?? 50) + amount;
+
+  const { error: sErr } = await sb
+    .from('profiles')
+    .update({ coins: nextSenderCoins })
+    .eq('id', currentUser.id);
+
+  if (sErr) {
+    errEl.textContent = 'Erro ao debitar saldo: ' + sErr.message;
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const { error: rErr } = await sb
+    .from('profiles')
+    .update({ coins: nextRecipientCoins })
+    .eq('id', recipientProfile.id);
+
+  if (rErr) {
+    errEl.textContent = 'Erro ao creditar destinatário: ' + rErr.message;
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  currentUser.coins = nextSenderCoins;
+  await recordCoinTransaction({
+    sender_email: currentUser.email,
+    recipient_email: recipientEmail,
+    amount,
+    tx_type: 'transfer',
+    description: note || `Transferência para ${recipientProfile.name}`
+  });
+
+  document.getElementById('transfer-amount').value = '';
+  document.getElementById('transfer-note').value = '';
+  okEl.textContent = `Enviaste ${amount} StubCoins para ${recipientProfile.name}!`;
+  okEl.classList.remove('hidden');
+
+  await fetchProfiles();
+  await fetchCoinTransactions();
+  renderWalletTab();
+}
+
+function renderCoinTransactions() {
+  const listEl = document.getElementById('coin-transactions-list');
+  if (!listEl || !currentUser) return;
+
+  const me = currentUser.email.toLowerCase();
+  const mineOrAdmin = allCoinTransactions.filter(tx => {
+    if (isUserAdmin()) return true;
+    const s = (tx.sender_email || '').toLowerCase();
+    const r = (tx.recipient_email || '').toLowerCase();
+    return s === me || r === me;
+  });
+
+  if (mineOrAdmin.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">Ainda não existem transações registadas.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = mineOrAdmin.map(tx => {
+    const s = (tx.sender_email || '').toLowerCase();
+    const r = (tx.recipient_email || '').toLowerCase();
+    const isOutgoing = s === me && r !== me;
+    const amt = Number(tx.amount || 0);
+    const displayAmt = isOutgoing && amt > 0 ? `-🪙 ${amt}` : (amt < 0 ? `-🪙 ${Math.abs(amt)}` : `+🪙 ${amt}`);
+    const isNegative = (isOutgoing && amt > 0) || amt < 0;
+    const dateStr = tx.created_at
+      ? new Date(tx.created_at).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : '';
+
+    return `
+      <div class="tx-item">
+        <div>
+          <strong>${escapeHTML(tx.description || tx.tx_type)}</strong>
+          <div style="font-size:11px; color:var(--muted-fg);">
+            ${s ? `De: ${escapeHTML(getProfileNameByEmail(s))}` : ''}
+            ${r ? ` · Para: ${escapeHTML(getProfileNameByEmail(r))}` : ''}
+            ${dateStr ? ` · ${escapeHTML(dateStr)}` : ''}
+          </div>
+        </div>
+        <span class="${isNegative ? 'tx-amount-neg' : 'tx-amount-pos'}">${displayAmt}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+async function setExactUserCoins(userId, currentCoins, userEmail) {
+  if (!isUserAdmin()) return;
+  const raw = prompt(`Novo saldo de StubCoins para ${userEmail} (atual: ${currentCoins}):`, String(currentCoins));
+  if (raw === null) return;
+  const parsed = Math.floor(Number(raw));
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    alert('Introduz um número inteiro válido (0 ou superior).');
+    return;
+  }
+  const delta = parsed - Number(currentCoins || 0);
+  const { error } = await sb.from('profiles').update({ coins: parsed }).eq('id', userId);
+  if (error) {
+    alert('Erro ao definir StubCoins: ' + error.message);
+    return;
+  }
+  await recordCoinTransaction({
+    sender_email: currentUser.email,
+    recipient_email: userEmail,
+    amount: delta,
+    tx_type: 'admin_adjust',
+    description: `Ajuste de saldo pelo administrador (novo saldo: ${parsed} 🪙)`
+  });
+  await fetchProfiles();
+  await fetchCoinTransactions();
+}
+
+function _legacyGetAvatarFrameClass(u) {
   const chosen = (u.avatar_frame || 'auto').trim().toLowerCase();
   const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
   const mapRoleToFrame = {
@@ -505,7 +940,7 @@ function loadProfileForm() {
   document.getElementById('prof-email').value = currentUser.email;
   document.getElementById('prof-cosmetic').value = currentUser.cosmetic_theme || 'default';
   document.getElementById('prof-avatar-url').value = currentUser.avatar_url || '';
-  if (document.getElementById('prof-avatar-frame')) document.getElementById('prof-avatar-frame').value = currentUser.avatar_frame || 'auto';
+  syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
   document.getElementById('prof-name').value = currentUser.name || '';
   document.getElementById('prof-university').value = currentUser.university || '';
   document.getElementById('prof-year').value = currentUser.academic_year || '';
@@ -919,6 +1354,7 @@ async function fetchProfiles() {
       currentUser.cosmetic_theme = me.cosmetic_theme || 'default';
       currentUser.avatar_url = me.avatar_url || '';
       currentUser.avatar_frame = me.avatar_frame || 'auto';
+      currentUser.unlocked_frames = Array.isArray(me.unlocked_frames) ? me.unlocked_frames : [];
       currentUser.coins = Number(me.coins ?? 50);
       const coinsEl = document.getElementById('stat-coins');
       if (coinsEl) coinsEl.textContent = `🪙 ${currentUser.coins}`;
@@ -941,6 +1377,7 @@ async function fetchProfiles() {
     }
   }
   renderUsers();
+  renderWalletTab();
 }
 
 function renderUsers() {
@@ -996,7 +1433,9 @@ function renderUsers() {
               ${PLATFORM_ROLES.map(r => `<option value="${escapeHTML(r)}" ${normalizeRole(u.role) === r ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
             </select>
             <span class="coin-pill">🪙 ${Number(u.coins ?? 50)}</span>
-            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, 50)" class="btn btn-outline btn-xs" title="Atribuir +50 StubCoins">+50 🪙</button>
+            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, 50)" class="btn btn-outline btn-xs" title="Adicionar +50 StubCoins">+50 🪙</button>
+            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, -50)" class="btn btn-outline btn-xs btn-danger" title="Retirar até 50 StubCoins">-50 🪙</button>
+            <button type="button" onclick="setExactUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, '${escapeHTML((u.email || '').toLowerCase())}')" class="btn btn-outline btn-xs" title="Definir valor exato de StubCoins">Editar 🪙</button>
             <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
             </button>
@@ -1016,13 +1455,28 @@ async function changeUserRole(userId, newRole) {
 
 async function adjustUserCoins(userId, currentCoins, delta) {
   if (!isUserAdmin()) return;
-  const nextCoins = Math.max(0, Number(currentCoins || 0) + Number(delta || 0));
+  const prev = Number(currentCoins || 0);
+  const nextCoins = Math.max(0, prev + Number(delta || 0));
+  const actualDelta = nextCoins - prev;
+  const targetProf = allProfiles.find(p => String(p.id) === String(userId));
   const { error } = await sb.from('profiles').update({ coins: nextCoins }).eq('id', userId);
   if (error) {
     alert('Erro ao atualizar StubCoins: ' + error.message);
     return;
   }
+  if (actualDelta !== 0) {
+    await recordCoinTransaction({
+      sender_email: currentUser.email,
+      recipient_email: targetProf?.email || '',
+      amount: actualDelta,
+      tx_type: 'admin_adjust',
+      description: actualDelta > 0
+        ? `Administrador adicionou +${actualDelta} StubCoins`
+        : `Administrador retirou ${actualDelta} StubCoins`
+    });
+  }
   await fetchProfiles();
+  await fetchCoinTransactions();
 }
 
 async function toggleBanUser(userId, currentBanned) {
@@ -2050,7 +2504,11 @@ function submitGuess(e) {
       currentUser.coins = nextCoins;
       const coinsEl = document.getElementById('stat-coins');
       if (coinsEl) coinsEl.textContent = `🪙 ${nextCoins}`;
-      sb.from('profiles').update({ coins: nextCoins }).eq('id', currentUser.id).then(() => fetchProfiles());
+      sb.from('profiles').update({ coins: nextCoins }).eq('id', currentUser.id).then(async () => {
+        await recordCoinTransaction({ sender_email: null, recipient_email: currentUser.email, amount: 15, tx_type: 'daily_reward', description: 'Prémio Desafio Diário (Palavra do Dia)' });
+        await fetchProfiles();
+        await fetchCoinTransactions();
+      });
     }
   } else if (guesses.length >= 5) {
     status.style.color = 'var(--muted-fg)';
