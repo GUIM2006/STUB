@@ -12,6 +12,14 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('stub-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', savedTheme === 'dark' ? '#0e0c18' : '#7c3aed');
+    })();
+  </script>
 </head>
 <body>
 
@@ -28,6 +36,9 @@
       <header class="site-header">
         <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
         <div class="header-actions">
+          <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
+            <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
+          </button>
           <button type="button" onclick="navigate('auth', 'login')" class="btn btn-ghost">Entrar</button>
           <button type="button" onclick="navigate('auth', 'register')" class="btn btn-primary btn-sm">Criar conta</button>
         </div>
@@ -38,7 +49,7 @@
           <span class="badge">Plataforma Académica · Ensino Superior</span>
           <h1>Estudar em conjunto <span class="text-brand">é mais simples.</span></h1>
           <p class="lead">
-            Organiza e partilha apontamentos com ligação direta ao Google Drive, esclarece dúvidas no fórum e acompanha os desafios diários numa interface limpa e focada no estudo.
+            Organiza e partilha apontamentos com ligação direta ao Google Drive, conversa em grupos ou privado em tempo real e acompanha os desafios diários.
           </p>
           <div class="hero-actions">
             <button type="button" onclick="navigate('auth', 'register')" class="btn btn-primary btn-lg">Começar agora</button>
@@ -76,8 +87,8 @@
         </div>
         <div class="card">
           <span class="feat-icon">💬</span>
-          <h3>Fórum académico</h3>
-          <p>Coloca questões por cadeira, responde às dúvidas dos colegas e vota nas melhores soluções.</p>
+          <h3>Fórum em tempo real</h3>
+          <p>Coloca questões por cadeira e vê novas perguntas, respostas e votos sem atualizar a página.</p>
         </div>
         <div class="card">
           <span class="feat-icon">✨</span>
@@ -86,13 +97,13 @@
         </div>
         <div class="card">
           <span class="feat-icon">✉️</span>
-          <h3>Mensagens privadas</h3>
-          <p>Conversas 1-para-1 exclusivas entre remetente e destinatário.</p>
+          <h3>Grupos e Mensagens</h3>
+          <p>Cria grupos de estudo por cadeira, troca mensagens diretas e reporta conteúdos ao administrador.</p>
         </div>
         <div class="card">
-          <span class="feat-icon">👤</span>
-          <h3>Perfil académico</h3>
-          <p>Personaliza o teu nome, curso, biografia de estudo e palavra-passe.</p>
+          <span class="feat-icon">🌓</span>
+          <h3>Modo Claro e Escuro</h3>
+          <p>Adapta o visual da PWA ao ambiente de estudo com preferência guardada no dispositivo.</p>
         </div>
         <div class="card">
           <span class="feat-icon">🏆</span>
@@ -108,7 +119,12 @@
     <div class="container">
       <header class="site-header">
         <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
-        <button type="button" onclick="navigate('landing')" class="btn btn-ghost">← Voltar</button>
+        <div class="header-actions">
+          <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
+            <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
+          </button>
+          <button type="button" onclick="navigate('landing')" class="btn btn-ghost">← Voltar</button>
+        </div>
       </header>
 
       <div class="auth-box">
@@ -154,19 +170,43 @@
       <aside class="sidebar">
         <div class="sidebar-header">
           <span class="logo text-brand logo-sm">stub.</span>
-          <button type="button" onclick="logout()" class="btn btn-ghost btn-xs" title="Terminar sessão">Sair</button>
+          <div class="sidebar-top-actions">
+            <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-xs" title="Alternar modo claro/escuro">
+              <span class="theme-icon">🌙</span>
+            </button>
+            <button type="button" onclick="logout()" class="btn btn-ghost btn-xs" title="Terminar sessão">Sair</button>
+          </div>
         </div>
 
         <nav class="nav-links" aria-label="Navegação principal">
-          <button type="button" class="nav-btn active" data-tab="painel" onclick="switchTab('painel')">🏠 Painel</button>
-          <button type="button" class="nav-btn" data-tab="materiais" onclick="switchTab('materiais')">📚 Materiais</button>
-          <button type="button" class="nav-btn" data-tab="forum" onclick="switchTab('forum')">💬 Fórum</button>
-          <button type="button" class="nav-btn" data-tab="comunidades" onclick="switchTab('comunidades')">✨ Tutoria IA</button>
-          <button type="button" class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">✉️ Mensagens</button>
-          <button type="button" class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">🏆 Desafio Diário</button>
-          <button type="button" class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">👥 Membros</button>
-          <button type="button" class="nav-btn" data-tab="perfil" onclick="switchTab('perfil')">👤 O Meu Perfil</button>
-          <button type="button" id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">🛡️ Administração</button>
+          <button type="button" class="nav-btn active" data-tab="painel" onclick="switchTab('painel')">
+            <span class="nav-btn-left">🏠 Painel</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="materiais" onclick="switchTab('materiais')">
+            <span class="nav-btn-left">📚 Materiais</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="forum" onclick="switchTab('forum')">
+            <span class="nav-btn-left">💬 Fórum</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="comunidades" onclick="switchTab('comunidades')">
+            <span class="nav-btn-left">✨ Tutoria IA</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="mensagens" onclick="switchTab('mensagens')">
+            <span class="nav-btn-left">✉️ Mensagens</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="jogos" onclick="switchTab('jogos')">
+            <span class="nav-btn-left">🏆 Desafio Diário</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="utilizadores" onclick="switchTab('utilizadores')">
+            <span class="nav-btn-left">👥 Membros</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="perfil" onclick="switchTab('perfil')">
+            <span class="nav-btn-left">👤 O Meu Perfil</span>
+          </button>
+          <button type="button" id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">
+            <span class="nav-btn-left">🛡️ Administração</span>
+            <span id="admin-report-badge" class="badge-alert hidden">0</span>
+          </button>
         </nav>
 
         <div class="sidebar-footer" onclick="switchTab('perfil')" style="cursor:pointer;" title="Editar perfil">
@@ -182,12 +222,15 @@
             <span class="badge" id="user-course-badge">Ensino Superior</span>
             <h2 id="welcome-heading" class="welcome-title">Olá! 👋</h2>
             <p class="welcome-text">
-              Acede aos teus materiais ligados ao Google Drive, participa nas discussões do fórum ou edita o teu perfil académico.
+              Acede aos teus materiais ligados ao Google Drive, conversa em grupos ou mensagens diretas em tempo real e acompanha o fórum sem atualizar a página.
             </p>
             <div class="welcome-actions">
-              <button type="button" onclick="switchTab('materiais')" class="btn btn-primary">Ver Materiais</button>
+              <button type="button" onclick="switchTab('mensagens')" class="btn btn-primary">Abrir Mensagens</button>
               <button type="button" onclick="switchTab('forum')" class="btn btn-outline">Abrir Fórum</button>
-              <button type="button" onclick="switchTab('perfil')" class="btn btn-outline">Editar Perfil</button>
+              <button type="button" onclick="switchTab('materiais')" class="btn btn-outline">Ver Materiais</button>
+              <button type="button" onclick="toggleTheme()" class="btn btn-outline">
+                <span class="theme-icon">🌙</span> Modo <span class="theme-label">Escuro</span>
+              </button>
             </div>
           </div>
 
@@ -218,8 +261,11 @@
         <section id="tab-forum" class="app-tab hidden">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Fórum de Dúvidas</h2>
-              <p class="section-sub">Coloca dúvidas académicas e responde diretamente às questões dos colegas.</p>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 class="section-title">Fórum de Dúvidas</h2>
+                <span class="live-pill">● Ao vivo</span>
+              </div>
+              <p class="section-sub">Novas dúvidas, respostas e votos aparecem automaticamente sem atualizar.</p>
             </div>
             <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-primary">+ Nova pergunta</button>
           </div>
@@ -235,7 +281,7 @@
               <span>Assistente Académico stub.</span>
               <span class="status-online">● Disponível</span>
             </div>
-            <div id="ai-chat-messages" class="chat-box"></div>
+            <div id="ai-chat-messages" class="chat-box mt-16 mb-14"></div>
             <form onsubmit="sendAiMessage(event)" class="chat-form">
               <input type="text" id="ai-chat-input" class="input" placeholder="Escreve um tema ou pergunta de estudo..." required />
               <button type="submit" class="btn btn-primary">Enviar</button>
@@ -243,21 +289,47 @@
           </div>
         </section>
 
-        <!-- TAB: MENSAGENS PRIVADAS -->
+        <!-- TAB: MENSAGENS (GRUPOS + PRIVADAS EM TEMPO REAL) -->
         <section id="tab-mensagens" class="app-tab hidden">
-          <h2 class="section-title">Mensagens Privadas</h2>
-          <p class="section-sub mb-14">Conversas privadas 1-para-1 guardadas na base de dados e visíveis apenas entre ti e o destinatário.</p>
-          <div class="card">
-            <div class="dm-toolbar">
-              <label for="dm-recipient" class="dm-label">Conversa privada com:</label>
-              <select id="dm-recipient" class="input dm-select" onchange="renderDmHistory()"></select>
-              <span id="dm-privacy-badge" class="pill-tag">🔒 Privado (1-para-1)</span>
+          <div class="section-header">
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 class="section-title">Mensagens</h2>
+                <span class="live-pill">● Tempo real</span>
+              </div>
+              <p class="section-sub">Cria grupos por cadeira ou envia mensagens privadas com entrega instantânea.</p>
             </div>
-            <div id="dm-history" class="chat-box chat-box-sm"></div>
-            <form id="dm-form" onsubmit="sendDm(event)" class="chat-form">
-              <input type="text" id="dm-input" class="input" placeholder="Escreve uma mensagem privada..." required />
-              <button type="submit" class="btn btn-primary">Enviar</button>
-            </form>
+            <button type="button" onclick="toggleModal('modal-group')" class="btn btn-primary btn-sm">+ Novo grupo</button>
+          </div>
+
+          <div class="card messenger-shell">
+            <div class="messenger-sidebar">
+              <div class="messenger-mode-switch">
+                <button type="button" id="mode-btn-groups" class="mode-btn active" onclick="setChatMode('groups')">👥 Grupos</button>
+                <button type="button" id="mode-btn-dms" class="mode-btn" onclick="setChatMode('dms')">🔒 Privadas</button>
+              </div>
+              <div id="chat-conversations-list" class="conv-list"></div>
+            </div>
+
+            <div class="messenger-pane">
+              <div class="messenger-topbar">
+                <div>
+                  <div id="chat-active-title" class="messenger-title">Seleciona um grupo</div>
+                  <span id="chat-active-sub" class="conv-sub">Mensagens em tempo real</span>
+                </div>
+                <div class="header-actions">
+                  <span id="chat-privacy-badge" class="pill-tag">👥 Grupo</span>
+                  <button type="button" id="delete-group-btn" onclick="deleteActiveGroup()" class="btn btn-outline btn-xs btn-danger hidden">Apagar grupo</button>
+                </div>
+              </div>
+
+              <div id="chat-messages-box" class="chat-box"></div>
+
+              <form id="chat-send-form" onsubmit="handleSendChatMessage(event)" class="chat-form">
+                <input type="text" id="chat-message-input" class="input" placeholder="Escreve uma mensagem..." required />
+                <button type="submit" id="chat-send-btn" class="btn btn-primary">Enviar</button>
+              </form>
+            </div>
           </div>
         </section>
 
@@ -295,7 +367,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">O Meu Perfil</h2>
-              <p class="section-sub">Atualiza os teus dados académicos e a tua palavra-passe.</p>
+              <p class="section-sub">Atualiza os teus dados académicos, tema e palavra-passe.</p>
             </div>
           </div>
 
@@ -331,15 +403,20 @@
         <section id="tab-admin" class="app-tab hidden">
           <div class="card mb-16">
             <h2 class="section-title mb-8">Painel de Administração</h2>
-            <p class="section-sub mb-16">Gere cargos, suspensões de conta e conteúdos da plataforma.</p>
+            <p class="section-sub mb-16">Gere denúncias recebidas, cargos, suspensões de conta e conteúdos da plataforma.</p>
             <div class="admin-actions-row">
               <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
               <button type="button" onclick="clearAllContent()" class="btn btn-outline btn-sm btn-danger">Limpar materiais e fórum</button>
             </div>
           </div>
 
+          <div class="mb-16">
+            <h3 class="admin-subtitle">🚨 Denúncias de Mensagens e Fórum</h3>
+            <div id="admin-reports-list" class="stack-list"></div>
+          </div>
+
           <div class="section-header">
-            <h3 class="admin-subtitle">Gestão de Contas</h3>
+            <h3 class="admin-subtitle" style="margin-bottom:0;">Gestão de Contas</h3>
             <input type="text" id="admin-search" class="input admin-search" placeholder="Pesquisar por nome ou email..." oninput="renderUsers()" />
           </div>
           <div id="admin-users-list" class="stack-list"></div>
@@ -394,6 +471,58 @@
         <div class="modal-actions">
           <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-outline">Cancelar</button>
           <button type="submit" class="btn btn-primary">Publicar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAR GRUPO DE MENSAGENS -->
+  <div id="modal-group" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">Criar Grupo de Estudo</h3>
+      <form onsubmit="createChatGroup(event)">
+        <div class="form-group">
+          <label for="group-name">Nome do grupo</label>
+          <input type="text" id="group-name" class="input" required placeholder="Ex: Projeto de Redes · 2º Ano" />
+        </div>
+        <div class="form-group">
+          <label for="group-subject">Cadeira / Tema</label>
+          <input type="text" id="group-subject" class="input" placeholder="Ex: Redes de Computadores" />
+        </div>
+        <div class="form-group">
+          <label for="group-desc">Descrição curta (opcional)</label>
+          <textarea id="group-desc" class="input" rows="2" placeholder="Objetivo do grupo ou combinação de horários..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="toggleModal('modal-group')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Criar grupo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORTAR MENSAGEM / CONTEÚDO -->
+  <div id="modal-report" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">🚨 Reportar ao Administrador</h3>
+      <p class="section-sub mb-14" id="report-target-preview"></p>
+      <form onsubmit="submitReport(event)">
+        <div class="form-group">
+          <label for="report-reason">Motivo da denúncia</label>
+          <select id="report-reason" class="input" required>
+            <option value="Spam ou publicidade indevida">Spam ou publicidade indevida</option>
+            <option value="Linguagem ofensiva ou desrespeito">Linguagem ofensiva ou desrespeito</option>
+            <option value="Informação falsa ou partilha inadequada">Informação falsa ou partilha inadequada</option>
+            <option value="Outro motivo">Outro motivo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="report-notes">Detalhes adicionais (opcional)</label>
+          <textarea id="report-notes" class="input" rows="2" placeholder="Explica brevemente o contexto..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="toggleModal('modal-report')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Enviar denúncia</button>
         </div>
       </form>
     </div>

@@ -1,5 +1,5 @@
 -- =========================================================
--- SCRIPT SQL PARA SUPABASE (TABELAS + ROW LEVEL SECURITY)
+-- SCRIPT SQL PARA SUPABASE (TABELAS + RLS + REALTIME)
 -- =========================================================
 
 create table if not exists public.profiles (
@@ -51,13 +51,50 @@ create table if not exists public.private_messages (
   created_at timestamptz default now()
 );
 
+create table if not exists public.chat_groups (
+  id bigint generated always as identity primary key,
+  name text not null,
+  subject text default 'Geral',
+  description text default '',
+  created_by text not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.group_messages (
+  id bigint generated always as identity primary key,
+  group_id bigint references public.chat_groups on delete cascade not null,
+  sender_name text not null,
+  sender_email text not null,
+  text text not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.reports (
+  id bigint generated always as identity primary key,
+  reporter_email text not null,
+  reporter_name text not null,
+  target_type text not null, -- 'group_message' | 'private_message' | 'forum_post' | 'forum_reply'
+  target_id text not null,
+  group_id bigint,
+  peer_email text,
+  forum_post_id bigint,
+  reported_author text not null,
+  snippet text not null,
+  reason text not null,
+  status text default 'pendente', -- 'pendente' | 'resolvido'
+  created_at timestamptz default now()
+);
+
 alter table public.profiles enable row level security;
 alter table public.materials enable row level security;
 alter table public.forum_posts enable row level security;
 alter table public.forum_replies enable row level security;
 alter table public.private_messages enable row level security;
+alter table public.chat_groups enable row level security;
+alter table public.group_messages enable row level security;
+alter table public.reports enable row level security;
 
--- Funções auxiliares SECURITY DEFINER (evitam recursão nas políticas RLS)
+-- Funções auxiliares SECURITY DEFINER
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -89,7 +126,7 @@ as $$
   );
 $$;
 
--- Limpar políticas anteriores caso o script seja executado novamente
+-- Limpar políticas anteriores
 drop policy if exists "Perfis visíveis para autenticados" on public.profiles;
 drop policy if exists "Inserir próprio perfil" on public.profiles;
 drop policy if exists "Atualizar perfil" on public.profiles;
@@ -110,6 +147,18 @@ drop policy if exists "Apagar resposta própria ou admin" on public.forum_replie
 drop policy if exists "Ler apenas mensagens privadas próprias" on public.private_messages;
 drop policy if exists "Enviar mensagem privada como próprio remetente" on public.private_messages;
 
+drop policy if exists "Ler grupos" on public.chat_groups;
+drop policy if exists "Criar grupos" on public.chat_groups;
+drop policy if exists "Apagar grupos admin ou criador" on public.chat_groups;
+
+drop policy if exists "Ler mensagens de grupo" on public.group_messages;
+drop policy if exists "Enviar mensagem de grupo" on public.group_messages;
+drop policy if exists "Apagar mensagem de grupo própria ou admin" on public.group_messages;
+
+drop policy if exists "Ler reports" on public.reports;
+drop policy if exists "Criar report" on public.reports;
+drop policy if exists "Atualizar report admin" on public.reports;
+
 -- Perfis
 create policy "Perfis visíveis para autenticados" on public.profiles
   for select to authenticated using (true);
@@ -122,7 +171,7 @@ create policy "Atualizar perfil" on public.profiles
     (auth.uid() = id and public.is_active_user()) or public.is_admin()
   );
 
--- Materiais (links do Google Drive)
+-- Materiais
 create policy "Ler materiais" on public.materials
   for select to authenticated using (public.is_active_user());
 
@@ -170,12 +219,13 @@ create policy "Apagar resposta própria ou admin" on public.forum_replies
     or public.is_admin()
   );
 
--- Mensagens privadas 1-para-1 (apenas remetente ou destinatário)
+-- Mensagens privadas 1-para-1 (remetente, destinatário ou admin quando alvo de report)
 create policy "Ler apenas mensagens privadas próprias" on public.private_messages
   for select to authenticated using (
     public.is_active_user() and (
       lower(auth.jwt() ->> 'email') = lower(sender_email)
       or lower(auth.jwt() ->> 'email') = lower(recipient_email)
+      or public.is_admin()
     )
   );
 
@@ -183,3 +233,86 @@ create policy "Enviar mensagem privada como próprio remetente" on public.privat
   for insert to authenticated with check (
     public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email)
   );
+
+-- Grupos de chat
+create policy "Ler grupos" on public.chat_groups
+  for select to authenticated using (public.is_active_user());
+
+create policy "Criar grupos" on public.chat_groups
+  for insert to authenticated with check (
+    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by)
+  );
+
+create policy "Apagar grupos admin ou criador" on public.chat_groups
+  for delete to authenticated using (
+    public.is_admin()
+    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(created_by))
+  );
+
+-- Mensagens dos grupos
+create policy "Ler mensagens de grupo" on public.group_messages
+  for select to authenticated using (public.is_active_user());
+
+create policy "Enviar mensagem de grupo" on public.group_messages
+  for insert to authenticated with check (
+    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email)
+  );
+
+create policy "Apagar mensagem de grupo própria ou admin" on public.group_messages
+  for delete to authenticated using (
+    public.is_admin()
+    or (public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(sender_email))
+  );
+
+-- Reports / Denúncias (autor vê os seus, admin vê todos)
+create policy "Ler reports" on public.reports
+  for select to authenticated using (
+    public.is_active_user() and (
+      public.is_admin() or lower(auth.jwt() ->> 'email') = lower(reporter_email)
+    )
+  );
+
+create policy "Criar report" on public.reports
+  for insert to authenticated with check (
+    public.is_active_user() and lower(auth.jwt() ->> 'email') = lower(reporter_email)
+  );
+
+create policy "Atualizar report admin" on public.reports
+  for update to authenticated using (public.is_admin());
+
+-- Ativar Realtime para atualização instantânea sem refresh
+do $$
+begin
+  alter publication supabase_realtime add table public.forum_posts;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.forum_replies;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.private_messages;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.chat_groups;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.group_messages;
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.reports;
+exception when duplicate_object then null;
+end $$;
