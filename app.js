@@ -1662,11 +1662,12 @@ async function equipShopFrame(frameKey) {
 
 async function handleTransferCoins(e) {
   e.preventDefault();
-  const disabledErrEl = document.getElementById('transfer-error');
-  if (disabledErrEl) {
-    disabledErrEl.textContent = 'O envio de transferências está temporariamente desativado.';
-    disabledErrEl.classList.remove('hidden');
+  const errEl = document.getElementById('transfer-error');
+  if (errEl) {
+    errEl.textContent = 'O envio de transferências está temporariamente desativado.';
+    errEl.classList.remove('hidden');
   }
+}
   return;
   okEl.classList.add('hidden');
   errEl.classList.add('hidden');
