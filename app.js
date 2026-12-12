@@ -1465,27 +1465,60 @@ async function handleTransferCoins(e) {
     return;
   }
 
+  // Tenta primeiro a função RPC atómica no Supabase (contorna bloqueio RLS no perfil de terceiros)
+  const { data: rpcData, error: rpcErr } = await sb.rpc('transfer_stub_coins', {
+    p_recipient_email: recipientEmail,
+    p_amount: amount,
+    p_note: note
+  });
+
+  if (!rpcErr && rpcData && typeof rpcData === 'object') {
+    if (!rpcData.ok) {
+      errEl.textContent = rpcData.error || 'Não foi possível concluir a transferência.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    currentUser.coins = Number(rpcData.sender_coins ?? (myCoins - amount));
+    document.getElementById('transfer-amount').value = '';
+    document.getElementById('transfer-note').value = '';
+    okEl.textContent = `Enviaste ${amount} StubCoins para ${rpcData.recipient_name || recipientProfile.name}!`;
+    okEl.classList.remove('hidden');
+
+    await fetchProfiles();
+    await fetchCoinTransactions();
+    renderWalletTab();
+    return;
+  }
+
+  // Fallback direto caso a função RPC ainda não tenha sido executada no SQL Editor
   const nextSenderCoins = myCoins - amount;
   const nextRecipientCoins = Number(recipientProfile.coins ?? 50) + amount;
 
-  const { error: sErr } = await sb
+  const { data: sUpdated, error: sErr } = await sb
     .from('profiles')
     .update({ coins: nextSenderCoins })
-    .eq('id', currentUser.id);
+    .eq('id', currentUser.id)
+    .select('coins');
 
-  if (sErr) {
-    errEl.textContent = 'Erro ao debitar saldo: ' + sErr.message;
+  if (sErr || !Array.isArray(sUpdated) || sUpdated.length === 0) {
+    errEl.textContent = 'Erro ao debitar saldo: ' + (sErr?.message || 'sem permissão RLS para atualizar o próprio perfil.');
     errEl.classList.remove('hidden');
     return;
   }
 
-  const { error: rErr } = await sb
+  const { data: rUpdated, error: rErr } = await sb
     .from('profiles')
     .update({ coins: nextRecipientCoins })
-    .eq('id', recipientProfile.id);
+    .eq('id', recipientProfile.id)
+    .select('coins');
 
-  if (rErr) {
-    errEl.textContent = 'Erro ao creditar destinatário: ' + rErr.message;
+  if (rErr || !Array.isArray(rUpdated) || rUpdated.length === 0) {
+    // Reverte o débito do remetente se não conseguiu creditar o destinatário
+    await sb.from('profiles').update({ coins: myCoins }).eq('id', currentUser.id);
+    errEl.textContent =
+      'Não foi possível creditar o destinatário na base de dados (RLS bloqueou a atualização de outro perfil). ' +
+      'Executa o SQL da v39.3 no Supabase SQL Editor para ativar transfer_stub_coins.';
     errEl.classList.remove('hidden');
     return;
   }
