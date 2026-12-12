@@ -501,7 +501,8 @@ const ACADEMIC_LEVELS = [
   'Veterano',
   'Mestre',
   'Doutor',
-  'Professor'
+  'Professor',
+  'Divino'
 ];
 
 const CARGO_TYPES = [
@@ -540,6 +541,7 @@ function normalizeAcademicLevel(val) {
   if (low === 'mestre') return 'Mestre';
   if (low === 'doutor') return 'Doutor';
   if (low === 'professor') return 'Professor';
+  if (low === 'divino') return 'Divino';
   return 'Caloiro';
 }
 
@@ -567,17 +569,17 @@ function parseUserRoleParts(uOrRole) {
     const rawCombined = String(uOrRole.role || '').trim();
     const lowCombined = rawCombined.toLowerCase();
 
-    let level = uOrRole.academic_level
-      ? normalizeAcademicLevel(uOrRole.academic_level)
-      : (['caloiro', 'estudante', 'veterano', 'mestre', 'doutor', 'professor'].includes(lowCombined)
-          ? normalizeAcademicLevel(rawCombined)
-          : 'Caloiro');
-
     let cargoType = uOrRole.cargo_type
       ? normalizeCargoType(uOrRole.cargo_type)
       : (['tutor', 'tutorando', 'administrador', 'admin'].includes(lowCombined)
           ? normalizeCargoType(rawCombined)
           : 'Tutorando');
+
+    let level = uOrRole.academic_level
+      ? normalizeAcademicLevel(uOrRole.academic_level)
+      : (['caloiro', 'estudante', 'veterano', 'mestre', 'doutor', 'professor', 'divino'].includes(lowCombined)
+          ? normalizeAcademicLevel(rawCombined)
+          : (cargoType === 'Administrador' ? 'Divino' : 'Caloiro'));
 
     let specialRole = uOrRole.special_role
       ? normalizeSpecialRole(uOrRole.special_role)
@@ -598,7 +600,7 @@ function parseUserRoleParts(uOrRole) {
   if (!clean) return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: '', displayRole: 'Caloiro' };
   if (low === 'the stubiest') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: 'THE STUBIEST', displayRole: 'THE STUBIEST' };
   if (low === 'the premier' || low === 'premier' || low === 'primier') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: 'The Premier', displayRole: 'The Premier' };
-  if (low === 'admin' || low === 'administrador' || low === 'admistrador') return { level: 'Estudante', cargoType: 'Administrador', specialRole: '', displayRole: 'Administrador' };
+  if (low === 'admin' || low === 'administrador' || low === 'admistrador') return { level: 'Divino', cargoType: 'Administrador', specialRole: '', displayRole: 'Administrador' };
   if (low === 'tutor') return { level: 'Estudante', cargoType: 'Tutor', specialRole: '', displayRole: 'Tutor' };
   if (low === 'tutorando') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: '', displayRole: 'Tutorando' };
   const lvl = normalizeAcademicLevel(clean);
@@ -974,6 +976,7 @@ const ROLE_HIERARCHY_ORDER = [
   'Mestre',
   'Doutor',
   'Professor',
+  'Divino',
   'Tutorando',
   'Tutor',
   'Administrador',
@@ -2550,6 +2553,7 @@ function getRoleBadgeClass(role) {
   if (r === 'The Premier') return 'badge-premier';
   if (r === 'Administrador') return 'badge-admin';
   if (r === 'Tutor' || r === 'Tutorando') return 'badge-tutor';
+  if (r === 'Divino') return 'badge-stubiest';
   if (r === 'Professor' || r === 'Doutor' || r === 'Mestre') return 'badge-tutor';
   if (r === 'Veterano') return 'badge-veterano';
   if (r === 'Estudante') return 'badge-veterano';
@@ -2818,7 +2822,8 @@ async function changeUserCargoType(userId, newCargoType, selectEl = null) {
     if (selectEl) selectEl.value = cur.cargoType;
     return;
   }
-  await persistUserRoleState(userId, { ...cur, cargoType: nextCargo });
+  const nextLevel = (nextCargo === 'Administrador' && cur.level === 'Caloiro') ? 'Divino' : cur.level;
+  await persistUserRoleState(userId, { ...cur, level: nextLevel, cargoType: nextCargo });
 }
 
 async function changeUserSpecialRole(userId, newSpecial) {
