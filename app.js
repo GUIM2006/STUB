@@ -2692,8 +2692,8 @@ function renderManageGroupMembersList(grp, canManage) {
 
 async function toggleGroupMemberMembership(groupId, memberEmail, currentlyMember) {
   const me = (currentUser?.email || '').trim().toLowerCase();
-  const grp = allGroups.find(g => Number(g.id) === Number(groupId));
-  const canManage = Boolean(grp) && (isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === me);
+  let grp = allGroups.find(g => Number(g.id) === Number(groupId));
+  let canManage = Boolean(grp) && (isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === me);
   if (!canManage) {
     alert('Apenas o criador do grupo ou um administrador podem adicionar ou remover membros.');
     return;
@@ -2712,11 +2712,20 @@ async function toggleGroupMemberMembership(groupId, memberEmail, currentlyMember
     });
   }
   await fetchGroupMembers(groupId);
-  const grp = allGroups.find(g => Number(g.id) === Number(groupId));
+  grp = allGroups.find(g => Number(g.id) === Number(groupId));
   if (grp) {
-    const canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
+    canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
     renderManageGroupMembersList(grp, canManage);
   }
+}
+
+async function buyAvatarFrame(frameKey) {
+  const shopItem = SHOP_AVATAR_FRAMES.find(f => f.key === frameKey);
+  if (!shopItem) return;
+  await buyShopFrame(frameKey, shopItem.price);
+  renderProfileFramesGrid();
+  syncProfileFrameSelectOptions(frameKey);
+  updateProfilePreview();
 }
 
 async function updateActiveGroupPrivacy(value) {
