@@ -1,1 +1,5 @@
-trabalho produzido 99% por IA, para uma cadeira de empreendedorismo 
+stub. PWA - Versão v39.1
+
+1. Substitui os ficheiros do projeto pelos ficheiros deste ZIP.
+2. No Supabase -> SQL Editor, executa o conteúdo de 'supabase_admin_delete.sql' (ou o 'supabase_setup.sql' atualizado) para ativar a permissão de DELETE para Administradores em public.profiles.
+3. Recarrega a página com Ctrl + F5 para ativar a cache stub-pwa-supabase-v39.1.

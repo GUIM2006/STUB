@@ -2943,9 +2943,11 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
     }
 
     if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+      const { data: adminCheck } = await sb.rpc('is_admin');
       alert(
-        'Não foi possível apagar o perfil na base de dados (sem permissão RLS de DELETE para administrador ou registo já inexistente). ' +
-        'Verifica no Supabase SQL Editor se a política de DELETE em public.profiles permite public.is_admin().'
+        `Não foi possível apagar o perfil na base de dados (0 linhas removidas). ` +
+        `Estado is_admin() na BD: ${String(adminCheck)}. ` +
+        `Executa a política de DELETE em public.profiles no SQL Editor do Supabase e confirma se o utilizador existe em public.profiles.`
       );
       await fetchProfiles();
       return;

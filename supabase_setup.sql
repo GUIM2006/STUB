@@ -259,6 +259,13 @@ create policy "Atualizar perfil" on public.profiles
     (auth.uid() = id and public.is_active_user()) or public.is_admin()
   );
 
+drop policy if exists "Apagar perfil admin" on public.profiles;
+create policy "Apagar perfil admin" on public.profiles
+  for delete to authenticated using (
+    public.is_admin()
+  );
+grant delete on table public.profiles to authenticated;
+
 -- Materiais
 create policy "Ler materiais" on public.materials
   for select to authenticated using (public.is_active_user());
