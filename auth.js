@@ -156,13 +156,8 @@ async function logout() {
 }
 
 async function restoreSessionOnLoad() {
-  try {
-    const { data, error } = await sb.auth.getSession();
-    if (error || !data?.session?.user) {
-      navigate('landing');
-      return;
-    }
-
+  const { data } = await sb.auth.getSession();
+  if (data && data.session && data.session.user) {
     const user = data.session.user;
     const prof = await ensureProfileRow(user);
     if (prof && prof.banned) {
@@ -170,23 +165,21 @@ async function restoreSessionOnLoad() {
       navigate('landing');
       return;
     }
-
     currentUser = {
       id: user.id,
       email: (user.email || '').toLowerCase(),
-      name: prof?.name || user.email?.split('@')[0] || 'Utilizador',
-      course: prof?.course || 'Ensino Superior',
-      bio: prof?.bio || '',
-      role: (prof?.role || 'Estudante').trim(),
+      name: prof.name,
+      course: prof.course || 'Ensino Superior',
+      bio: prof.bio || '',
+      role: (prof.role || 'Estudante').trim(),
       banned: false,
-      coins: Number(prof?.coins ?? 50),
-      avatar_frame: prof?.avatar_frame || 'auto',
-      unlocked_frames: Array.isArray(prof?.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_themes: Array.isArray(prof?.unlocked_themes) ? prof.unlocked_themes : []
+      coins: Number(prof.coins ?? 50),
+      avatar_frame: prof.avatar_frame || 'auto',
+      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
     };
     navigate('app');
-  } catch (err) {
-    console.error('Erro ao restaurar sessão:', err);
+  } else {
     navigate('landing');
   }
 }

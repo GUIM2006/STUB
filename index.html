@@ -326,13 +326,6 @@
                 <button type="button" id="mode-btn-groups" class="mode-btn active" onclick="setChatMode('groups')">👥 Grupos</button>
                 <button type="button" id="mode-btn-dms" class="mode-btn" onclick="setChatMode('dms')">🔒 Privadas</button>
               </div>
-              <div id="groups-search-bar" class="groups-filter-box">
-                <input type="text" id="group-search-input" class="input" style="padding:7px 10px; font-size:12px;" placeholder="🔍 Procurar grupo..." oninput="renderConversationsList()" />
-                <label id="admin-my-groups-filter-wrap" class="admin-filter-check hidden">
-                  <input type="checkbox" id="admin-only-my-groups" onchange="renderConversationsList()" />
-                  <span>Apenas grupos em que estou</span>
-                </label>
-              </div>
               <div id="chat-conversations-list" class="conv-list"></div>
             </div>
 
@@ -534,39 +527,14 @@
           <div class="app-profile-shell">
             <!-- Cartão Superior Estilo App Mobile / Discord -->
             <div class="card app-profile-hero">
-              <div id="app-profile-cover" class="app-profile-cover">
-                <div class="banner-controls-row">
-                  <label for="prof-banner-file" class="banner-action-btn" title="Alterar banner do perfil">🖼️ Alterar banner</label>
-                  <input type="file" id="prof-banner-file" class="hidden" accept="image/*" onchange="handleBannerFileUpload(event)" />
-                  <button type="button" id="prof-banner-clear-btn" onclick="clearProfileBanner()" class="banner-action-btn banner-clear-btn hidden" title="Repor banner padrão">✕ Remover</button>
-                </div>
-              </div>
-              <input type="hidden" id="prof-banner-url" value="" />
+              <div class="app-profile-cover"></div>
               <div class="app-profile-hero-body">
-                <div class="app-profile-avatar-wrap" style="position:relative;">
+                <div class="app-profile-avatar-wrap">
                   <div id="app-hero-avatar" class="avatar-circle frame-caloiro app-hero-avatar">
                     <div class="avatar-inner">ST</div>
                   </div>
-                  <button type="button" onclick="toggleAvatarMediaPopover()" class="app-avatar-cam-btn" title="Alterar foto ou emote">📷</button>
+                  <label for="prof-avatar-file" class="app-avatar-cam-btn" title="Alterar foto de perfil">📷</label>
                   <input type="file" id="prof-avatar-file" class="hidden" accept="image/*" onchange="handleAvatarFileUpload(event)" />
-                  <input type="hidden" id="prof-avatar-url" value="" />
-
-                  <div id="avatar-media-popover" class="avatar-media-popover hidden">
-                    <div class="avatar-popover-title">Foto ou Emote</div>
-                    <button type="button" onclick="document.getElementById('prof-avatar-file').click(); toggleAvatarMediaPopover(false);" class="btn btn-primary btn-xs btn-block" style="margin-bottom:8px;">📁 Carregar foto</button>
-                    <div class="emoji-quick-grid">
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🎓')">🎓</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🚀')">🚀</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('💻')">💻</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🧠')">🧠</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('⚡')">⚡</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🦊')">🦊</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🦉')">🦉</button>
-                      <button type="button" class="emoji-pill-btn" onclick="selectAvatarEmoji('🔥')">🔥</button>
-                    </div>
-                    <input type="text" id="prof-avatar-custom" class="input" style="padding:6px 8px; font-size:12px; margin-top:8px;" placeholder="Ou cola link / outro emote..." oninput="selectAvatarEmoji(this.value)" />
-                    <button type="button" onclick="clearProfileAvatar(); toggleAvatarMediaPopover(false);" class="btn btn-outline btn-xs btn-block" style="margin-top:6px;">Repor iniciais</button>
-                  </div>
                 </div>
 
                 <div class="app-profile-identity">
@@ -599,13 +567,35 @@
                 <div class="card mb-16">
                   <div class="app-card-head">
                     <div>
-                      <h3>🖼️ Bordas de Avatar</h3>
-                      <p class="section-sub">Escolhe entre as bordas desbloqueadas ou compra novas com StubCoins no mesmo estilo dos temas.</p>
+                      <h3>🖼️ Avatar & Borda</h3>
+                      <p class="section-sub">Escolhe um emoji rápido, foto ou borda desbloqueada.</p>
                     </div>
-                    <span id="prof-frame-coins-badge" class="coin-pill">🪙 50</span>
+                    <button type="button" onclick="clearProfileAvatar()" class="btn btn-outline btn-xs">Repor iniciais</button>
                   </div>
-                  <input type="hidden" id="prof-avatar-frame" value="auto" />
-                  <div id="profile-frames-grid" class="theme-cards-grid mt-16"></div>
+
+                  <div class="emoji-quick-bar">
+                    <span style="font-size:12px; color:var(--muted-fg); font-weight:600;">Emojis rápidos:</span>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🎓')">🎓</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🚀')">🚀</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('💻')">💻</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🧠')">🧠</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('⚡')">⚡</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🦊')">🦊</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🦉')">🦉</button>
+                  </div>
+
+                  <div class="form-row-2 mt-16">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-avatar-url">Link de imagem ou Emoji</label>
+                      <input type="text" id="prof-avatar-url" class="input" placeholder="https://... ou emoji (ex: 🚀)" oninput="updateProfilePreview()" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-avatar-frame">Borda do Avatar</label>
+                      <select id="prof-avatar-frame" class="input" onchange="updateProfilePreview()">
+                        <option value="auto">✨ Automática (conforme o teu cargo)</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="card">
