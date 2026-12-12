@@ -635,3 +635,77 @@ end $$;
 -- Temas desbloqueáveis por compra com StubCoins (novos utilizadores começam apenas com 'default')
 alter table public.profiles
   add column if not exists unlocked_themes jsonb default '["default"]'::jsonb;
+-- =========================================================
+-- ATUALIZAÇÕES: BANNER, VOTOS ÚNICOS NO FÓRUM E PERMISSÕES DE GRUPOS
+-- =========================================================
+alter table public.profiles add column if not exists banner_url text default '';
+
+create table if not exists public.forum_post_votes (
+  id bigint generated always as identity primary key,
+  post_id bigint references public.forum_posts on delete cascade not null,
+  voter_email text not null,
+  created_at timestamptz default now(),
+  unique(post_id, voter_email)
+);
+
+alter table public.forum_post_votes enable row level security;
+
+drop policy if exists "Ler votos forum" on public.forum_post_votes;
+create policy "Ler votos forum" on public.forum_post_votes
+  for select to authenticated using (public.is_active_user());
+
+drop policy if exists "Votar uma vez" on public.forum_post_votes;
+create policy "Votar uma vez" on public.forum_post_votes
+  for insert to authenticated with check (
+    public.is_active_user() and public.current_user_email() = lower(trim(voter_email))
+  );
+
+drop policy if exists "Retirar voto" on public.forum_post_votes;
+create policy "Retirar voto" on public.forum_post_votes
+  for delete to authenticated using (
+    public.is_active_user() and public.current_user_email() = lower(trim(voter_email))
+  );
+
+grant select, insert, delete on table public.forum_post_votes to authenticated;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.forum_post_votes;
+exception when duplicate_object then null;
+end $$;
+
+drop policy if exists "Apagar post fórum próprio ou admin" on public.forum_posts;
+create policy "Apagar post fórum próprio ou admin" on public.forum_posts
+  for delete to authenticated using (
+    public.is_admin()
+    or (public.is_active_user() and public.current_user_email() = lower(trim(author_email)))
+  );
+
+drop policy if exists "chat_groups_delete_policy" on public.chat_groups;
+create policy "chat_groups_delete_policy" on public.chat_groups
+  for delete to authenticated using (
+    public.is_admin()
+    or (public.is_active_user() and public.current_user_email() = lower(trim(created_by)))
+  );
+
+drop policy if exists "group_members_insert_policy" on public.group_members;
+create policy "group_members_insert_policy" on public.group_members
+  for insert to authenticated with check (
+    public.is_admin()
+    or exists (
+      select 1 from public.chat_groups g
+      where g.id = group_id
+        and lower(trim(g.created_by)) = public.current_user_email()
+    )
+  );
+
+drop policy if exists "group_members_delete_policy" on public.group_members;
+create policy "group_members_delete_policy" on public.group_members
+  for delete to authenticated using (
+    public.is_admin()
+    or exists (
+      select 1 from public.chat_groups g
+      where g.id = group_id
+        and lower(trim(g.created_by)) = public.current_user_email()
+    )
+  );

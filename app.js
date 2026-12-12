@@ -248,6 +248,7 @@ let activeGroupMembers = [];
 let currentGroupMessages = [];
 let currentDmMessages = [];
 let allReports = [];
+let allForumVotes = [];
 
 let chatMode = 'groups'; // 'groups' | 'dms'
 let activeGroupId = null;
@@ -1170,12 +1171,157 @@ function switchProfileSegment(segKey) {
   });
 }
 
-function setQuickAvatarEmoji(emoji) {
+function toggleAvatarMediaPopover(forceState) {
+  const pop = document.getElementById('avatar-media-popover');
+  if (!pop) return;
+  if (typeof forceState === 'boolean') {
+    pop.classList.toggle('hidden', !forceState);
+  } else {
+    pop.classList.toggle('hidden');
+  }
+}
+
+function selectAvatarEmoji(emoji) {
   const urlEl = document.getElementById('prof-avatar-url');
   if (urlEl) {
-    urlEl.value = emoji;
+    urlEl.value = (emoji || '').trim();
     updateProfilePreview();
   }
+}
+
+function setQuickAvatarEmoji(emoji) {
+  selectAvatarEmoji(emoji);
+}
+
+function handleBannerFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 920;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const bannerEl = document.getElementById('prof-banner-url');
+      if (bannerEl) bannerEl.value = canvas.toDataURL('image/jpeg', 0.82);
+      updateProfilePreview();
+    };
+    img.src = String(ev.target?.result || '');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearProfileBanner() {
+  const fileEl = document.getElementById('prof-banner-file');
+  if (fileEl) fileEl.value = '';
+  const bannerEl = document.getElementById('prof-banner-url');
+  if (bannerEl) bannerEl.value = '';
+  updateProfilePreview();
+}
+
+function applyBannerPreview(bannerUrl) {
+  const cover = document.getElementById('app-profile-cover');
+  const clearBtn = document.getElementById('prof-banner-clear-btn');
+  if (!cover) return;
+  const clean = (bannerUrl || '').trim();
+  if (isImageAvatarUrl(clean)) {
+    cover.style.backgroundImage = `url("${clean.replace(/"/g, '&quot;')}")`;
+    cover.style.backgroundSize = 'cover';
+    cover.style.backgroundPosition = 'center';
+    if (clearBtn) clearBtn.classList.remove('hidden');
+  } else {
+    cover.style.backgroundImage = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
+  }
+}
+
+function selectProfileFrameCard(frameKey) {
+  const frameInput = document.getElementById('prof-avatar-frame');
+  if (frameInput) frameInput.value = frameKey;
+  renderProfileFramesGrid();
+  updateProfilePreview();
+}
+
+function renderProfileFramesGrid() {
+  const grid = document.getElementById('profile-frames-grid');
+  if (!grid || !currentUser) return;
+
+  const myCoins = Number(currentUser.coins ?? 50);
+  const currentRank = getRoleRank(currentUser.role || 'Caloiro');
+  const unlocked = new Set(getUnlockedFramesList(currentUser));
+  const selectedFrame = String(document.getElementById('prof-avatar-frame')?.value || currentUser.avatar_frame || 'auto').toLowerCase();
+
+  const badgeEl = document.getElementById('prof-frame-coins-badge');
+  if (badgeEl) badgeEl.textContent = `🪙 ${myCoins}`;
+
+  const autoClass = getAvatarFrameClass({ ...currentUser, avatar_frame: 'auto' });
+  const cards = [
+    {
+      key: 'auto',
+      name: 'Automática (Cargo)',
+      desc: `Borda atual do cargo (${currentUser.role}).`,
+      cssClass: autoClass,
+      owned: true,
+      price: 0
+    }
+  ];
+
+  for (const rf of ROLE_FRAME_CATALOG) {
+    if (getRoleRank(rf.roleName) < currentRank) {
+      cards.push({
+        key: rf.key,
+        name: rf.label,
+        desc: 'Desbloqueada por cargo anterior.',
+        cssClass: rf.cssClass,
+        owned: true,
+        price: 0
+      });
+    }
+  }
+
+  for (const sf of SHOP_AVATAR_FRAMES) {
+    cards.push({
+      key: sf.key,
+      name: sf.name,
+      desc: sf.desc,
+      cssClass: sf.cssClass,
+      owned: unlocked.has(sf.key.toLowerCase()),
+      price: sf.price
+    });
+  }
+
+  grid.innerHTML = cards.map(item => {
+    const isSelected = selectedFrame === item.key;
+    const canAfford = myCoins >= item.price;
+    return `
+      <div class="theme-card-option ${isSelected ? 'selected' : ''} ${!item.owned ? 'locked' : ''}" onclick="${item.owned ? `selectProfileFrameCard('${item.key}')` : ''}">
+        <div class="frame-card-preview-box">
+          <div class="avatar-circle ${item.cssClass}" style="width:46px; height:46px;">
+            <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
+          </div>
+          ${isSelected
+            ? '<span class="theme-card-pill active">✓ Ativa</span>'
+            : !item.owned
+              ? `<span class="theme-card-pill price">🔒 🪙 ${item.price}</span>`
+              : '<span class="theme-card-pill owned">Disponível</span>'}
+        </div>
+        <div class="theme-card-body">
+          <strong>${escapeHTML(item.name)}</strong>
+          <span>${escapeHTML(item.desc)}</span>
+          ${!item.owned ? `
+            <button type="button" onclick="event.stopPropagation(); buyAvatarFrame('${item.key}')" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
+              Comprar por 🪙 ${item.price}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderProfileThemeCards() {
@@ -1268,6 +1414,9 @@ function updateProfilePreview() {
   const heroCoins = document.getElementById('app-hero-coins-pill');
   if (heroCoins) heroCoins.textContent = `🪙 ${draft.coins}`;
 
+  const bannerVal = document.getElementById('prof-banner-url')?.value || currentUser.banner_url || '';
+  applyBannerPreview(bannerVal);
+
   const previewBox = document.getElementById('profile-live-preview');
   if (previewBox) {
     previewBox.innerHTML = buildMemberCardHTML(draft, true);
@@ -1282,8 +1431,16 @@ function loadProfileForm() {
     : 'default';
   document.getElementById('prof-cosmetic').value = safeTheme;
   renderProfileThemeCards();
-  document.getElementById('prof-avatar-url').value = currentUser.avatar_url || '';
+  const avatarVal = currentUser.avatar_url || '';
+  document.getElementById('prof-avatar-url').value = avatarVal;
+  const customAvatarEl = document.getElementById('prof-avatar-custom');
+  if (customAvatarEl) customAvatarEl.value = isImageAvatarUrl(avatarVal) ? '' : avatarVal;
+  const bannerVal = currentUser.banner_url || '';
+  const bannerEl = document.getElementById('prof-banner-url');
+  if (bannerEl) bannerEl.value = bannerVal;
+  applyBannerPreview(bannerVal);
   syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
+  renderProfileFramesGrid();
   document.getElementById('prof-name').value = currentUser.name || '';
   document.getElementById('prof-university').value = currentUser.university || '';
   document.getElementById('prof-year').value = currentUser.academic_year || '';
@@ -1309,6 +1466,7 @@ async function saveUserProfile(e) {
   const rawCosmetic = document.getElementById('prof-cosmetic').value || 'default';
   const newCosmetic = isThemeUnlocked(rawCosmetic, currentUser) ? rawCosmetic : 'default';
   const newAvatarUrl = document.getElementById('prof-avatar-url').value.trim();
+  const newBannerUrl = (document.getElementById('prof-banner-url')?.value || '').trim();
   const newAvatarFrame = document.getElementById('prof-avatar-frame')?.value || 'auto';
   const newUniversity = document.getElementById('prof-university').value.trim();
   const newYear = document.getElementById('prof-year').value;
@@ -1333,6 +1491,7 @@ async function saveUserProfile(e) {
       name: newName,
       cosmetic_theme: newCosmetic,
       avatar_url: newAvatarUrl,
+      banner_url: newBannerUrl,
       avatar_frame: newAvatarFrame,
       university: newUniversity,
       academic_year: newYear,
@@ -1362,6 +1521,7 @@ async function saveUserProfile(e) {
   currentUser.name = newName;
   currentUser.cosmetic_theme = newCosmetic;
   currentUser.avatar_url = newAvatarUrl;
+  currentUser.banner_url = newBannerUrl;
   currentUser.avatar_frame = newAvatarFrame;
   currentUser.university = newUniversity;
   applyCosmeticTheme(newCosmetic);
@@ -1518,6 +1678,14 @@ async function fetchForum() {
     .select('*')
     .order('created_at', { ascending: true });
 
+  const { data: votesRows, error: vErr } = await sb
+    .from('forum_post_votes')
+    .select('*');
+
+  if (!vErr && Array.isArray(votesRows)) {
+    allForumVotes = votesRows;
+  }
+
   if (!pErr && Array.isArray(posts)) {
     const repliesByPost = {};
     if (!rErr && Array.isArray(replies)) {
@@ -1600,9 +1768,12 @@ function renderForum() {
     return;
   }
 
+  const meEmail = (currentUser?.email || '').trim().toLowerCase();
   container.innerHTML = visiblePosts.map(f => {
     const replies = Array.isArray(f.replies) ? f.replies : [];
-    const canDeletePost = isUserAdmin() || f.author_email === currentUser.email;
+    const postAuthorEmail = (f.author_email || '').trim().toLowerCase();
+    const canDeletePost = isUserAdmin() || (postAuthorEmail && postAuthorEmail === meEmail);
+    const hasVoted = allForumVotes.some(v => Number(v.post_id) === Number(f.id) && (v.voter_email || '').trim().toLowerCase() === meEmail);
     const isHighlightedPost = highlightedTargetId === `forum_post-${f.id}`;
 
     const repliesHtml = replies.map(r => {
@@ -1653,7 +1824,7 @@ function renderForum() {
             </span>
           </div>
           <div style="display:flex; gap:6px; height:fit-content;">
-            <button type="button" onclick="voteForum(${f.id}, ${f.votes})" class="btn btn-outline btn-xs" title="Apoiar dúvida">▲ ${f.votes}</button>
+            <button type="button" onclick="voteForum(${f.id})" class="btn btn-outline btn-xs forum-vote-btn ${hasVoted ? 'voted' : ''}" title="${hasVoted ? 'Retirar o teu Up' : 'Dar 1 Up (máximo 1 por pessoa)'}">${hasVoted ? '▲ Apoiado' : '▲'} ${f.votes}</button>
             ${canDeletePost
               ? `<button type="button" onclick="deleteForumPost(${f.id})" class="btn btn-outline btn-xs btn-danger" title="Apagar tópico">✕</button>`
               : ''}
@@ -1671,8 +1842,51 @@ function renderForum() {
   }).join('');
 }
 
-async function voteForum(id, currentVotes) {
-  await sb.from('forum_posts').update({ votes: (currentVotes || 0) + 1 }).eq('id', id);
+async function voteForum(id) {
+  if (!currentUser?.email) return;
+  const voterEmail = currentUser.email.trim().toLowerCase();
+
+  const { data: existing, error: selErr } = await sb
+    .from('forum_post_votes')
+    .select('id')
+    .eq('post_id', id)
+    .eq('voter_email', voterEmail)
+    .maybeSingle();
+
+  if (selErr) {
+    alert('Erro ao verificar o teu Up: ' + selErr.message);
+    return;
+  }
+
+  let delta = 0;
+  if (existing) {
+    const { error: delErr } = await sb
+      .from('forum_post_votes')
+      .delete()
+      .eq('id', existing.id);
+    if (delErr) {
+      alert('Erro ao remover o teu Up: ' + delErr.message);
+      return;
+    }
+    delta = -1;
+  } else {
+    const { error: insErr } = await sb
+      .from('forum_post_votes')
+      .insert({
+        post_id: id,
+        voter_email: voterEmail
+      });
+    if (insErr) {
+      alert('Cada pessoa só pode dar 1 Up por tópico no fórum.');
+      await fetchForum();
+      return;
+    }
+    delta = 1;
+  }
+
+  const post = allForumPosts.find(p => Number(p.id) === Number(id));
+  const nextVotes = Math.max(0, Number(post?.votes ?? 0) + delta);
+  await sb.from('forum_posts').update({ votes: nextVotes }).eq('id', id);
   await fetchForum();
 }
 
@@ -2477,7 +2691,13 @@ function renderManageGroupMembersList(grp, canManage) {
 }
 
 async function toggleGroupMemberMembership(groupId, memberEmail, currentlyMember) {
-  const me = currentUser.email.toLowerCase();
+  const me = (currentUser?.email || '').trim().toLowerCase();
+  const grp = allGroups.find(g => Number(g.id) === Number(groupId));
+  const canManage = Boolean(grp) && (isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === me);
+  if (!canManage) {
+    alert('Apenas o criador do grupo ou um administrador podem adicionar ou remover membros.');
+    return;
+  }
   if (currentlyMember) {
     await sb
       .from('group_members')
@@ -2512,8 +2732,12 @@ async function deleteActiveGroup() {
   if (!activeGroupId) return;
   const grp = allGroups.find(g => Number(g.id) === Number(activeGroupId));
   if (!grp) return;
-  const canDelete = isUserAdmin() || (grp.created_by || '').toLowerCase() === currentUser.email;
-  if (!canDelete) return;
+  const meLower = (currentUser?.email || '').trim().toLowerCase();
+  const canDelete = isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === meLower;
+  if (!canDelete) {
+    alert('Apenas o criador do grupo ou um administrador podem apagar este grupo.');
+    return;
+  }
 
   const { error } = await sb.from('chat_groups').delete().eq('id', activeGroupId);
   if (error) {
@@ -2540,12 +2764,45 @@ function renderConversationsList() {
   if (!listEl || !currentUser) return;
 
   if (chatMode === 'groups') {
+    const searchBar = document.getElementById('groups-search-bar');
+    const adminFilterWrap = document.getElementById('admin-my-groups-filter-wrap');
+    const searchInput = document.getElementById('group-search-input');
+    const adminOnlyCheckbox = document.getElementById('admin-only-my-groups');
+    if (searchBar) searchBar.classList.remove('hidden');
+    const isAdm = Boolean(isUserAdmin());
+    if (adminFilterWrap) adminFilterWrap.classList.toggle('hidden', !isAdm);
+
     if (allGroups.length === 0) {
       listEl.innerHTML = `<div class="empty-state" style="padding:18px;">Ainda não há grupos disponíveis. Clica em <strong>"+ Novo grupo"</strong> para criar um.</div>`;
       return;
     }
 
-    listEl.innerHTML = allGroups.map(g => {
+    const meLower = (currentUser.email || '').trim().toLowerCase();
+    const queryNorm = normalizeTextSimple(searchInput?.value || '');
+    const onlyMyAdminGroups = isAdm && Boolean(adminOnlyCheckbox?.checked);
+
+    let filteredGroups = [...allGroups];
+    if (onlyMyAdminGroups) {
+      filteredGroups = filteredGroups.filter(g => {
+        const isCreator = (g.created_by || '').trim().toLowerCase() === meLower;
+        const isMember = Array.isArray(g.members) && g.members.some(m => (m.member_email || '').trim().toLowerCase() === meLower);
+        return isCreator || isMember;
+      });
+    }
+    if (queryNorm) {
+      filteredGroups = filteredGroups.filter(g =>
+        normalizeTextSimple(g.name || '').includes(queryNorm) ||
+        normalizeTextSimple(g.subject || '').includes(queryNorm) ||
+        normalizeTextSimple(g.description || '').includes(queryNorm)
+      );
+    }
+
+    if (filteredGroups.length === 0) {
+      listEl.innerHTML = `<div class="empty-state" style="padding:18px;">Nenhum grupo corresponde aos filtros atuais.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filteredGroups.map(g => {
       const isSelected = Number(g.id) === Number(activeGroupId);
       const lockIcon = g.is_private ? '🔒' : '🌐';
       return `
@@ -2559,6 +2816,9 @@ function renderConversationsList() {
     }).join('');
     return;
   }
+
+  const searchBar = document.getElementById('groups-search-bar');
+  if (searchBar) searchBar.classList.add('hidden');
 
   const others = allProfiles.filter(u => (u.email || '').toLowerCase() !== currentUser.email && !u.banned);
   if (others.length === 0) {
@@ -2642,9 +2902,9 @@ async function renderActiveChat() {
     titleEl.textContent = grp.name;
     subEl.textContent = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
 
-    const me = currentUser.email.toLowerCase();
-    const canManage = isUserAdmin() || (grp.created_by || '').toLowerCase() === me;
-    membersBtn.classList.remove('hidden');
+    const me = (currentUser.email || '').trim().toLowerCase();
+    const canManage = isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === me;
+    membersBtn.classList.toggle('hidden', !canManage);
     delGroupBtn.classList.toggle('hidden', !canManage);
     input.disabled = false;
     submitBtn.disabled = false;
