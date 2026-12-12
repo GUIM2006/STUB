@@ -3096,14 +3096,19 @@ async function renderActiveChat() {
       return;
     }
 
-    badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Aberto';
+    const isGeneralGroup = !Boolean(grp.is_private);
+    const creatorName = grp.created_by ? getProfileNameByEmail(grp.created_by) : '';
+    const baseSub = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
+    badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Geral';
     titleEl.textContent = grp.name;
-    subEl.textContent = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
+    subEl.textContent = isGeneralGroup && creatorName
+      ? `${baseSub} · Criado por ${creatorName}`
+      : baseSub;
 
     const me = (currentUser.email || '').trim().toLowerCase();
     const isCreator = Boolean(grp.created_by) && (grp.created_by || '').trim().toLowerCase() === me;
     const isAdm = Boolean(isUserAdmin());
-    const canManage = isAdm || isCreator;
+    const canManage = Boolean(grp.is_private) && (isAdm || isCreator);
     const canDelete = isAdm || isCreator;
     membersBtn.classList.toggle('hidden', !canManage);
     delGroupBtn.classList.toggle('hidden', !canDelete);
