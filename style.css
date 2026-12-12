@@ -2714,8 +2714,10 @@ header.site-header {
 
 
 
+
+
 /* =========================================================
-   v43.1: Loja Global stub. × em Secção Própria + Losango Clip Real
+   v43.2: Losango Brawl Stars + Emotes/Símbolos no Topo Sem Corte
    ========================================================= */
 
 .frame-mc-overworld,
@@ -2737,59 +2739,21 @@ header.site-header {
 }
 
 .frame-mc-overworld {
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%237c4a27%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2216%22%20height%3D%223%22%20fill%3D%22%239a5d34%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%235d361b%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%223%22%20width%3D%222%22%20height%3D%223%22%20fill%3D%22%238f542d%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%225%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%235d361b%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%228%22%20width%3D%224%22%20height%3D%222%22%20fill%3D%22%238f542d%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%235d361b%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2212%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%235d361b%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%238f542d%22%2F%3E%3C%2Fsvg%3E") center/cover no-repeat, linear-gradient(135deg, #7c4a27, #22c55e, #06b6d4) !important;
+  background: linear-gradient(135deg, #7c4a27, #22c55e, #06b6d4) !important;
   box-shadow: 0 0 0 2px #38bdf8, 0 0 14px rgba(34, 197, 94, 0.55) !important;
-}
-.frame-mc-overworld::before {
-  content: '';
-  position: absolute;
-  top: -9px;
-  right: -9px;
-  width: 18px;
-  height: 18px;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%223%22%20y%3D%2212%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%237c4a27%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2210%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%238f542d%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%237c4a27%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%226%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%238f542d%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%224%22%20height%3D%222%22%20fill%3D%22%2322d3ee%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%222%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%2367e8f9%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%223%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%2322d3ee%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%224%22%20width%3D%222%22%20height%3D%224%22%20fill%3D%22%2306b6d4%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%230891b2%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%223%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%2367e8f9%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%2322d3ee%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%230891b2%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
-  pointer-events: none;
-  z-index: 5;
 }
 
 .frame-mc-nether {
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%237f1d1d%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23991b1b%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%225%22%20height%3D%222%22%20fill%3D%22%23450a0a%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23450a0a%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%225%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23b91c1c%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%226%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23450a0a%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2211%22%20width%3D%225%22%20height%3D%223%22%20fill%3D%22%23991b1b%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2210%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23450a0a%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23b91c1c%22%2F%3E%3C%2Fsvg%3E") center/cover no-repeat, linear-gradient(135deg, #7f1d1d, #dc2626, #f97316) !important;
+  background: linear-gradient(135deg, #7f1d1d, #dc2626, #f97316) !important;
   box-shadow: 0 0 0 2px #f97316, 0 0 16px rgba(220, 38, 38, 0.65) !important;
-}
-.frame-mc-nether::before {
-  content: '';
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 26px;
-  height: 16px;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%2210%22%20y%3D%226%22%20width%3D%224%22%20height%3D%229%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%229%22%20width%3D%2210%22%20height%3D%222%22%20fill%3D%22%2327272a%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%228%22%20height%3D%222%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%221%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23ef4444%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23ef4444%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%223%22%20width%3D%225%22%20height%3D%224%22%20fill%3D%22%2327272a%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f97316%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f97316%22%2F%3E%3Crect%20x%3D%2217%22%20y%3D%223%22%20width%3D%225%22%20height%3D%224%22%20fill%3D%22%2327272a%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f97316%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f97316%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
-  pointer-events: none;
-  z-index: 5;
 }
 
 .frame-mc-end {
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%23e7dfb0%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23d6cb8e%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%225%22%20height%3D%223%22%20fill%3D%22%23f3edd0%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23f3edd0%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%227%22%20width%3D%224%22%20height%3D%223%22%20fill%3D%22%23c9bd7c%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2211%22%20width%3D%225%22%20height%3D%223%22%20fill%3D%22%23c9bd7c%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%226%22%20height%3D%222%22%20fill%3D%22%23d6cb8e%22%2F%3E%3C%2Fsvg%3E") center/cover no-repeat, linear-gradient(135deg, #e7dfb0, #7e22ce, #1e1b4b) !important;
+  background: linear-gradient(135deg, #e7dfb0, #7e22ce, #1e1b4b) !important;
   box-shadow: 0 0 0 2px #c084fc, 0 0 16px rgba(147, 51, 234, 0.65) !important;
 }
-.frame-mc-end::before {
-  content: '';
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 26px;
-  height: 18px;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2018%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpolygon%20points%3D%2210%2C7%202%2C2%204%2C9%2011%2C10%22%20fill%3D%22%232e1065%22%2F%3E%3Cpolygon%20points%3D%2210%2C7%204%2C4%205%2C8%2011%2C9%22%20fill%3D%22%23581c87%22%2F%3E%3Cpolygon%20points%3D%2214%2C7%2022%2C2%2020%2C9%2013%2C10%22%20fill%3D%22%232e1065%22%2F%3E%3Cpolygon%20points%3D%2214%2C7%2020%2C4%2019%2C8%2013%2C9%22%20fill%3D%22%23581c87%22%2F%3E%3Cpolygon%20points%3D%2211%2C11%2013%2C11%2015%2C17%209%2C17%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%226%22%20width%3D%226%22%20height%3D%226%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%222%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%2318181b%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23e879f9%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23e879f9%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.8));
-  pointer-events: none;
-  z-index: 5;
-}
 
-/* Brawl Stars: recorte real em losango (diamante) sobre a imagem sem rotação torta */
+/* Brawl Stars: recorte real em losango (diamante) sobre a imagem */
 .frame-bs-melodie,
 .frame-bs-spike,
 .frame-bs-ruby,
@@ -2822,7 +2786,7 @@ header.site-header {
   transform: none !important;
   border-radius: 0 !important;
   border: none !important;
-  clip-path: polygon(50% 6%, 94% 50%, 50% 94%, 6% 50%) !important;
+  clip-path: polygon(50% 7%, 93% 50%, 50% 93%, 7% 50%) !important;
 }
 
 .frame-bs-melodie {
@@ -2844,7 +2808,36 @@ header.site-header {
   background: linear-gradient(135deg, #334155, #090d16, #22c55e) !important;
 }
 
-/* Temas Globais stub. × (podem sobrepor ou combinar-se com qualquer borda) */
+/* Emotes / símbolos fora do clip-path para ficarem sempre visíveis por cima */
+.stubx-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stubx-top-emotes {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+  z-index: 10;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Temas Globais stub. × */
 [data-cosmetic="stub-overworld"] .card { border-color: rgba(34, 197, 94, 0.45); }
 [data-cosmetic="stub-nether"] .card { border-color: rgba(220, 38, 38, 0.48); }
 [data-cosmetic="stub-end"] .card { border-color: rgba(168, 85, 247, 0.45); }

@@ -1518,8 +1518,11 @@ function renderGlobalStubxShop() {
     return `
       <div class="shop-theme-item" style="flex-direction:column; align-items:stretch; gap:10px;">
         <div style="display:flex; align-items:center; gap:12px;">
-          <div class="avatar-circle ${px.cssClass}" style="width:46px; height:46px; flex-shrink:0;">
-            <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
+          <div class="stubx-avatar-wrap">
+            <span class="stubx-top-emotes">${px.icon}</span>
+            <div class="avatar-circle ${px.cssClass}" style="width:46px; height:46px; flex-shrink:0;">
+              <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
+            </div>
           </div>
           <div style="flex:1; min-width:0;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
