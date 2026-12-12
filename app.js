@@ -494,22 +494,54 @@ function isUserAdmin() {
 }
 
 const PLATFORM_ROLES = [
-  'Caloiro',
-  'Estudante',
-  'Mestre',
-  'Doutor',
-  'Veterano',
-  'Tutor',
   'THE STUBIEST',
-  'Administrador'
+  'The Premier',
+  'Administrador',
+  'Tutor',
+  'Tutorando',
+  'Professor',
+  'Doutor',
+  'Mestre',
+  'Veterano',
+  'Estudante',
+  'Caloiro'
 ];
+
+const ROLE_GROUP_MAP = {
+  'THE STUBIEST': 'Exclusivo',
+  'The Premier': 'Exclusivo',
+  'Administrador': 'Tutoria & Gestão',
+  'Tutor': 'Tutoria & Gestão',
+  'Tutorando': 'Tutoria & Gestão',
+  'Professor': 'Percurso Académico',
+  'Doutor': 'Percurso Académico',
+  'Mestre': 'Percurso Académico',
+  'Veterano': 'Percurso Académico',
+  'Estudante': 'Percurso Académico',
+  'Caloiro': 'Percurso Académico'
+};
 
 function normalizeRole(role) {
   const clean = String(role || 'Caloiro').trim();
   if (!clean) return 'Caloiro';
-  if (clean.toLowerCase() === 'the stubiest') return 'THE STUBIEST';
-  if (clean.toLowerCase() === 'admin') return 'Administrador';
+  const low = clean.toLowerCase();
+  if (low === 'the stubiest') return 'THE STUBIEST';
+  if (low === 'the premier' || low === 'premier' || low === 'primier') return 'The Premier';
+  if (low === 'admin' || low === 'administrador' || low === 'admistrador') return 'Administrador';
+  if (low === 'tutorando') return 'Tutorando';
+  if (low === 'tutor') return 'Tutor';
+  if (low === 'professor') return 'Professor';
+  if (low === 'doutor') return 'Doutor';
+  if (low === 'mestre') return 'Mestre';
+  if (low === 'veterano') return 'Veterano';
+  if (low === 'estudante') return 'Estudante';
+  if (low === 'caloiro') return 'Caloiro';
   return clean;
+}
+
+function getRoleGroup(role) {
+  const norm = normalizeRole(role);
+  return ROLE_GROUP_MAP[norm] || 'Percurso Académico';
 }
 
 function isUserCaloiro() {
@@ -829,26 +861,47 @@ function setupRealtimeSubscriptions() {
 
 let allCoinTransactions = [];
 
+// Ordem da comunidade: do mais alto/destacado para o mais inicial
+const ROLE_COMMUNITY_ORDER = [
+  'THE STUBIEST',
+  'The Premier',
+  'Administrador',
+  'Tutor',
+  'Tutorando',
+  'Professor',
+  'Doutor',
+  'Mestre',
+  'Veterano',
+  'Estudante',
+  'Caloiro'
+];
+
 const ROLE_HIERARCHY_ORDER = [
   'Caloiro',
   'Estudante',
   'Veterano',
-  'Tutor',
   'Mestre',
   'Doutor',
-  'THE STUBIEST',
-  'Administrador'
+  'Professor',
+  'Tutorando',
+  'Tutor',
+  'Administrador',
+  'The Premier',
+  'THE STUBIEST'
 ];
 
 const ROLE_FRAME_CATALOG = [
   { key: 'caloiro', label: 'Borda Caloiro', roleName: 'Caloiro', cssClass: 'frame-caloiro', isShop: false },
   { key: 'estudante', label: 'Borda Estudante', roleName: 'Estudante', cssClass: 'frame-estudante', isShop: false },
   { key: 'veterano', label: 'Borda Veterano', roleName: 'Veterano', cssClass: 'frame-veterano', isShop: false },
-  { key: 'tutor', label: 'Borda Tutor', roleName: 'Tutor', cssClass: 'frame-tutor', isShop: false },
   { key: 'mestre', label: 'Borda Mestre', roleName: 'Mestre', cssClass: 'frame-mestre', isShop: false },
   { key: 'doutor', label: 'Borda Doutor', roleName: 'Doutor', cssClass: 'frame-doutor', isShop: false },
-  { key: 'stubiest', label: 'Borda THE STUBIEST', roleName: 'THE STUBIEST', cssClass: 'frame-stubiest', isShop: false },
-  { key: 'administrador', label: 'Borda Administrador', roleName: 'Administrador', cssClass: 'frame-administrador', isShop: false }
+  { key: 'professor', label: 'Borda Professor', roleName: 'Professor', cssClass: 'frame-doutor', isShop: false },
+  { key: 'tutorando', label: 'Borda Tutorando', roleName: 'Tutorando', cssClass: 'frame-tutor', isShop: false },
+  { key: 'tutor', label: 'Borda Tutor', roleName: 'Tutor', cssClass: 'frame-tutor', isShop: false },
+  { key: 'administrador', label: 'Borda Administrador', roleName: 'Administrador', cssClass: 'frame-administrador', isShop: false },
+  { key: 'premier', label: 'Borda The Premier', roleName: 'The Premier', cssClass: 'frame-stubiest', isShop: false },
+  { key: 'stubiest', label: 'Borda THE STUBIEST', roleName: 'THE STUBIEST', cssClass: 'frame-stubiest', isShop: false }
 ];
 
 const SHOP_AVATAR_FRAMES = [
@@ -1508,7 +1561,8 @@ function buildMemberCardHTML(u, isPreview = false) {
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong>${escapeHTML(u.name || 'Estudante')}</strong>
-              <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(u.role || 'Estudante')}</span>
+              <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(normalizeRole(u.role || 'Estudante'))}</span>
+              <span style="font-size:11px; color:var(--muted-fg);">${escapeHTML(getRoleGroup(u.role))}</span>
             </div>
             <div style="font-size:13px; color:var(--muted-fg); margin-top:2px;">
               ${escapeHTML(u.course || 'Ensino Superior')}
@@ -2388,12 +2442,20 @@ async function deleteForumPost(postId) {
 // =========================================================
 function getRoleBadgeClass(role) {
   const r = normalizeRole(role);
-  if (r === 'Administrador') return 'badge-admin';
-  if (r === 'Tutor' || r === 'Mestre' || r === 'Doutor') return 'badge-tutor';
   if (r === 'THE STUBIEST') return 'badge-stubiest';
+  if (r === 'The Premier') return 'badge-stubiest';
+  if (r === 'Administrador') return 'badge-admin';
+  if (r === 'Tutor' || r === 'Tutorando') return 'badge-tutor';
+  if (r === 'Professor' || r === 'Doutor' || r === 'Mestre') return 'badge-tutor';
   if (r === 'Veterano') return 'badge-veterano';
-  if (r === 'Bicho') return 'badge-bicho';
+  if (r === 'Estudante') return 'badge-veterano';
   return 'badge-caloiro';
+}
+
+function getCommunityOrderScore(role) {
+  const norm = normalizeRole(role);
+  const idx = ROLE_COMMUNITY_ORDER.indexOf(norm);
+  return idx === -1 ? ROLE_COMMUNITY_ORDER.length : idx;
 }
 
 async function fetchProfiles() {
@@ -2480,8 +2542,13 @@ function renderUsers() {
       (u.course || '').toLowerCase().includes(mQuery) ||
       (u.university || '').toLowerCase().includes(mQuery) ||
       (u.skills || '').toLowerCase().includes(mQuery) ||
-      (u.bio || '').toLowerCase().includes(mQuery)
+      (u.bio || '').toLowerCase().includes(mQuery) ||
+      (u.role || '').toLowerCase().includes(mQuery)
     );
+  }).sort((a, b) => {
+    const scoreDiff = getCommunityOrderScore(a.role) - getCommunityOrderScore(b.role);
+    if (scoreDiff !== 0) return scoreDiff;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'pt');
   });
 
   const usersListEl = document.getElementById('users-list');
@@ -2521,6 +2588,7 @@ function renderUsers() {
             <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
             </button>
+            <button type="button" onclick="deleteUserPermanently('${escapeHTML(u.id)}', '${escapeHTML((u.email || '').toLowerCase())}', '${escapeHTML(u.name || 'Utilizador')}')" class="btn btn-outline btn-xs btn-danger" title="Excluir definitivamente todos os dados do utilizador">🗑️ Excluir</button>
           `}
         </div>
       </div>
@@ -2549,6 +2617,60 @@ async function changeUserRole(userId, newRole) {
   broadcastLiveEvent('role-changed', { userId, newRole: normalized });
   await fetchProfiles();
 }
+
+async function deleteUserPermanently(userId, userEmail = '', userName = 'Utilizador') {
+  if (!isUserAdmin()) {
+    alert('Apenas administradores podem excluir utilizadores definitivamente.');
+    return;
+  }
+  const cleanEmail = String(userEmail || '').trim().toLowerCase();
+  if (currentUser && (String(currentUser.id) === String(userId) || (cleanEmail && cleanEmail === String(currentUser.email || '').toLowerCase()))) {
+    alert('Não podes excluir a tua própria conta de administrador por aqui.');
+    return;
+  }
+
+  const confirmed = confirm(
+    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?
+
+` +
+    `Esta ação remove permanentemente o perfil e os dados associados (materiais, tópicos, respostas, mensagens privadas, participações em grupos, votos, denúncias e histórico de moedas) e não pode ser desfeita.`
+  );
+  if (!confirmed) return;
+
+  try {
+    if (cleanEmail) {
+      await sb.from('forum_post_votes').delete().eq('user_email', cleanEmail);
+      await sb.from('group_messages').delete().eq('sender_email', cleanEmail);
+      await sb.from('group_members').delete().eq('member_email', cleanEmail);
+      await sb.from('private_messages').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
+      await sb.from('forum_replies').delete().eq('author_email', cleanEmail);
+      await sb.from('forum_posts').delete().eq('author_email', cleanEmail);
+      await sb.from('materials').delete().eq('author_email', cleanEmail);
+      await sb.from('coin_transactions').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
+      await sb.from('reports').delete().eq('reporter_email', cleanEmail);
+    }
+
+    const { error: profErr } = await sb.from('profiles').delete().eq('id', userId);
+    if (profErr) {
+      alert('Erro ao excluir perfil do utilizador: ' + profErr.message);
+      return;
+    }
+
+    allProfiles = allProfiles.filter(p => String(p.id) !== String(userId));
+    await Promise.all([
+      fetchProfiles(),
+      fetchMaterials(),
+      fetchForum(),
+      fetchGroups(),
+      fetchReports()
+    ]);
+    renderConversationsList();
+    alert(`Os dados de "${userName}" foram excluídos definitivamente.`);
+  } catch (err) {
+    alert('Erro ao excluir utilizador: ' + (err?.message || err));
+  }
+}
+
 
 
 async function adjustUserCoins(userId, currentCoins, delta) {
