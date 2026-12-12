@@ -973,6 +973,9 @@ function setupRealtimeSubscriptions() {
         fetchReports();
       }
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'coin_transactions' }, () => {
+      fetchCoinTransactions();
+    })
     .subscribe();
 
   liveSyncTimer = setInterval(async () => {
@@ -1151,14 +1154,18 @@ function getAvatarFrameClass(u) {
 
 async function recordCoinTransaction({ sender_email, recipient_email, amount, tx_type, description }) {
   const numericAmount = Number(amount || 0);
-  if (!numericAmount) return;
-  await sb.from('coin_transactions').insert({
+  if (!numericAmount) return { error: null };
+  const { data, error } = await sb.from('coin_transactions').insert({
     sender_email: sender_email ? String(sender_email).trim().toLowerCase() : null,
     recipient_email: recipient_email ? String(recipient_email).trim().toLowerCase() : null,
     amount: numericAmount,
     tx_type: tx_type || 'transfer',
     description: description || ''
-  });
+  }).select();
+  if (error) {
+    console.warn('Erro ao registar transação de StubCoins:', error.message);
+  }
+  return { data, error };
 }
 
 async function fetchCoinTransactions() {
@@ -1167,10 +1174,12 @@ async function fetchCoinTransactions() {
     .from('coin_transactions')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(60);
+    .limit(100);
 
   if (!error && Array.isArray(data)) {
     allCoinTransactions = data;
+  } else if (error) {
+    console.warn('Erro ao carregar transações:', error.message);
   }
   renderCoinTransactions();
 }
@@ -1482,7 +1491,7 @@ async function handleTransferCoins(e) {
   }
 
   currentUser.coins = nextSenderCoins;
-  await recordCoinTransaction({
+  const txRes = await recordCoinTransaction({
     sender_email: currentUser.email,
     recipient_email: recipientEmail,
     amount,
@@ -1492,7 +1501,11 @@ async function handleTransferCoins(e) {
 
   document.getElementById('transfer-amount').value = '';
   document.getElementById('transfer-note').value = '';
-  okEl.textContent = `Enviaste ${amount} StubCoins para ${recipientProfile.name}!`;
+  if (txRes?.error) {
+    okEl.textContent = `Enviaste ${amount} StubCoins para ${recipientProfile.name}! (Nota: o registo no histórico falhou: ${txRes.error.message})`;
+  } else {
+    okEl.textContent = `Enviaste ${amount} StubCoins para ${recipientProfile.name}!`;
+  }
   okEl.classList.remove('hidden');
 
   await fetchProfiles();
