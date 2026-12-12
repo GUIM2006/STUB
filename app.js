@@ -846,22 +846,35 @@ function broadcastLiveEvent(eventName, payload = {}) {
 function setupRealtimeSubscriptions() {
   teardownRealtime();
 
-  const handleProfilesSync = async () => {
-    await fetchProfiles();
-    renderConversationsList();
-    if (document.getElementById('prof-banner-url')) {
-      const bannerVal = currentUser?.banner_url || '';
-      const bInput = document.getElementById('prof-banner-url');
-      if (bInput && !bInput.value) bInput.value = bannerVal;
-      applyBannerPreview(bInput?.value || bannerVal);
-    }
+  let profileSyncTimer = null;
+  let materialSyncTimer = null;
+
+  const scheduleProfilesSync = () => {
+    if (profileSyncTimer) clearTimeout(profileSyncTimer);
+    profileSyncTimer = setTimeout(async () => {
+      profileSyncTimer = null;
+      await fetchProfiles();
+      renderConversationsList();
+      if (document.getElementById('prof-banner-url')) {
+        const bannerVal = currentUser?.banner_url || '';
+        const bInput = document.getElementById('prof-banner-url');
+        if (bInput && !bInput.value) bInput.value = bannerVal;
+        applyBannerPreview(bInput?.value || bannerVal);
+      }
+    }, 180);
+  };
+
+  const scheduleMaterialsSync = () => {
+    if (materialSyncTimer) clearTimeout(materialSyncTimer);
+    materialSyncTimer = setTimeout(async () => {
+      materialSyncTimer = null;
+      await fetchMaterials();
+    }, 180);
   };
 
   realtimeChannel = sb
     .channel('stub-live-channel', { config: { broadcast: { ack: false } } })
-    .on('broadcast', { event: 'materials-changed' }, async () => {
-      await fetchMaterials();
-    })
+    .on('broadcast', { event: 'materials-changed' }, scheduleMaterialsSync)
     .on('broadcast', { event: 'role-changed' }, async (msg) => {
       const p = msg?.payload || {};
       if (p.userId && p.newRole) {
@@ -876,24 +889,10 @@ function setupRealtimeSubscriptions() {
         }
         renderUsers();
       }
-      await fetchProfiles();
+      scheduleProfilesSync();
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, handleProfilesSync)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profiles' }, handleProfilesSync)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, handleProfilesSync)
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'profiles' }, handleProfilesSync)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, async () => {
-      await fetchMaterials();
-    })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'materials' }, async () => {
-      await fetchMaterials();
-    })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'materials' }, async () => {
-      await fetchMaterials();
-    })
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'materials' }, async () => {
-      await fetchMaterials();
-    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleProfilesSync)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, scheduleMaterialsSync)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_posts' }, () => {
       fetchForum();
     })
@@ -944,7 +943,7 @@ function setupRealtimeSubscriptions() {
     try {
       await Promise.all([fetchMaterials(), fetchProfiles()]);
     } catch (_) {}
-  }, 3000);
+  }, 20000);
 }
 
 // =========================================================
