@@ -383,6 +383,7 @@ function syncUserHeaderUI() {
   if (navAdmin) navAdmin.classList.toggle('hidden', !isUserAdmin());
   syncAdminStatusOption();
   syncCreateGroupButtonState();
+  syncAddMaterialButtonState();
   syncProfileFrameSelectOptions();
 }
 
@@ -522,6 +523,15 @@ function setupRealtimeSubscriptions() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
       await fetchProfiles();
       renderConversationsList();
+      if (document.getElementById('prof-banner-url')) {
+        const bannerVal = currentUser?.banner_url || '';
+        const bInput = document.getElementById('prof-banner-url');
+        if (bInput && !bInput.value) bInput.value = bannerVal;
+        applyBannerPreview(bInput?.value || bannerVal);
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => {
+      fetchMaterials();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_posts' }, () => {
       fetchForum();
@@ -1717,7 +1727,9 @@ async function saveUserProfile(e) {
   document.getElementById('prof-new-pass').value = '';
 
   await fetchProfiles();
+  renderUsers();
   renderConversationsList();
+  applyBannerPreview(newBannerUrl);
   updateProfilePreview();
 
   feedbackEl.textContent = 'Perfil atualizado com sucesso.';
@@ -1789,8 +1801,35 @@ function renderMaterials() {
   }).join('');
 }
 
+function canAddMaterial() {
+  return Boolean(currentUser) && !isUserCaloiro();
+}
+
+function syncAddMaterialButtonState() {
+  const btn = document.getElementById('new-material-btn');
+  if (!btn) return;
+  const blocked = isUserCaloiro();
+  btn.classList.toggle('hidden', blocked);
+  btn.disabled = blocked;
+  btn.title = blocked
+    ? 'Utilizadores com cargo Caloiro não podem enviar materiais no Banco de Materiais.'
+    : 'Adicionar material ao Banco de Materiais';
+}
+
+function openAddMaterialModal() {
+  if (!canAddMaterial()) {
+    alert('Utilizadores com cargo Caloiro não podem enviar materiais no Banco de Materiais.');
+    return;
+  }
+  toggleModal('modal-material');
+}
+
 async function addMaterial(e) {
   e.preventDefault();
+  if (!canAddMaterial()) {
+    alert('Utilizadores com cargo Caloiro não podem enviar materiais no Banco de Materiais.');
+    return;
+  }
   const rawLink = document.getElementById('mat-link').value.trim();
   if (!isValidHttpUrl(rawLink)) {
     alert('Introduz um link válido começado por https://');

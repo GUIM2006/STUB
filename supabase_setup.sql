@@ -418,6 +418,7 @@ create policy "Apagar report admin" on public.reports
 do $$
 begin
   alter publication supabase_realtime add table public.forum_posts;
+  alter publication supabase_realtime add table public.materials;
 exception when duplicate_object then null;
 end $$;
 

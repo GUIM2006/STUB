@@ -301,7 +301,7 @@
             </div>
             <div class="header-actions">
               <button type="button" onclick="loadSampleContent()" class="btn btn-outline btn-sm">Carregar exemplo simples</button>
-              <button type="button" onclick="toggleModal('modal-material')" class="btn btn-primary">+ Adicionar material</button>
+              <button type="button" id="new-material-btn" onclick="openAddMaterialModal()" class="btn btn-primary">+ Adicionar material</button>
             </div>
           </div>
           <div id="materials-list" class="stack-list"></div>
@@ -596,7 +596,8 @@
             <!-- Cartão Superior Estilo App Mobile / Discord -->
             <div class="card app-profile-hero">
               <div id="app-profile-cover" class="app-profile-cover">
-                <div class="banner-controls-row">
+                <div class="banner-controls-row" style="flex-wrap:wrap; align-items:center; gap:8px;">
+                  <span class="badge badge-sm" style="background:rgba(15,23,42,0.72); color:#fff; border:1px solid rgba(255,255,255,0.22);">Proporção ideal ~3:1 a 4:1 (ex.: 1200×300–400px)</span>
                   <label for="prof-banner-file" class="banner-action-btn" title="Alterar banner do perfil">🖼️ Alterar banner</label>
                   <input type="file" id="prof-banner-file" class="hidden" accept="image/*" onchange="handleBannerFileUpload(event)" />
                   <button type="button" id="prof-banner-clear-btn" onclick="clearProfileBanner()" class="banner-action-btn banner-clear-btn hidden" title="Repor banner padrão">✕ Remover</button>
