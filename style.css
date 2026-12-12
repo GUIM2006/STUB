@@ -988,16 +988,20 @@ header.site-header {
 }
 .festive-flake {
   position: absolute;
-  top: -24px;
-  font-size: 14px;
-  opacity: 0.72;
+  top: -32px;
+  font-size: 15px;
+  opacity: 0.78;
+  will-change: transform, opacity;
   animation: festiveFall linear infinite;
 }
+#festive-particles.particles-disabled {
+  display: none !important;
+}
 @keyframes festiveFall {
-  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
-  15% { opacity: 0.78; }
-  85% { opacity: 0.78; }
-  100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+  0% { transform: translate3d(0, -32px, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 0.82; }
+  92% { opacity: 0.82; }
+  100% { transform: translate3d(18px, calc(100vh + 64px), 0) rotate(360deg); opacity: 0; }
 }
 
 

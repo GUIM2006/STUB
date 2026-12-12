@@ -161,9 +161,13 @@ function applyCosmeticTheme(themeKey) {
   const container = document.getElementById('festive-particles');
   if (!container) return;
 
+  const particlesEnabled = areThemeParticlesEnabled();
+  container.classList.toggle('particles-disabled', !particlesEnabled);
+
   const symbols = themeObj?.particles || [];
   if (symbols.length === 0) {
     container.innerHTML = '';
+    syncThemeParticlesButton();
     return;
   }
 
@@ -171,11 +175,44 @@ function applyCosmeticTheme(themeKey) {
   for (let i = 0; i < 14; i++) {
     const sym = symbols[i % symbols.length];
     const left = ((i * 7.3) % 96) + 2;
-    const duration = 9 + (i % 6) * 2.2;
-    const delay = -(i * 1.4);
+    const duration = 16 + (i % 6) * 2.2;
+    const delay = -((i * 2.3) % duration);
     html += `<span class="festive-flake" style="left:${left}%; animation-duration:${duration}s; animation-delay:${delay}s;">${sym}</span>`;
   }
   container.innerHTML = html;
+  syncThemeParticlesButton();
+}
+
+function areThemeParticlesEnabled() {
+  try {
+    const saved = localStorage.getItem('stub-theme-particles');
+    return saved === null ? true : saved === 'true';
+  } catch (_) {
+    return true;
+  }
+}
+
+function syncThemeParticlesButton() {
+  const enabled = areThemeParticlesEnabled();
+  document.querySelectorAll('.particles-toggle-btn').forEach(btn => {
+    btn.classList.toggle('is-muted', !enabled);
+    btn.setAttribute('aria-pressed', String(!enabled));
+    btn.title = enabled ? 'Desativar animação do tema' : 'Ativar animação do tema';
+    const label = btn.querySelector('.particles-label');
+    if (label) label.textContent = enabled ? 'Animação: On' : 'Animação: Off';
+  });
+}
+
+function toggleThemeParticles() {
+  const next = !areThemeParticlesEnabled();
+  try {
+    localStorage.setItem('stub-theme-particles', String(next));
+  } catch (_) {}
+  const container = document.getElementById('festive-particles');
+  if (container) {
+    container.classList.toggle('particles-disabled', !next);
+  }
+  syncThemeParticlesButton();
 }
 
 applyCosmeticTheme(localStorage.getItem('stub-cosmetic') || 'default');
@@ -2871,25 +2908,56 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   if (!confirmed) return;
 
   try {
+    const safeDeleteByEq = async (table, col, val) => {
+      if (!val) return;
+      try {
+        await sb.from(table).delete().eq(col, val);
+      } catch (_) {}
+    };
+
     if (cleanEmail) {
-      await sb.from('forum_post_votes').delete().eq('user_email', cleanEmail);
-      await sb.from('group_messages').delete().eq('sender_email', cleanEmail);
-      await sb.from('group_members').delete().eq('member_email', cleanEmail);
-      await sb.from('private_messages').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
-      await sb.from('forum_replies').delete().eq('author_email', cleanEmail);
-      await sb.from('forum_posts').delete().eq('author_email', cleanEmail);
-      await sb.from('materials').delete().eq('author_email', cleanEmail);
-      await sb.from('coin_transactions').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
-      await sb.from('reports').delete().eq('reporter_email', cleanEmail);
+      await safeDeleteByEq('forum_post_votes', 'user_email', cleanEmail);
+      await safeDeleteByEq('group_messages', 'sender_email', cleanEmail);
+      await safeDeleteByEq('group_members', 'member_email', cleanEmail);
+      try {
+        await sb.from('private_messages').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
+      } catch (_) {}
+      await safeDeleteByEq('forum_replies', 'author_email', cleanEmail);
+      await safeDeleteByEq('forum_posts', 'author_email', cleanEmail);
+      await safeDeleteByEq('materials', 'author_email', cleanEmail);
+      try {
+        await sb.from('coin_transactions').delete().or(`sender_email.eq.${cleanEmail},recipient_email.eq.${cleanEmail}`);
+      } catch (_) {}
+      await safeDeleteByEq('reports', 'reporter_email', cleanEmail);
     }
 
-    const { error: profErr } = await sb.from('profiles').delete().eq('id', userId);
+    const { data: deletedRows, error: profErr } = await sb
+      .from('profiles')
+      .delete()
+      .eq('id', userId)
+      .select('id');
+
     if (profErr) {
       alert('Erro ao excluir perfil do utilizador: ' + profErr.message);
       return;
     }
 
+    if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+      alert(
+        'Não foi possível apagar o perfil na base de dados (sem permissão RLS de DELETE para administrador ou registo já inexistente). ' +
+        'Verifica no Supabase SQL Editor se a política de DELETE em public.profiles permite public.is_admin().'
+      );
+      await fetchProfiles();
+      return;
+    }
+
+    try {
+      localStorage.removeItem(`stub-role-meta-${userId}`);
+      if (cleanEmail) localStorage.removeItem(`stub-banner-${cleanEmail}`);
+    } catch (_) {}
+
     allProfiles = allProfiles.filter(p => String(p.id) !== String(userId));
+    broadcastLiveEvent('role-changed', { userId, deleted: true });
     await Promise.all([
       fetchProfiles(),
       fetchMaterials(),
