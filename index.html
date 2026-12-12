@@ -514,33 +514,10 @@
             </div>
           </div>
 
-          <div class="coins-layout-grid">
-            <div class="card">
-              <h3 class="admin-subtitle">💸 Enviar StubCoins</h3>
-              <form onsubmit="handleTransferCoins(event)">
-                <div class="form-group">
-                  <label for="transfer-recipient">Destinatário</label>
-                  <select id="transfer-recipient" class="input" required></select>
-                </div>
-                <div class="form-group">
-                  <label for="transfer-amount">Quantidade de StubCoins</label>
-                  <input type="number" id="transfer-amount" class="input" min="1" step="1" required placeholder="Ex: 10" />
-                </div>
-                <div class="form-group">
-                  <label for="transfer-note">Mensagem / Motivo (opcional)</label>
-                  <input type="text" id="transfer-note" class="input" placeholder="Ex: Obrigado pela ajuda no projeto!" />
-                </div>
-                <p id="transfer-feedback" class="success-banner hidden"></p>
-                <p id="transfer-error" class="error-banner hidden"></p>
-                <button type="submit" class="btn btn-primary btn-block">Enviar StubCoins</button>
-              </form>
-            </div>
-
-            <div class="card">
-              <h3 class="admin-subtitle">✨ Loja de Bordas de Avatar</h3>
-              <p class="section-sub mb-14">Compra bordas especiais com as tuas StubCoins e aplica-as no teu perfil.</p>
-              <div id="coin-shop-frames-list" class="shop-frames-grid"></div>
-            </div>
+          <div class="card mt-16">
+            <h3 class="admin-subtitle">✨ Loja de Bordas de Avatar</h3>
+            <p class="section-sub mb-14">Compra bordas especiais com as tuas StubCoins e aplica-as no teu perfil.</p>
+            <div id="coin-shop-frames-list" class="shop-frames-grid"></div>
           </div>
 
           <div class="card mt-16">

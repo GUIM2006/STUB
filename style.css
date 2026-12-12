@@ -2607,3 +2607,106 @@ header.site-header {
   pointer-events: none;
   z-index: 3;
 }
+
+
+/* =========================================================
+   v42: Minecraft Pixelizado Realista + Estilos Globais Separados
+   + Transferências Temporariamente Desativadas
+   ========================================================= */
+
+/* Estilo Global: stub. × Minecraft (Textura pixelizada em grelha de blocos) */
+[data-cosmetic="stub-minecraft"] body,
+[data-cosmetic="stub-minecraft"] .card,
+[data-cosmetic="stub-minecraft"] .btn,
+[data-cosmetic="stub-minecraft"] .input,
+[data-cosmetic="stub-minecraft"] .badge,
+[data-cosmetic="stub-minecraft"] .coin-pill,
+[data-cosmetic="stub-minecraft"] .skill-chip {
+  image-rendering: pixelated;
+  border-radius: 3px !important;
+}
+
+[data-cosmetic="stub-minecraft"] .card {
+  background-image:
+    linear-gradient(to right, rgba(34, 197, 94, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 197, 94, 0.04) 1px, transparent 1px);
+  background-size: 12px 12px;
+  border-width: 2px;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08), inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+[data-cosmetic="stub-minecraft"] .btn-primary {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  color: #ffffff;
+  border: 2px solid #86efac;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* Estilo Global: stub. × Brawl Stars (Arena Starr Park, cantos arredondados fortes e brilho de troféu) */
+[data-cosmetic="stub-brawlstars"] .card {
+  border-radius: 20px;
+  border: 2px solid rgba(245, 158, 11, 0.28);
+  box-shadow: 0 8px 22px rgba(236, 72, 153, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-cosmetic="stub-brawlstars"] .btn-primary {
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b 0%, #ec4899 55%, #8b5cf6 100%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 5px 0 rgba(124, 45, 18, 0.55), 0 8px 18px rgba(236, 72, 153, 0.35);
+}
+
+/* Bordas Minecraft Pixelizadas (8px voxel pattern + arestas pixeladas) */
+.frame-mc-overworld,
+.frame-mc-nether,
+.frame-mc-end,
+.frame-mc-sift {
+  image-rendering: pixelated;
+  border-radius: 24% !important;
+}
+
+.frame-mc-overworld .avatar-inner,
+.frame-mc-nether .avatar-inner,
+.frame-mc-end .avatar-inner,
+.frame-mc-sift .avatar-inner {
+  border-radius: 20% !important;
+}
+
+.frame-mc-overworld {
+  background:
+    repeating-conic-gradient(from 0deg, #4ade80 0deg 45deg, #16a34a 45deg 90deg),
+    linear-gradient(180deg, #22c55e 0%, #15803d 48%, #78350f 52%, #451a03 100%);
+  background-size: 8px 8px, 100% 100%;
+  box-shadow: 0 0 0 2px #86efac, 0 0 16px rgba(34, 197, 94, 0.72);
+}
+
+.frame-mc-nether {
+  background:
+    repeating-conic-gradient(from 0deg, #f97316 0deg 45deg, #dc2626 45deg 90deg, #450a0a 90deg 135deg, #facc15 135deg 180deg);
+  background-size: 8px 8px;
+  box-shadow: 0 0 0 2px #fb923c, 0 0 20px rgba(239, 68, 68, 0.85);
+}
+
+.frame-mc-end {
+  background:
+    repeating-conic-gradient(from 0deg, #c084fc 0deg 45deg, #6b21a8 45deg 90deg, #1e1b4b 90deg 135deg, #fef08a 135deg 180deg);
+  background-size: 8px 8px;
+  box-shadow: 0 0 0 2px #d8b4fe, 0 0 20px rgba(168, 85, 247, 0.85);
+}
+
+.frame-mc-sift {
+  background:
+    repeating-conic-gradient(from 0deg, #22d3ee 0deg 45deg, #0891b2 45deg 90deg, #818cf8 90deg 135deg, #082f49 135deg 180deg);
+  background-size: 8px 8px;
+  box-shadow: 0 0 0 2px #67e8f9, 0 0 24px rgba(34, 211, 238, 0.9);
+}
+
+/* Tags The Creator com grelha pixelizada */
+.badge-creator-overworld,
+.badge-creator-nether,
+.badge-creator-end,
+.badge-creator-sift {
+  border-radius: 3px !important;
+  image-rendering: pixelated;
+}
