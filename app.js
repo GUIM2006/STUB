@@ -509,22 +509,67 @@ function teardownRealtime() {
 // =========================================================
 // REALTIME (FÓRUM, MENSAGENS PRIVADAS, GRUPOS, MEMBROS E REPORTS)
 // =========================================================
+function broadcastLiveEvent(eventName, payload = {}) {
+  try {
+    if (realtimeChannel && typeof realtimeChannel.send === 'function') {
+      realtimeChannel.send({
+        type: 'broadcast',
+        event: eventName,
+        payload
+      });
+    }
+  } catch (_) {}
+}
+
 function setupRealtimeSubscriptions() {
   teardownRealtime();
 
+  const handleProfilesSync = async () => {
+    await fetchProfiles();
+    renderConversationsList();
+    if (document.getElementById('prof-banner-url')) {
+      const bannerVal = currentUser?.banner_url || '';
+      const bInput = document.getElementById('prof-banner-url');
+      if (bInput && !bInput.value) bInput.value = bannerVal;
+      applyBannerPreview(bInput?.value || bannerVal);
+    }
+  };
+
   realtimeChannel = sb
-    .channel('stub-realtime-sync-' + Date.now())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
-      await fetchProfiles();
-      renderConversationsList();
-      if (document.getElementById('prof-banner-url')) {
-        const bannerVal = currentUser?.banner_url || '';
-        const bInput = document.getElementById('prof-banner-url');
-        if (bInput && !bInput.value) bInput.value = bannerVal;
-        applyBannerPreview(bInput?.value || bannerVal);
-      }
+    .channel('stub-live-channel', { config: { broadcast: { ack: false } } })
+    .on('broadcast', { event: 'materials-changed' }, async () => {
+      await fetchMaterials();
     })
+    .on('broadcast', { event: 'role-changed' }, async (msg) => {
+      const p = msg?.payload || {};
+      if (p.userId && p.newRole) {
+        const target = allProfiles.find(item => String(item.id) === String(p.userId));
+        if (target) target.role = normalizeRole(p.newRole);
+        if (currentUser && String(currentUser.id) === String(p.userId)) {
+          currentUser.role = normalizeRole(p.newRole);
+          syncUserHeaderUI();
+          if (typeof syncProfileFrameSelectOptions === 'function') syncProfileFrameSelectOptions();
+          if (typeof renderProfileFramesGrid === 'function') renderProfileFramesGrid();
+          if (typeof updateProfilePreview === 'function') updateProfilePreview();
+        }
+        renderUsers();
+      }
+      await fetchProfiles();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, handleProfilesSync)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profiles' }, handleProfilesSync)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, handleProfilesSync)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'profiles' }, handleProfilesSync)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, async () => {
+      await fetchMaterials();
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'materials' }, async () => {
+      await fetchMaterials();
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'materials' }, async () => {
+      await fetchMaterials();
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'materials' }, async () => {
       await fetchMaterials();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_posts' }, () => {
@@ -577,7 +622,7 @@ function setupRealtimeSubscriptions() {
     try {
       await Promise.all([fetchMaterials(), fetchProfiles()]);
     } catch (_) {}
-  }, 8000);
+  }, 3000);
 }
 
 // =========================================================
@@ -1853,6 +1898,8 @@ async function addMaterial(e) {
 
   e.target.reset();
   toggleModal('modal-material');
+  broadcastLiveEvent('materials-changed', { action: 'insert' });
+  broadcastLiveEvent('materials-changed', { action: 'delete', id });
   await fetchMaterials();
 }
 
@@ -2297,9 +2344,25 @@ function renderUsers() {
 }
 
 async function changeUserRole(userId, newRole) {
-  await sb.from('profiles').update({ role: newRole }).eq('id', userId);
-  await fetchProfiles();
+  const { error } = await sb.from('profiles').update({ role: newRole }).eq('id', userId);
+  if (error) {
+    alert('Erro ao atualizar cargo: ' + error.message);
+    return;
+  }
+  const normalized = normalizeRole(newRole);
+  const target = allProfiles.find(item => String(item.id) === String(userId));
+  if (target) target.role = normalized;
+  if (currentUser && String(currentUser.id) === String(userId)) {
+    currentUser.role = normalized;
+    syncUserHeaderUI();
+    if (typeof syncProfileFrameSelectOptions === 'function') syncProfileFrameSelectOptions();
+    if (typeof renderProfileFramesGrid === 'function') renderProfileFramesGrid();
+    if (typeof updateProfilePreview === 'function') updateProfilePreview();
+  }
+  renderUsers();
   renderConversationsList();
+  broadcastLiveEvent('role-changed', { userId, newRole: normalized });
+  await fetchProfiles();
 }
 
 
