@@ -138,22 +138,85 @@ const COSMETIC_THEMES_CATALOG = [
     particles: ['✨', '⭐', '🪐', '💫']
   },
   {
-    key: 'stub-minecraft',
-    name: 'stub. × Minecraft',
-    icon: '⛏️',
-    price: 550,
-    desc: 'Tema da plataforma inspirado em blocos, esmeraldas, dimensões e redstone.',
-    previewGradient: 'linear-gradient(110deg, #16a34a, #06b6d4, #7e22ce)',
-    particles: ['⛏️', '🌿', '💎', '🔥', '🌀']
+    key: 'stub-overworld',
+    name: 'stub. × Overworld',
+    icon: '🟫⛏️',
+    price: 500,
+    desc: 'Tema global Overworld com terra e picareta de diamante. Pode sobrepor-se a qualquer borda.',
+    previewGradient: 'linear-gradient(125deg, #7c4a27, #22c55e, #06b6d4)',
+    particles: ['🟫', '⛏️', '💎']
   },
   {
-    key: 'stub-brawlstars',
-    name: 'stub. × Brawl Stars',
-    icon: '⭐',
-    price: 600,
-    desc: 'Tema da plataforma inspirado no Starr Park, troféus, gemas e arena.',
-    previewGradient: 'linear-gradient(110deg, #f59e0b, #ec4899, #8b5cf6)',
-    particles: ['🏆', '💎', '⭐', '🎵', '🌵']
+    key: 'stub-nether',
+    name: 'stub. × Nether',
+    icon: '🧱💀',
+    price: 650,
+    desc: 'Tema global Nether com netherrack e Wither boss. Pode sobrepor-se a qualquer borda.',
+    previewGradient: 'linear-gradient(125deg, #7f1d1d, #dc2626, #f97316)',
+    particles: ['🧱', '💀', '🔥']
+  },
+  {
+    key: 'stub-end',
+    name: 'stub. × End',
+    icon: '🟨🐉',
+    price: 800,
+    desc: 'Tema global End com pedra do fim e dragão do End. Pode sobrepor-se a qualquer borda.',
+    previewGradient: 'linear-gradient(125deg, #e7dfb0, #7e22ce, #1e1b4b)',
+    particles: ['🟨', '🐉', '🔮']
+  },
+  {
+    key: 'stub-melodie',
+    name: 'stub. × Melodie',
+    icon: '🎵🎤',
+    price: 650,
+    desc: 'Tema global Melodie com nota musical e microfone. Pode sobrepor-se a qualquer borda.',
+    previewGradient: 'linear-gradient(125deg, #f472b6, #ec4899, #8b5cf6)',
+    particles: ['🎵', '🎤', '✨']
+  },
+  {
+    key: 'stub-spike',
+    name: 'stub. × Spike',
+    icon: '🌵🗡️',
+    price: 650,
+    desc: 'Tema global Spike com cacto e espinho. Pode sobrepor-se a qualquer borda.',
+    previewGradient: 'linear-gradient(125deg, #4ade80, #16a34a, #facc15)',
+    particles: ['🌵', '🗡️', '🌸']
+  },
+  {
+    key: 'stub-ruby',
+    name: 'stub. × Ruby',
+    icon: '♠️♥️♦️♣️',
+    price: 750,
+    desc: 'Tema global Ruby com naipes de cartas (copas, paus, espadas e ouros). Pode sobrepor bordas.',
+    previewGradient: 'linear-gradient(125deg, #e11d48, #be123c, #4c0519)',
+    particles: ['♠️', '♥️', '♦️', '♣️']
+  },
+  {
+    key: 'stub-rey',
+    name: 'stub. × Rey',
+    icon: '♞♚♛',
+    price: 850,
+    desc: 'Tema global Rey com peças de xadrez (cavalo, rei e rainha). Pode sobrepor bordas.',
+    previewGradient: 'linear-gradient(125deg, #fde047, #d97706, #581c87)',
+    particles: ['♞', '♚', '♛']
+  },
+  {
+    key: 'stub-colete',
+    name: 'stub. × Colete',
+    icon: '📓💘',
+    price: 750,
+    desc: 'Tema global Colete com diário e coração com seta. Pode sobrepor bordas.',
+    previewGradient: 'linear-gradient(125deg, #f9a8d4, #db2777, #581c87)',
+    particles: ['📓', '💘', '💖']
+  },
+  {
+    key: 'stub-corvo',
+    name: 'stub. × Corvo',
+    icon: '🐦‍⬛🗡️',
+    price: 850,
+    desc: 'Tema global Corvo com corvo e adaga. Pode sobrepor bordas.',
+    previewGradient: 'linear-gradient(125deg, #334155, #090d16, #22c55e)',
+    particles: ['🐦‍⬛', '🗡️', '🖤']
   }
 ];
 
@@ -1098,102 +1161,91 @@ const SHOP_AVATAR_FRAMES = [
     cssClass: 'frame-fogos',
     desc: 'Anel multicolorido com faíscas e fogo de artifício animados.'
   },
-  // Coleção Minecraft Alta Gama (desbloqueia título The Creator)
   {
     key: 'mc-overworld',
-    name: 'Minecraft: Overworld',
+    name: 'Overworld',
     price: 500,
     cssClass: 'frame-mc-overworld',
     collection: 'minecraft',
     mcVariant: 'overworld',
-    desc: 'Bloco de relva e terra pixelados com partículas de esmeralda. Desbloqueia The Creator.'
+    desc: 'stub. × Overworld · Borda quadrada com terra e picareta de diamante.'
   },
   {
     key: 'mc-nether',
-    name: 'Minecraft: Nether',
+    name: 'Nether',
     price: 650,
     cssClass: 'frame-mc-nether',
     collection: 'minecraft',
     mcVariant: 'nether',
-    desc: 'Obsidiana e netherrack com veios de lava animada e brasas. Desbloqueia The Creator.'
+    desc: 'stub. × Nether · Borda quadrada com netherrack e Wither boss.'
   },
   {
     key: 'mc-end',
-    name: 'Minecraft: The End',
+    name: 'End',
     price: 800,
     cssClass: 'frame-mc-end',
     collection: 'minecraft',
     mcVariant: 'end',
-    desc: 'Pedra do End com energia púrpura do dragão e pérolas a orbitar. Desbloqueia The Creator.'
+    desc: 'stub. × End · Borda quadrada com pedra do fim e dragão do End.'
   },
-  {
-    key: 'mc-sift',
-    name: 'Minecraft: Sift (Nova Dimensão)',
-    price: 950,
-    cssClass: 'frame-mc-sift',
-    collection: 'minecraft',
-    mcVariant: 'sift',
-    desc: 'Fenda dimensional turquesa e índigo com cristais etéreos animados. Desbloqueia The Creator.'
-  },
-  // Coleção Brawl Stars Lendária (desbloqueia THE KING e THE QUEEN)
   {
     key: 'bs-melodie',
-    name: 'Brawl Stars: Melodie',
+    name: 'Melodie',
     price: 650,
     cssClass: 'frame-bs-melodie',
     collection: 'brawlstars',
-    desc: 'Aura pop magenta e neon com notas musicais a orbitar. Desbloqueia THE KING & THE QUEEN.'
+    desc: 'stub. × Melodie · Borda em losango com nota musical e microfone.'
   },
   {
     key: 'bs-spike',
-    name: 'Brawl Stars: Spike',
+    name: 'Spike',
     price: 650,
     cssClass: 'frame-bs-spike',
     collection: 'brawlstars',
-    desc: 'Verde-cacto vibrante com espinhos dourados e flor rosa no topo. Desbloqueia THE KING & THE QUEEN.'
+    desc: 'stub. × Spike · Borda em losango com cacto e espinho.'
   },
   {
     key: 'bs-ruby',
-    name: 'Brawl Stars: Ruby',
+    name: 'Ruby',
     price: 750,
     cssClass: 'frame-bs-ruby',
     collection: 'brawlstars',
-    desc: 'Rubi carmesim lapidado com reflexos cristalinos multifacetados. Desbloqueia THE KING & THE QUEEN.'
+    desc: 'stub. × Ruby · Borda em losango com símbolos das cartas (copas, paus, espadas e ouros).'
   },
   {
-    key: 'bs-colette',
-    name: 'Brawl Stars: Colette',
-    price: 750,
-    cssClass: 'frame-bs-colette',
+    key: 'bs-rey',
+    name: 'Rey',
+    price: 850,
+    cssClass: 'frame-bs-rey',
     collection: 'brawlstars',
-    desc: 'Rosa-chiclete, branco e roxo com corações e diário a pulsar. Desbloqueia THE KING & THE QUEEN.'
+    desc: 'stub. × Rey · Borda em losango com cavalo, rei e rainha de xadrez.'
+  },
+  {
+    key: 'bs-colete',
+    name: 'Colete',
+    price: 750,
+    cssClass: 'frame-bs-colete',
+    collection: 'brawlstars',
+    desc: 'stub. × Colete · Borda em losango com diário e coração com seta.'
   },
   {
     key: 'bs-corvo',
-    name: 'Brawl Stars: Corvo',
+    name: 'Corvo',
     price: 850,
     cssClass: 'frame-bs-corvo',
     collection: 'brawlstars',
-    desc: 'Plumas sombrias e aço negro com aura tóxica verde-veneno. Desbloqueia THE KING & THE QUEEN.'
-  },
-  {
-    key: 'bs-rei',
-    name: 'Brawl Stars: Rei',
-    price: 1000,
-    cssClass: 'frame-bs-rei',
-    collection: 'brawlstars',
-    desc: 'Ouro imperial e púrpura real com coroa cintilante no topo. Desbloqueia THE KING & THE QUEEN.'
+    desc: 'stub. × Corvo · Borda em losango com corvo e adaga.'
   }
 ];
 
-const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end', 'mc-sift'];
-const BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-colette', 'bs-corvo', 'bs-rei'];
+const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
+const BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
+
 
 const CREATOR_TAG_STYLES = [
-  { key: 'overworld', label: 'Overworld (Relva)', cssClass: 'badge-creator-overworld', icon: '🌿' },
-  { key: 'nether', label: 'Nether (Magma)', cssClass: 'badge-creator-nether', icon: '🔥' },
-  { key: 'end', label: 'The End (Dragão)', cssClass: 'badge-creator-end', icon: '👁️' },
-  { key: 'sift', label: 'Sift (Nova Dimensão)', cssClass: 'badge-creator-sift', icon: '🌀' }
+  { key: 'overworld', label: 'Overworld', cssClass: 'badge-creator-overworld', icon: '⛏️' },
+  { key: 'nether', label: 'Nether', cssClass: 'badge-creator-nether', icon: '💀' },
+  { key: 'end', label: 'End', cssClass: 'badge-creator-end', icon: '🐉' }
 ];
 
 function getUserCollectionStats(u = currentUser) {
@@ -1215,12 +1267,12 @@ function resolveCreatorVariantForUser(u = currentUser) {
   const chosenFrame = String(u?.avatar_frame || 'auto').toLowerCase().replace(/^frame-/, '');
   const savedVar = String(u?.creator_tag_variant || 'auto').toLowerCase();
 
-  if (stats.canCustomizeCreatorVariant && ['overworld', 'nether', 'end', 'sift'].includes(savedVar)) {
+  if (stats.canCustomizeCreatorVariant && ['overworld', 'nether', 'end'].includes(savedVar)) {
     return savedVar;
   }
   if (chosenFrame.startsWith('mc-')) {
     const v = chosenFrame.slice(3);
-    if (['overworld', 'nether', 'end', 'sift'].includes(v)) return v;
+    if (['overworld', 'nether', 'end'].includes(v)) return v;
   }
   if (stats.mcOwned.length > 0) {
     const lastOwned = stats.mcOwned[stats.mcOwned.length - 1];
