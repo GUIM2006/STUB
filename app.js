@@ -1196,6 +1196,25 @@ const STUB_X_PARTNERSHIPS = [
     desc: 'stub. × Corvo · Borda em losango + tema global (corvo e adaga).'
   }
 ];
+function getStubxOrbitEmotesHTML(pxOrFrameKey) {
+  const key = String(pxOrFrameKey || '').toLowerCase().replace(/^frame-/, '');
+  const px = STUB_X_PARTNERSHIPS.find(
+    item => item.key === key || item.frameKey.toLowerCase() === key || item.themeKey.toLowerCase() === key
+  );
+  if (!px) return '';
+  const symbols = Array.from(px.icon.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu)).map(m => m[0]);
+  const list = symbols.length ? symbols : [px.icon];
+  const count = 6;
+  let spans = '';
+  for (let i = 0; i < count; i++) {
+    const sym = list[i % list.length];
+    const angle = (360 / count) * i;
+    const delay = -((i * 1.1) % 6.6).toFixed(2);
+    spans += `<span class="stubx-orbit-emote" style="--orbit-angle:${angle}deg; --orbit-delay:${delay}s;">${sym}</span>`;
+  }
+  return `<span class="stubx-orbit-ring" aria-hidden="true">${spans}</span>`;
+}
+
 
 
 const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
@@ -1519,7 +1538,7 @@ function renderGlobalStubxShop() {
       <div class="shop-theme-item" style="flex-direction:column; align-items:stretch; gap:10px;">
         <div style="display:flex; align-items:center; gap:12px;">
           <div class="stubx-avatar-wrap">
-            <span class="stubx-top-emotes">${px.icon}</span>
+            ${getStubxOrbitEmotesHTML(px)}
             <div class="avatar-circle ${px.cssClass}" style="width:46px; height:46px; flex-shrink:0;">
               <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
             </div>

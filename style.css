@@ -2716,8 +2716,10 @@ header.site-header {
 
 
 
+
+
 /* =========================================================
-   v43.2: Losango Brawl Stars + Emotes/Símbolos no Topo Sem Corte
+   v43.3: Emotes Animados a Orbitar à Volta da Borda + Losango
    ========================================================= */
 
 .frame-mc-overworld,
@@ -2808,33 +2810,50 @@ header.site-header {
   background: linear-gradient(135deg, #334155, #090d16, #22c55e) !important;
 }
 
-/* Emotes / símbolos fora do clip-path para ficarem sempre visíveis por cima */
+/* Anel de emotes animados a orbitar à volta da borda */
 .stubx-avatar-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 58px;
+  height: 58px;
   flex-shrink: 0;
+  overflow: visible;
 }
 
-.stubx-top-emotes {
+.stubx-orbit-ring {
   position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 11px;
-  line-height: 1.1;
-  white-space: nowrap;
-  z-index: 10;
+  inset: 0;
   pointer-events: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  z-index: 12;
+  animation: stubxRingSpin 6.6s linear infinite;
+}
+
+.stubx-orbit-emote {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 11px;
+  line-height: 1;
+  transform:
+    rotate(var(--orbit-angle))
+    translateY(-27px)
+    rotate(calc(-1 * var(--orbit-angle)))
+    scale(1);
+  animation: stubxEmotePulse 1.8s ease-in-out infinite;
+  animation-delay: var(--orbit-delay, 0s);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}
+
+@keyframes stubxRingSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes stubxEmotePulse {
+  0%, 100% { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+  50% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75)); }
 }
 
 /* Temas Globais stub. × */
