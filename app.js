@@ -490,13 +490,35 @@ function navigate(view, mode = 'login') {
 }
 
 function isUserAdmin() {
-  return currentUser && normalizeRole(currentUser.role) === 'Administrador';
+  if (!currentUser) return false;
+  const parts = parseUserRoleParts(currentUser);
+  return parts.cargoType === 'Administrador' || normalizeRole(currentUser.role) === 'Administrador';
 }
+
+const ACADEMIC_LEVELS = [
+  'Caloiro',
+  'Estudante',
+  'Veterano',
+  'Mestre',
+  'Doutor',
+  'Professor'
+];
+
+const CARGO_TYPES = [
+  'Tutorando',
+  'Tutor',
+  'Administrador'
+];
+
+const SPECIAL_ROLES = [
+  '',
+  'The Premier',
+  'THE STUBIEST'
+];
 
 const PLATFORM_ROLES = [
   'THE STUBIEST',
   'The Premier',
-  'Administrador',
   'Tutor',
   'Tutorando',
   'Professor',
@@ -504,24 +526,89 @@ const PLATFORM_ROLES = [
   'Mestre',
   'Veterano',
   'Estudante',
-  'Caloiro'
+  'Caloiro',
+  'Administrador'
 ];
 
-const ROLE_GROUP_MAP = {
-  'THE STUBIEST': 'Exclusivo',
-  'The Premier': 'Exclusivo',
-  'Administrador': 'Tutoria & Gestão',
-  'Tutor': 'Tutoria & Gestão',
-  'Tutorando': 'Tutoria & Gestão',
-  'Professor': 'Percurso Académico',
-  'Doutor': 'Percurso Académico',
-  'Mestre': 'Percurso Académico',
-  'Veterano': 'Percurso Académico',
-  'Estudante': 'Percurso Académico',
-  'Caloiro': 'Percurso Académico'
-};
+function normalizeAcademicLevel(val) {
+  const clean = String(val || '').trim();
+  if (!clean) return 'Caloiro';
+  const low = clean.toLowerCase();
+  if (low === 'caloiro' || low === 'bicho') return 'Caloiro';
+  if (low === 'estudante') return 'Estudante';
+  if (low === 'veterano') return 'Veterano';
+  if (low === 'mestre') return 'Mestre';
+  if (low === 'doutor') return 'Doutor';
+  if (low === 'professor') return 'Professor';
+  return 'Caloiro';
+}
+
+function normalizeCargoType(val) {
+  const clean = String(val || '').trim();
+  if (!clean) return 'Tutorando';
+  const low = clean.toLowerCase();
+  if (low === 'admin' || low === 'administrador' || low === 'admistrador') return 'Administrador';
+  if (low === 'tutor') return 'Tutor';
+  if (low === 'tutorando') return 'Tutorando';
+  return 'Tutorando';
+}
+
+function normalizeSpecialRole(val) {
+  const clean = String(val || '').trim();
+  if (!clean) return '';
+  const low = clean.toLowerCase();
+  if (low === 'the stubiest') return 'THE STUBIEST';
+  if (low === 'the premier' || low === 'premier' || low === 'primier') return 'The Premier';
+  return '';
+}
+
+function parseUserRoleParts(uOrRole) {
+  if (uOrRole && typeof uOrRole === 'object') {
+    const rawCombined = String(uOrRole.role || '').trim();
+    const lowCombined = rawCombined.toLowerCase();
+
+    let level = uOrRole.academic_level
+      ? normalizeAcademicLevel(uOrRole.academic_level)
+      : (['caloiro', 'estudante', 'veterano', 'mestre', 'doutor', 'professor'].includes(lowCombined)
+          ? normalizeAcademicLevel(rawCombined)
+          : 'Caloiro');
+
+    let cargoType = uOrRole.cargo_type
+      ? normalizeCargoType(uOrRole.cargo_type)
+      : (['tutor', 'tutorando', 'administrador', 'admin'].includes(lowCombined)
+          ? normalizeCargoType(rawCombined)
+          : 'Tutorando');
+
+    let specialRole = uOrRole.special_role
+      ? normalizeSpecialRole(uOrRole.special_role)
+      : (['the stubiest', 'the premier'].includes(lowCombined)
+          ? normalizeSpecialRole(rawCombined)
+          : '');
+
+    if (cargoType === 'Tutor' && level === 'Caloiro') {
+      level = 'Estudante';
+    }
+
+    const displayRole = specialRole || cargoType || level;
+    return { level, cargoType, specialRole, displayRole };
+  }
+
+  const clean = String(uOrRole || '').trim();
+  const low = clean.toLowerCase();
+  if (!clean) return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: '', displayRole: 'Caloiro' };
+  if (low === 'the stubiest') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: 'THE STUBIEST', displayRole: 'THE STUBIEST' };
+  if (low === 'the premier' || low === 'premier' || low === 'primier') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: 'The Premier', displayRole: 'The Premier' };
+  if (low === 'admin' || low === 'administrador' || low === 'admistrador') return { level: 'Estudante', cargoType: 'Administrador', specialRole: '', displayRole: 'Administrador' };
+  if (low === 'tutor') return { level: 'Estudante', cargoType: 'Tutor', specialRole: '', displayRole: 'Tutor' };
+  if (low === 'tutorando') return { level: 'Caloiro', cargoType: 'Tutorando', specialRole: '', displayRole: 'Tutorando' };
+  const lvl = normalizeAcademicLevel(clean);
+  return { level: lvl, cargoType: 'Tutorando', specialRole: '', displayRole: lvl };
+}
 
 function normalizeRole(role) {
+  if (role && typeof role === 'object') {
+    return parseUserRoleParts(role).displayRole;
+  }
   const clean = String(role || 'Caloiro').trim();
   if (!clean) return 'Caloiro';
   const low = clean.toLowerCase();
@@ -539,13 +626,17 @@ function normalizeRole(role) {
   return clean;
 }
 
-function getRoleGroup(role) {
-  const norm = normalizeRole(role);
-  return ROLE_GROUP_MAP[norm] || 'Percurso Académico';
+function getRoleGroup(uOrRole) {
+  const { cargoType, specialRole } = parseUserRoleParts(uOrRole);
+  if (specialRole) return 'Especial';
+  if (cargoType === 'Administrador') return 'Administração';
+  if (cargoType === 'Tutor' || cargoType === 'Tutorando') return cargoType;
+  return 'Nível';
 }
 
 function isUserCaloiro() {
-  return normalizeRole(currentUser?.role) === 'Caloiro';
+  if (!currentUser) return true;
+  return parseUserRoleParts(currentUser).level === 'Caloiro';
 }
 
 function canCreateGroup() {
@@ -865,7 +956,6 @@ let allCoinTransactions = [];
 const ROLE_COMMUNITY_ORDER = [
   'THE STUBIEST',
   'The Premier',
-  'Administrador',
   'Tutor',
   'Tutorando',
   'Professor',
@@ -873,7 +963,8 @@ const ROLE_COMMUNITY_ORDER = [
   'Mestre',
   'Veterano',
   'Estudante',
-  'Caloiro'
+  'Caloiro',
+  'Administrador'
 ];
 
 const ROLE_HIERARCHY_ORDER = [
@@ -1561,8 +1652,21 @@ function buildMemberCardHTML(u, isPreview = false) {
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong>${escapeHTML(u.name || 'Estudante')}</strong>
-              <span class="badge badge-sm ${getRoleBadgeClass(u.role)}">${escapeHTML(normalizeRole(u.role || 'Estudante'))}</span>
-              <span style="font-size:11px; color:var(--muted-fg);">${escapeHTML(getRoleGroup(u.role))}</span>
+              ${(() => {
+                const p = parseUserRoleParts(u);
+                const badges = [];
+                if (p.specialRole) {
+                  const spClass = p.specialRole === 'The Premier' ? 'badge-premier' : 'badge-stubiest';
+                  badges.push(`<span class="badge badge-sm ${spClass}">${escapeHTML(p.specialRole)}</span>`);
+                }
+                if (p.cargoType === 'Administrador') {
+                  badges.push(`<span class="badge badge-sm badge-admin">Administrador</span>`);
+                } else if (p.cargoType === 'Tutor') {
+                  badges.push(`<span class="badge badge-sm badge-tutor">Tutor</span>`);
+                }
+                badges.push(`<span class="badge badge-sm ${getRoleBadgeClass(p.level)}">${escapeHTML(p.level)}</span>`);
+                return badges.join('');
+              })()}
             </div>
             <div style="font-size:13px; color:var(--muted-fg); margin-top:2px;">
               ${escapeHTML(u.course || 'Ensino Superior')}
@@ -2443,7 +2547,7 @@ async function deleteForumPost(postId) {
 function getRoleBadgeClass(role) {
   const r = normalizeRole(role);
   if (r === 'THE STUBIEST') return 'badge-stubiest';
-  if (r === 'The Premier') return 'badge-stubiest';
+  if (r === 'The Premier') return 'badge-premier';
   if (r === 'Administrador') return 'badge-admin';
   if (r === 'Tutor' || r === 'Tutorando') return 'badge-tutor';
   if (r === 'Professor' || r === 'Doutor' || r === 'Mestre') return 'badge-tutor';
@@ -2452,10 +2556,25 @@ function getRoleBadgeClass(role) {
   return 'badge-caloiro';
 }
 
-function getCommunityOrderScore(role) {
-  const norm = normalizeRole(role);
-  const idx = ROLE_COMMUNITY_ORDER.indexOf(norm);
-  return idx === -1 ? ROLE_COMMUNITY_ORDER.length : idx;
+function getCommunityOrderScore(uOrRole) {
+  const parts = parseUserRoleParts(uOrRole);
+  if (parts.specialRole === 'THE STUBIEST') return 0;
+  if (parts.specialRole === 'The Premier') return 1;
+  if (parts.cargoType === 'Administrador') return 99;
+  if (parts.cargoType === 'Tutor') return 2;
+  if (parts.cargoType === 'Tutorando') {
+    const lvlRank = {
+      'Professor': 3,
+      'Doutor': 4,
+      'Mestre': 5,
+      'Veterano': 6,
+      'Estudante': 7,
+      'Caloiro': 8
+    };
+    return lvlRank[parts.level] ?? 8;
+  }
+  const idx = ROLE_COMMUNITY_ORDER.indexOf(parts.displayRole);
+  return idx === -1 ? 50 : idx;
 }
 
 async function fetchProfiles() {
@@ -2465,7 +2584,21 @@ async function fetchProfiles() {
     .order('created_at', { ascending: true });
 
   if (!error && Array.isArray(data)) {
-    allProfiles = data;
+    allProfiles = data.map(p => {
+      try {
+        const rawMeta = localStorage.getItem(`stub-role-meta-${p.id}`);
+        if (rawMeta) {
+          const parsedMeta = JSON.parse(rawMeta);
+          return {
+            ...p,
+            academic_level: p.academic_level || parsedMeta.level,
+            cargo_type: p.cargo_type || parsedMeta.cargoType,
+            special_role: p.special_role || parsedMeta.specialRole
+          };
+        }
+      } catch (_) {}
+      return p;
+    });
     const me = allProfiles.find(p => (p.email || '').toLowerCase() === currentUser.email);
     if (me) {
       const wasAdmin = isUserAdmin();
@@ -2569,22 +2702,53 @@ function renderUsers() {
   document.getElementById('admin-users-list').innerHTML = filtered.map(u => {
     const isSelf = (u.email || '').toLowerCase() === currentUser.email;
     const isBanned = Boolean(u.banned);
+    const parts = parseUserRoleParts(u);
+    const summaryLabel = [
+      parts.specialRole ? parts.specialRole : null,
+      parts.cargoType,
+      parts.level
+    ].filter(Boolean).join(' · ');
+
     return `
-      <div class="card user-row ${isBanned ? 'user-row-banned' : ''}">
-        <div>
-          <strong>${escapeHTML(u.name)}</strong> <span style="font-size:12px; color:var(--muted-fg);">(${escapeHTML(u.email)})</span>
-          ${isBanned ? '<span class="badge badge-sm badge-banned">SUSPENSA</span>' : ''}<br />
-          <span style="font-size:12px; color:var(--muted-fg);">Cargo: <strong>${escapeHTML(u.role)}</strong> · ${escapeHTML(u.course || 'Ensino Superior')}</span>
+      <div class="card user-row admin-user-card ${isBanned ? 'user-row-banned' : ''}">
+        <div class="admin-user-meta">
+          <div class="admin-user-title-line">
+            <strong>${escapeHTML(u.name)}</strong>
+            <span style="font-size:12px; color:var(--muted-fg);">(${escapeHTML(u.email)})</span>
+            ${isBanned ? '<span class="badge badge-sm badge-banned">SUSPENSA</span>' : ''}
+          </div>
+          <div class="admin-user-subline">
+            <strong>${escapeHTML(summaryLabel)}</strong> · ${escapeHTML(u.course || 'Ensino Superior')}
+          </div>
         </div>
-        <div class="admin-controls">
+        <div class="admin-controls-clean">
           ${isSelf ? '<span style="font-size:12px; color:var(--muted-fg); font-weight:600;">A tua conta</span>' : `
-            <select class="role-select" onchange="changeUserRole('${escapeHTML(u.id)}', this.value)" title="Atribuir cargo">
-              ${PLATFORM_ROLES.map(r => `<option value="${escapeHTML(r)}" ${normalizeRole(u.role) === r ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
-            </select>
-            <span class="coin-pill">🪙 ${Number(u.coins ?? 50)}</span>
-            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, 50)" class="btn btn-outline btn-xs" title="Adicionar +50 StubCoins">+50 🪙</button>
-            <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, -50)" class="btn btn-outline btn-xs btn-danger" title="Retirar até 50 StubCoins">-50 🪙</button>
-            <button type="button" onclick="setExactUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, '${escapeHTML((u.email || '').toLowerCase())}')" class="btn btn-outline btn-xs" title="Definir valor exato de StubCoins">Editar 🪙</button>
+            <div class="admin-control-cluster">
+              <span class="admin-cluster-label">Nível</span>
+              <select class="role-select" onchange="changeUserAcademicLevel('${escapeHTML(u.id)}', this.value, this)" title="Nível académico">
+                ${ACADEMIC_LEVELS.map(lvl => `<option value="${escapeHTML(lvl)}" ${parts.level === lvl ? 'selected' : ''}>${escapeHTML(lvl)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="admin-control-cluster">
+              <span class="admin-cluster-label">Cargo</span>
+              <select class="role-select" onchange="changeUserCargoType('${escapeHTML(u.id)}', this.value, this)" title="Tipo de cargo">
+                ${CARGO_TYPES.map(ct => `<option value="${escapeHTML(ct)}" ${parts.cargoType === ct ? 'selected' : ''}>${escapeHTML(ct)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="admin-control-cluster">
+              <span class="admin-cluster-label">Destaque</span>
+              <select class="role-select" onchange="changeUserSpecialRole('${escapeHTML(u.id)}', this.value)" title="Cargo especial">
+                <option value="" ${parts.specialRole === '' ? 'selected' : ''}>Normal</option>
+                <option value="The Premier" ${parts.specialRole === 'The Premier' ? 'selected' : ''}>The Premier</option>
+                <option value="THE STUBIEST" ${parts.specialRole === 'THE STUBIEST' ? 'selected' : ''}>THE STUBIEST</option>
+              </select>
+            </div>
+            <div class="admin-control-cluster">
+              <span class="coin-pill">🪙 ${Number(u.coins ?? 50)}</span>
+              <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, 50)" class="btn btn-outline btn-xs" title="Adicionar +50 StubCoins">+50</button>
+              <button type="button" onclick="adjustUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, -50)" class="btn btn-outline btn-xs btn-danger" title="Retirar até 50 StubCoins">-50</button>
+              <button type="button" onclick="setExactUserCoins('${escapeHTML(u.id)}', ${Number(u.coins ?? 50)}, '${escapeHTML((u.email || '').toLowerCase())}')" class="btn btn-outline btn-xs" title="Definir valor exato de StubCoins">Editar</button>
+            </div>
             <button type="button" onclick="toggleBanUser('${escapeHTML(u.id)}', ${isBanned})" class="btn btn-outline btn-xs ${isBanned ? 'btn-success' : 'btn-danger'}">
               ${isBanned ? 'Reativar' : 'Suspender'}
             </button>
@@ -2596,17 +2760,29 @@ function renderUsers() {
   }).join('');
 }
 
-async function changeUserRole(userId, newRole) {
-  const { error } = await sb.from('profiles').update({ role: newRole }).eq('id', userId);
+async function persistUserRoleState(userId, nextParts) {
+  const primaryRoleValue = nextParts.specialRole || (nextParts.cargoType !== 'Tutorando' ? nextParts.cargoType : nextParts.level);
+  const { error } = await sb.from('profiles').update({ role: primaryRoleValue }).eq('id', userId);
   if (error) {
     alert('Erro ao atualizar cargo: ' + error.message);
-    return;
+    return false;
   }
-  const normalized = normalizeRole(newRole);
+  try {
+    localStorage.setItem(`stub-role-meta-${userId}`, JSON.stringify(nextParts));
+  } catch (_) {}
+
   const target = allProfiles.find(item => String(item.id) === String(userId));
-  if (target) target.role = normalized;
+  if (target) {
+    target.role = primaryRoleValue;
+    target.academic_level = nextParts.level;
+    target.cargo_type = nextParts.cargoType;
+    target.special_role = nextParts.specialRole;
+  }
   if (currentUser && String(currentUser.id) === String(userId)) {
-    currentUser.role = normalized;
+    currentUser.role = primaryRoleValue;
+    currentUser.academic_level = nextParts.level;
+    currentUser.cargo_type = nextParts.cargoType;
+    currentUser.special_role = nextParts.specialRole;
     syncUserHeaderUI();
     if (typeof syncProfileFrameSelectOptions === 'function') syncProfileFrameSelectOptions();
     if (typeof renderProfileFramesGrid === 'function') renderProfileFramesGrid();
@@ -2614,8 +2790,61 @@ async function changeUserRole(userId, newRole) {
   }
   renderUsers();
   renderConversationsList();
-  broadcastLiveEvent('role-changed', { userId, newRole: normalized });
+  broadcastLiveEvent('role-changed', { userId, newRole: primaryRoleValue, parts: nextParts });
   await fetchProfiles();
+  return true;
+}
+
+async function changeUserAcademicLevel(userId, newLevel, selectEl = null) {
+  if (!isUserAdmin()) return;
+  const target = allProfiles.find(item => String(item.id) === String(userId));
+  const cur = parseUserRoleParts(target || {});
+  const nextLvl = normalizeAcademicLevel(newLevel);
+  if (cur.cargoType === 'Tutor' && nextLvl === 'Caloiro') {
+    alert('Aviso: Um Tutor nunca pode ter o nível Caloiro. Altera primeiro o tipo de cargo ou escolhe um nível a partir de Estudante.');
+    if (selectEl) selectEl.value = cur.level;
+    return;
+  }
+  await persistUserRoleState(userId, { ...cur, level: nextLvl });
+}
+
+async function changeUserCargoType(userId, newCargoType, selectEl = null) {
+  if (!isUserAdmin()) return;
+  const target = allProfiles.find(item => String(item.id) === String(userId));
+  const cur = parseUserRoleParts(target || {});
+  const nextCargo = normalizeCargoType(newCargoType);
+  if (nextCargo === 'Tutor' && cur.level === 'Caloiro') {
+    alert('Aviso: Não podes promover um Caloiro a Tutor. Promove primeiro o utilizador para Estudante ou nível superior.');
+    if (selectEl) selectEl.value = cur.cargoType;
+    return;
+  }
+  await persistUserRoleState(userId, { ...cur, cargoType: nextCargo });
+}
+
+async function changeUserSpecialRole(userId, newSpecial) {
+  if (!isUserAdmin()) return;
+  const target = allProfiles.find(item => String(item.id) === String(userId));
+  const cur = parseUserRoleParts(target || {});
+  const nextSpecial = normalizeSpecialRole(newSpecial);
+  await persistUserRoleState(userId, { ...cur, specialRole: nextSpecial });
+}
+
+async function changeUserRole(userId, newRole) {
+  if (!isUserAdmin()) return;
+  const target = allProfiles.find(item => String(item.id) === String(userId));
+  const cur = parseUserRoleParts(target || {});
+  const low = String(newRole || '').trim().toLowerCase();
+  if ((low === 'tutor') && cur.level === 'Caloiro') {
+    alert('Aviso: Não podes promover um Caloiro a Tutor.');
+    renderUsers();
+    return;
+  }
+  const parsed = parseUserRoleParts(newRole);
+  await persistUserRoleState(userId, {
+    level: parsed.level || cur.level,
+    cargoType: parsed.cargoType || cur.cargoType,
+    specialRole: parsed.specialRole || ''
+  });
 }
 
 async function deleteUserPermanently(userId, userEmail = '', userName = 'Utilizador') {

@@ -1980,3 +1980,73 @@ header.site-header {
     linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
   background-size: 33.333% 33.333%;
 }
+
+/* v35: Cargos especiais (The Premier dourado & THE STUBIEST no tema) e Menu de Admin mais limpo */
+.badge-premier {
+  background: linear-gradient(135deg, #f59e0b 0%, #eab308 52%, #ca8a04 100%);
+  color: #1f1400;
+  border: 1px solid rgba(254, 240, 138, 0.65);
+  box-shadow: 0 2px 10px rgba(234, 179, 8, 0.28);
+  font-weight: 800;
+}
+
+.badge-stubiest {
+  background-image: var(--gradient-brand);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 10px rgba(124, 58, 237, 0.25);
+  font-weight: 800;
+}
+
+.admin-user-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.admin-user-meta {
+  min-width: 240px;
+  flex: 1 1 280px;
+}
+
+.admin-user-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-user-subline {
+  font-size: 12px;
+  color: var(--muted-fg);
+  margin-top: 4px;
+}
+
+.admin-controls-clean {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-control-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+
+.admin-cluster-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-fg);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 2px;
+}
