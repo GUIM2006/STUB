@@ -1693,6 +1693,11 @@ async function saveUserProfile(e) {
     }
   }
 
+  try {
+    const bKey = `stub-banner-${currentUser.email}`;
+    if (newBannerUrl) localStorage.setItem(bKey, newBannerUrl);
+    else localStorage.removeItem(bKey);
+  } catch {}
   currentUser.name = newName;
   currentUser.cosmetic_theme = newCosmetic;
   currentUser.avatar_url = newAvatarUrl;
@@ -2152,6 +2157,9 @@ async function fetchProfiles() {
       currentUser.name = me.name;
       currentUser.cosmetic_theme = me.cosmetic_theme || 'default';
       currentUser.avatar_url = me.avatar_url || '';
+      const localBannerKey = `stub-banner-${currentUser.email}`;
+      const localSavedBanner = (() => { try { return localStorage.getItem(localBannerKey) || ''; } catch { return ''; } })();
+      currentUser.banner_url = (me.banner_url && String(me.banner_url).trim()) || localSavedBanner || '';
       currentUser.avatar_frame = me.avatar_frame || 'auto';
       currentUser.unlocked_frames = Array.isArray(me.unlocked_frames) ? me.unlocked_frames : [];
       currentUser.unlocked_themes = Array.isArray(me.unlocked_themes) ? me.unlocked_themes : [];
@@ -2184,7 +2192,18 @@ async function fetchProfiles() {
 }
 
 function renderUsers() {
-  const activeProfiles = allProfiles.filter(u => !u.banned);
+  const meEmail = (currentUser?.email || '').trim().toLowerCase();
+  let myLocalBanner = '';
+  try { myLocalBanner = meEmail ? (localStorage.getItem(`stub-banner-${meEmail}`) || '') : ''; } catch {}
+  const activeProfiles = allProfiles
+    .filter(u => !u.banned)
+    .map(u => {
+      const uEmail = (u.email || '').trim().toLowerCase();
+      if (uEmail && uEmail === meEmail && !(u.banner_url && String(u.banner_url).trim()) && myLocalBanner) {
+        return { ...u, banner_url: myLocalBanner };
+      }
+      return u;
+    });
   if (document.getElementById('stat-users')) document.getElementById('stat-users').textContent = activeProfiles.length;
   renderDashboardWidgets();
 
