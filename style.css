@@ -2054,3 +2054,244 @@ header.site-header {
   letter-spacing: 0.03em;
   margin-right: 2px;
 }
+
+
+/* =========================================================
+   v40: Títulos Exclusivos (THE KING, THE QUEEN, The Creator)
+   e Bordas Lendárias (Minecraft & Brawl Stars)
+   ========================================================= */
+
+.badge-none-preview {
+  background: var(--muted);
+  color: var(--muted-fg);
+  border: 1px dashed var(--border);
+  font-weight: 700;
+}
+
+/* THE KING: Púrpura imperial com ouro real */
+.badge-the-king {
+  background: linear-gradient(135deg, #3b0764 0%, #6b21a8 50%, #4c1d95 100%);
+  color: #fde047;
+  border: 1px solid #facc15;
+  box-shadow: 0 2px 12px rgba(250, 204, 21, 0.35), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* THE QUEEN: Rosa cristal translúcido com brilho prismático */
+.badge-the-queen {
+  background: linear-gradient(135deg, #fce7f3 0%, #f9a8d4 42%, #f472b6 75%, #e879f9 100%);
+  color: #500724;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 14px rgba(244, 114, 182, 0.48), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+/* The Creator: Variações Minecraft */
+.badge-creator-overworld {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 48%, #78350f 52%, #5c280b 100%);
+  color: #ffffff;
+  border: 1px solid #86efac;
+  box-shadow: 0 2px 10px rgba(34, 197, 94, 0.35);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.badge-creator-nether {
+  background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 52%, #f97316 100%);
+  color: #fef08a;
+  border: 1px solid #fb923c;
+  box-shadow: 0 2px 12px rgba(239, 68, 68, 0.42);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.badge-creator-end {
+  background: linear-gradient(135deg, #1e1b4b 0%, #6b21a8 55%, #c084fc 100%);
+  color: #fef9c3;
+  border: 1px solid #e9d5ff;
+  box-shadow: 0 2px 12px rgba(168, 85, 247, 0.45);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.badge-creator-sift {
+  background: linear-gradient(135deg, #0f172a 0%, #0e7490 50%, #22d3ee 100%);
+  color: #ecfeff;
+  border: 1px solid #a5f3fc;
+  box-shadow: 0 2px 14px rgba(34, 211, 238, 0.48);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+/* --- Bordas Coleção Minecraft --- */
+.frame-mc-overworld {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 44%, #854d0e 48%, #5c280b 100%);
+  box-shadow: 0 0 0 2px #86efac, 0 0 18px rgba(34, 197, 94, 0.7);
+}
+.frame-mc-overworld::after {
+  content: '🌿';
+  position: absolute;
+  top: -11px;
+  right: -8px;
+  font-size: 16px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-mc-nether {
+  background: conic-gradient(from 0deg, #450a0a, #dc2626, #f97316, #facc15, #7f1d1d, #450a0a);
+  box-shadow: 0 0 0 2px #fb923c, 0 0 20px rgba(239, 68, 68, 0.8);
+}
+.frame-mc-nether::after {
+  content: '🔥';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 16px;
+  line-height: 1;
+  animation: fireworkPop 1.8s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-mc-end {
+  background: conic-gradient(from 45deg, #1e1b4b, #7e22ce, #e879f9, #fef08a, #581c87, #1e1b4b);
+  box-shadow: 0 0 0 2px #d8b4fe, 0 0 22px rgba(168, 85, 247, 0.82);
+}
+.frame-mc-end::after {
+  content: '👁️';
+  position: absolute;
+  top: -11px;
+  right: -8px;
+  font-size: 15px;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px #c084fc);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-mc-sift {
+  background: conic-gradient(from 0deg, #090d16, #0891b2, #22d3ee, #818cf8, #a5f3fc, #090d16);
+  box-shadow: 0 0 0 2px #67e8f9, 0 0 24px rgba(34, 211, 238, 0.88), 0 0 36px rgba(129, 140, 248, 0.55);
+}
+.frame-mc-sift::before {
+  content: '🌀';
+  position: absolute;
+  top: -12px;
+  left: -8px;
+  font-size: 15px;
+  line-height: 1;
+  animation: fireworkPop 2s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 3;
+}
+.frame-mc-sift::after {
+  content: '💠';
+  position: absolute;
+  bottom: -8px;
+  right: -8px;
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* --- Bordas Coleção Brawl Stars --- */
+.frame-bs-melodie {
+  background: conic-gradient(from 0deg, #ec4899, #f472b6, #a855f7, #38bdf8, #ec4899);
+  box-shadow: 0 0 0 2px #f9a8d4, 0 0 20px rgba(236, 72, 153, 0.8);
+}
+.frame-bs-melodie::after {
+  content: '🎵';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 16px;
+  line-height: 1;
+  animation: fireworkPop 1.6s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-bs-spike {
+  background: conic-gradient(from 0deg, #15803d, #22c55e, #84cc16, #f472b6, #16a34a, #15803d);
+  box-shadow: 0 0 0 2px #86efac, 0 0 18px rgba(34, 197, 94, 0.78);
+}
+.frame-bs-spike::after {
+  content: '🌵';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-bs-ruby {
+  background: conic-gradient(from 30deg, #881337, #e11d48, #fb7185, #fecdd3, #be123c, #881337);
+  box-shadow: 0 0 0 2px #fda4af, 0 0 20px rgba(225, 29, 72, 0.82);
+}
+.frame-bs-ruby::after {
+  content: '💎';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-bs-colette {
+  background: conic-gradient(from 0deg, #f472b6, #ffffff, #c084fc, #fb7185, #f472b6);
+  box-shadow: 0 0 0 2px #fbcfe8, 0 0 20px rgba(244, 114, 182, 0.78);
+}
+.frame-bs-colette::after {
+  content: '💖';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 15px;
+  line-height: 1;
+  animation: fireworkPop 1.5s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-bs-corvo {
+  background: conic-gradient(from 0deg, #09090b, #4c1d95, #22c55e, #581c87, #09090b);
+  box-shadow: 0 0 0 2px #a855f7, 0 0 22px rgba(34, 197, 94, 0.65), 0 0 26px rgba(126, 34, 206, 0.75);
+}
+.frame-bs-corvo::after {
+  content: '🗡️';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.frame-bs-rei {
+  background: conic-gradient(from 0deg, #fde047, #f59e0b, #7e22ce, #eab308, #fef08a, #fde047);
+  box-shadow: 0 0 0 2px #fef08a, 0 0 26px rgba(250, 204, 21, 0.9), 0 0 36px rgba(126, 34, 206, 0.55);
+}
+.frame-bs-rei::after {
+  content: '👑';
+  position: absolute;
+  top: -14px;
+  right: -7px;
+  font-size: 18px;
+  line-height: 1;
+  transform: rotate(12deg);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+  z-index: 3;
+}

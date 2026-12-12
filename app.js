@@ -1079,8 +1079,223 @@ const SHOP_AVATAR_FRAMES = [
     price: 130,
     cssClass: 'frame-fogos',
     desc: 'Anel multicolorido com faíscas e fogo de artifício animados.'
+  },
+  // Coleção Minecraft Alta Gama (desbloqueia título The Creator)
+  {
+    key: 'mc-overworld',
+    name: 'Minecraft: Overworld',
+    price: 500,
+    cssClass: 'frame-mc-overworld',
+    collection: 'minecraft',
+    mcVariant: 'overworld',
+    desc: 'Bloco de relva e terra pixelados com partículas de esmeralda. Desbloqueia The Creator.'
+  },
+  {
+    key: 'mc-nether',
+    name: 'Minecraft: Nether',
+    price: 650,
+    cssClass: 'frame-mc-nether',
+    collection: 'minecraft',
+    mcVariant: 'nether',
+    desc: 'Obsidiana e netherrack com veios de lava animada e brasas. Desbloqueia The Creator.'
+  },
+  {
+    key: 'mc-end',
+    name: 'Minecraft: The End',
+    price: 800,
+    cssClass: 'frame-mc-end',
+    collection: 'minecraft',
+    mcVariant: 'end',
+    desc: 'Pedra do End com energia púrpura do dragão e pérolas a orbitar. Desbloqueia The Creator.'
+  },
+  {
+    key: 'mc-sift',
+    name: 'Minecraft: Sift (Nova Dimensão)',
+    price: 950,
+    cssClass: 'frame-mc-sift',
+    collection: 'minecraft',
+    mcVariant: 'sift',
+    desc: 'Fenda dimensional turquesa e índigo com cristais etéreos animados. Desbloqueia The Creator.'
+  },
+  // Coleção Brawl Stars Lendária (desbloqueia THE KING e THE QUEEN)
+  {
+    key: 'bs-melodie',
+    name: 'Brawl Stars: Melodie',
+    price: 650,
+    cssClass: 'frame-bs-melodie',
+    collection: 'brawlstars',
+    desc: 'Aura pop magenta e neon com notas musicais a orbitar. Desbloqueia THE KING & THE QUEEN.'
+  },
+  {
+    key: 'bs-spike',
+    name: 'Brawl Stars: Spike',
+    price: 650,
+    cssClass: 'frame-bs-spike',
+    collection: 'brawlstars',
+    desc: 'Verde-cacto vibrante com espinhos dourados e flor rosa no topo. Desbloqueia THE KING & THE QUEEN.'
+  },
+  {
+    key: 'bs-ruby',
+    name: 'Brawl Stars: Ruby',
+    price: 750,
+    cssClass: 'frame-bs-ruby',
+    collection: 'brawlstars',
+    desc: 'Rubi carmesim lapidado com reflexos cristalinos multifacetados. Desbloqueia THE KING & THE QUEEN.'
+  },
+  {
+    key: 'bs-colette',
+    name: 'Brawl Stars: Colette',
+    price: 750,
+    cssClass: 'frame-bs-colette',
+    collection: 'brawlstars',
+    desc: 'Rosa-chiclete, branco e roxo com corações e diário a pulsar. Desbloqueia THE KING & THE QUEEN.'
+  },
+  {
+    key: 'bs-corvo',
+    name: 'Brawl Stars: Corvo',
+    price: 850,
+    cssClass: 'frame-bs-corvo',
+    collection: 'brawlstars',
+    desc: 'Plumas sombrias e aço negro com aura tóxica verde-veneno. Desbloqueia THE KING & THE QUEEN.'
+  },
+  {
+    key: 'bs-rei',
+    name: 'Brawl Stars: Rei',
+    price: 1000,
+    cssClass: 'frame-bs-rei',
+    collection: 'brawlstars',
+    desc: 'Ouro imperial e púrpura real com coroa cintilante no topo. Desbloqueia THE KING & THE QUEEN.'
   }
 ];
+
+const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end', 'mc-sift'];
+const BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-colette', 'bs-corvo', 'bs-rei'];
+
+const CREATOR_TAG_STYLES = [
+  { key: 'overworld', label: 'Overworld (Relva)', cssClass: 'badge-creator-overworld', icon: '🌿' },
+  { key: 'nether', label: 'Nether (Magma)', cssClass: 'badge-creator-nether', icon: '🔥' },
+  { key: 'end', label: 'The End (Dragão)', cssClass: 'badge-creator-end', icon: '👁️' },
+  { key: 'sift', label: 'Sift (Nova Dimensão)', cssClass: 'badge-creator-sift', icon: '🌀' }
+];
+
+function getUserCollectionStats(u = currentUser) {
+  const unlocked = new Set(getUnlockedFramesList(u));
+  const mcOwned = MINECRAFT_FRAME_KEYS.filter(k => unlocked.has(k));
+  const bsOwned = BRAWL_FRAME_KEYS.filter(k => unlocked.has(k));
+  return {
+    unlocked,
+    mcOwned,
+    bsOwned,
+    hasBrawlTitle: bsOwned.length >= 1,
+    hasCreatorTitle: mcOwned.length >= 1,
+    canCustomizeCreatorVariant: mcOwned.length >= 3
+  };
+}
+
+function resolveCreatorVariantForUser(u = currentUser) {
+  const stats = getUserCollectionStats(u);
+  const chosenFrame = String(u?.avatar_frame || 'auto').toLowerCase().replace(/^frame-/, '');
+  const savedVar = String(u?.creator_tag_variant || 'auto').toLowerCase();
+
+  if (stats.canCustomizeCreatorVariant && ['overworld', 'nether', 'end', 'sift'].includes(savedVar)) {
+    return savedVar;
+  }
+  if (chosenFrame.startsWith('mc-')) {
+    const v = chosenFrame.slice(3);
+    if (['overworld', 'nether', 'end', 'sift'].includes(v)) return v;
+  }
+  if (stats.mcOwned.length > 0) {
+    const lastOwned = stats.mcOwned[stats.mcOwned.length - 1];
+    return lastOwned.slice(3);
+  }
+  return 'overworld';
+}
+
+function getCreatorBadgeClass(u = currentUser) {
+  const variant = resolveCreatorVariantForUser(u);
+  return `badge-creator-${variant}`;
+}
+
+function getAvailableTitleOptionsForUser(u = currentUser) {
+  const stats = getUserCollectionStats(u);
+  const parts = parseUserRoleParts(u || {});
+  const opts = [
+    {
+      key: 'auto',
+      label: 'Automática (Cargo)',
+      previewText: parts.displayRole || 'Caloiro',
+      badgeClass: getRoleBadgeClass(parts.displayRole || 'Caloiro'),
+      desc: 'Mostra automaticamente o teu cargo/nível atual.'
+    },
+    {
+      key: 'none',
+      label: 'Nenhuma tag',
+      previewText: 'Sem tag',
+      badgeClass: 'badge-none-preview',
+      desc: 'Oculta a tag de título junto ao teu nome.'
+    }
+  ];
+
+  if (parts.specialRole) {
+    opts.push({
+      key: `special:${parts.specialRole}`,
+      label: parts.specialRole,
+      previewText: parts.specialRole,
+      badgeClass: parts.specialRole === 'The Premier' ? 'badge-premier' : 'badge-stubiest',
+      desc: 'Título especial atribuído pela administração.'
+    });
+  }
+
+  if (stats.hasBrawlTitle) {
+    opts.push({
+      key: 'THE KING',
+      label: 'THE KING',
+      previewText: '👑 THE KING',
+      badgeClass: 'badge-the-king',
+      desc: 'Exclusivo de colecionador Brawl Stars.'
+    });
+    opts.push({
+      key: 'THE QUEEN',
+      label: 'THE QUEEN',
+      previewText: '💎 THE QUEEN',
+      badgeClass: 'badge-the-queen',
+      desc: 'Exclusivo rosa cristal de colecionador Brawl Stars.'
+    });
+  }
+
+  if (stats.hasCreatorTitle) {
+    opts.push({
+      key: 'The Creator',
+      label: 'The Creator',
+      previewText: '⛏️ The Creator',
+      badgeClass: getCreatorBadgeClass(u),
+      desc: stats.canCustomizeCreatorVariant
+        ? 'Desbloqueado! Com 3+ bordas Minecraft podes escolher o estilo abaixo.'
+        : 'Acompanha a cor da tua borda Minecraft (3+ bordas desbloqueiam escolha livre).'
+    });
+  }
+
+  return opts;
+}
+
+function resolveUserPrimaryTitleBadge(u) {
+  const rawChoice = String(u?.active_title || 'auto').trim();
+  const stats = getUserCollectionStats(u);
+
+  if (rawChoice === 'none') {
+    return { mode: 'none', text: '', cssClass: '' };
+  }
+  if (rawChoice === 'THE KING' && stats.hasBrawlTitle) {
+    return { mode: 'custom', text: '👑 THE KING', cssClass: 'badge-the-king' };
+  }
+  if (rawChoice === 'THE QUEEN' && stats.hasBrawlTitle) {
+    return { mode: 'custom', text: '💎 THE QUEEN', cssClass: 'badge-the-queen' };
+  }
+  if (rawChoice === 'The Creator' && stats.hasCreatorTitle) {
+    return { mode: 'custom', text: '⛏️ The Creator', cssClass: getCreatorBadgeClass(u) };
+  }
+  return { mode: 'auto', text: '', cssClass: '' };
+}
 
 function getRoleRank(role) {
   const norm = normalizeRole(role);
@@ -1741,6 +1956,13 @@ function buildMemberCardHTML(u, isPreview = false) {
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong>${escapeHTML(u.name || 'Estudante')}</strong>
               ${(() => {
+                const resolvedTitle = resolveUserPrimaryTitleBadge(u);
+                if (resolvedTitle.mode === 'none') {
+                  return '';
+                }
+                if (resolvedTitle.mode === 'custom') {
+                  return `<span class="badge badge-sm ${resolvedTitle.cssClass}">${escapeHTML(resolvedTitle.text)}</span>`;
+                }
                 const p = parseUserRoleParts(u);
                 const badges = [];
                 if (p.specialRole) {
@@ -1859,6 +2081,7 @@ function applyBannerPreview(bannerUrl) {
 function selectProfileFrameCard(frameKey) {
   const frameInput = document.getElementById('prof-avatar-frame');
   if (frameInput) frameInput.value = frameKey;
+  renderProfileTitlesGrid();
   renderProfileFramesGrid();
   updateProfilePreview();
 }
@@ -1882,6 +2105,114 @@ function toggleLockedThemesView() {
   if (wrap) wrap.classList.toggle('hidden', !showLockedProfileThemes);
   if (btn) btn.textContent = showLockedProfileThemes ? 'Ocultar por comprar' : 'Ver por comprar';
   renderProfileThemeCards();
+}
+
+function selectProfileTitleOption(titleKey) {
+  const input = document.getElementById('prof-active-title');
+  if (input) input.value = titleKey;
+  renderProfileTitlesGrid();
+  updateProfilePreview();
+}
+
+function selectCreatorTagVariant(variantKey) {
+  const input = document.getElementById('prof-creator-variant');
+  if (input) input.value = variantKey;
+  renderProfileTitlesGrid();
+  updateProfilePreview();
+}
+
+function renderProfileTitlesGrid() {
+  const grid = document.getElementById('profile-titles-grid');
+  const varWrap = document.getElementById('profile-creator-variant-wrap');
+  const varGrid = document.getElementById('profile-creator-variants-grid');
+  if (!grid || !currentUser) return;
+
+  const selectedTitle = document.getElementById('prof-active-title')?.value || currentUser.active_title || 'auto';
+  const selectedVariant = document.getElementById('prof-creator-variant')?.value || currentUser.creator_tag_variant || 'auto';
+  const draftFrame = document.getElementById('prof-avatar-frame')?.value || currentUser.avatar_frame || 'auto';
+
+  const draftUser = {
+    ...currentUser,
+    avatar_frame: draftFrame,
+    active_title: selectedTitle,
+    creator_tag_variant: selectedVariant
+  };
+
+  const stats = getUserCollectionStats(draftUser);
+  const options = getAvailableTitleOptionsForUser(draftUser);
+
+  grid.innerHTML = options.map(opt => {
+    const isSelected = selectedTitle === opt.key;
+    return `
+      <div class="theme-card-option ${isSelected ? 'selected' : ''}" onclick="selectProfileTitleOption('${escapeHTML(opt.key)}')">
+        <div class="frame-card-preview-box" style="min-height:54px;">
+          <span class="badge badge-sm ${opt.badgeClass}" style="margin:0; font-size:12px; padding:4px 10px;">${escapeHTML(opt.previewText)}</span>
+          ${isSelected ? '<span class="theme-card-pill active">✓ Ativa</span>' : ''}
+        </div>
+        <div class="theme-card-body">
+          <strong>${escapeHTML(opt.label)}</strong>
+          <span>${escapeHTML(opt.desc)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const lockedHints = [];
+  if (!stats.hasBrawlTitle) {
+    lockedHints.push(`
+      <div class="theme-card-option locked" style="opacity:0.78; cursor:default;">
+        <div class="frame-card-preview-box" style="min-height:54px; gap:6px; flex-wrap:wrap;">
+          <span class="badge badge-sm badge-the-king" style="margin:0;">👑 THE KING</span>
+          <span class="badge badge-sm badge-the-queen" style="margin:0;">💎 THE QUEEN</span>
+          <span class="theme-card-pill price">🔒 Brawl Stars</span>
+        </div>
+        <div class="theme-card-body">
+          <strong>THE KING / THE QUEEN</strong>
+          <span>Compra qualquer borda Brawl Stars abaixo para desbloquear estes dois títulos exclusivos.</span>
+        </div>
+      </div>
+    `);
+  }
+  if (!stats.hasCreatorTitle) {
+    lockedHints.push(`
+      <div class="theme-card-option locked" style="opacity:0.78; cursor:default;">
+        <div class="frame-card-preview-box" style="min-height:54px;">
+          <span class="badge badge-sm badge-creator-overworld" style="margin:0;">⛏️ The Creator</span>
+          <span class="theme-card-pill price">🔒 Minecraft</span>
+        </div>
+        <div class="theme-card-body">
+          <strong>The Creator</strong>
+          <span>Compra qualquer borda Minecraft abaixo para desbloquear este título dinâmico.</span>
+        </div>
+      </div>
+    `);
+  }
+  if (lockedHints.length > 0) {
+    grid.innerHTML += lockedHints.join('');
+  }
+
+  if (varWrap && varGrid) {
+    if (stats.hasCreatorTitle && stats.canCustomizeCreatorVariant && selectedTitle === 'The Creator') {
+      varWrap.classList.remove('hidden');
+      const activeVar = resolveCreatorVariantForUser(draftUser);
+      varGrid.innerHTML = CREATOR_TAG_STYLES.map(st => {
+        const isVarSel = activeVar === st.key;
+        return `
+          <div class="theme-card-option ${isVarSel ? 'selected' : ''}" onclick="selectCreatorTagVariant('${st.key}')">
+            <div class="frame-card-preview-box" style="min-height:48px;">
+              <span class="badge badge-sm ${st.cssClass}" style="margin:0;">${st.icon} The Creator</span>
+              ${isVarSel ? '<span class="theme-card-pill active">✓ Ativo</span>' : ''}
+            </div>
+            <div class="theme-card-body">
+              <strong>${escapeHTML(st.label)}</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      varWrap.classList.add('hidden');
+    }
+  }
 }
 
 function renderProfileFramesGrid() {
@@ -2035,6 +2366,9 @@ function updateProfilePreview() {
   const draft = {
     email: currentUser.email,
     role: currentUser.role,
+    unlocked_frames: currentUser.unlocked_frames || [],
+    active_title: document.getElementById('prof-active-title')?.value || currentUser.active_title || 'auto',
+    creator_tag_variant: document.getElementById('prof-creator-variant')?.value || currentUser.creator_tag_variant || 'auto',
     name: document.getElementById('prof-name')?.value.trim() || currentUser.name,
     avatar_url: document.getElementById('prof-avatar-url')?.value.trim() || '',
     avatar_frame: document.getElementById('prof-avatar-frame')?.value || 'auto',
@@ -2059,8 +2393,18 @@ function updateProfilePreview() {
   if (heroName) heroName.textContent = draft.name;
   const heroBadge = document.getElementById('app-hero-role-badge');
   if (heroBadge) {
-    heroBadge.textContent = draft.role || 'Caloiro';
-    heroBadge.className = `badge badge-sm ${getRoleBadgeClass(draft.role)}`;
+    const resolvedHero = resolveUserPrimaryTitleBadge(draft);
+    if (resolvedHero.mode === 'none') {
+      heroBadge.classList.add('hidden');
+    } else if (resolvedHero.mode === 'custom') {
+      heroBadge.classList.remove('hidden');
+      heroBadge.textContent = resolvedHero.text;
+      heroBadge.className = `badge badge-sm ${resolvedHero.cssClass}`;
+    } else {
+      heroBadge.classList.remove('hidden');
+      heroBadge.textContent = draft.role || 'Caloiro';
+      heroBadge.className = `badge badge-sm ${getRoleBadgeClass(draft.role)}`;
+    }
   }
   const heroSub = document.getElementById('app-hero-sub');
   if (heroSub) {
@@ -2096,7 +2440,12 @@ function loadProfileForm() {
   const bannerEl = document.getElementById('prof-banner-url');
   if (bannerEl) bannerEl.value = bannerVal;
   applyBannerPreview(bannerVal);
+  const activeTitleEl = document.getElementById('prof-active-title');
+  if (activeTitleEl) activeTitleEl.value = currentUser.active_title || 'auto';
+  const creatorVarEl = document.getElementById('prof-creator-variant');
+  if (creatorVarEl) creatorVarEl.value = currentUser.creator_tag_variant || 'auto';
   syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
+  renderProfileTitlesGrid();
   renderProfileFramesGrid();
   document.getElementById('prof-name').value = currentUser.name || '';
   document.getElementById('prof-university').value = currentUser.university || '';
@@ -2125,6 +2474,8 @@ async function saveUserProfile(e) {
   const newAvatarUrl = document.getElementById('prof-avatar-url').value.trim();
   const newBannerUrl = (document.getElementById('prof-banner-url')?.value || '').trim();
   const newAvatarFrame = document.getElementById('prof-avatar-frame')?.value || 'auto';
+  const newActiveTitle = document.getElementById('prof-active-title')?.value || 'auto';
+  const newCreatorVariant = document.getElementById('prof-creator-variant')?.value || 'auto';
   const newUniversity = document.getElementById('prof-university').value.trim();
   const newYear = document.getElementById('prof-year').value;
   const newCourse = document.getElementById('prof-course').value.trim() || 'Ensino Superior';
@@ -2142,25 +2493,36 @@ async function saveUserProfile(e) {
 
   if (!newName) return;
 
-  const { error } = await sb
+  const updatePayload = {
+    name: newName,
+    cosmetic_theme: newCosmetic,
+    avatar_url: newAvatarUrl,
+    banner_url: newBannerUrl,
+    avatar_frame: newAvatarFrame,
+    active_title: newActiveTitle,
+    creator_tag_variant: newCreatorVariant,
+    university: newUniversity,
+    academic_year: newYear,
+    course: newCourse,
+    status_text: newStatus,
+    skills: newSkills,
+    bio: newBio,
+    discord_tag: newDiscord,
+    github_url: newGithub,
+    linkedin_url: newLinkedin
+  };
+
+  let { error } = await sb
     .from('profiles')
-    .update({
-      name: newName,
-      cosmetic_theme: newCosmetic,
-      avatar_url: newAvatarUrl,
-      banner_url: newBannerUrl,
-      avatar_frame: newAvatarFrame,
-      university: newUniversity,
-      academic_year: newYear,
-      course: newCourse,
-      status_text: newStatus,
-      skills: newSkills,
-      bio: newBio,
-      discord_tag: newDiscord,
-      github_url: newGithub,
-      linkedin_url: newLinkedin
-    })
+    .update(updatePayload)
     .eq('id', currentUser.id);
+
+  if (error && (String(error.message || '').includes('active_title') || String(error.message || '').includes('creator_tag_variant'))) {
+    delete updatePayload.active_title;
+    delete updatePayload.creator_tag_variant;
+    const retryRes = await sb.from('profiles').update(updatePayload).eq('id', currentUser.id);
+    error = retryRes.error;
+  }
 
   if (error) {
     const msg = String(error.message || '');
@@ -2190,6 +2552,14 @@ async function saveUserProfile(e) {
   currentUser.avatar_url = newAvatarUrl;
   currentUser.banner_url = newBannerUrl;
   currentUser.avatar_frame = newAvatarFrame;
+  currentUser.active_title = newActiveTitle;
+  currentUser.creator_tag_variant = newCreatorVariant;
+  try {
+    localStorage.setItem(`stub-title-meta-${currentUser.email}`, JSON.stringify({
+      active_title: newActiveTitle,
+      creator_tag_variant: newCreatorVariant
+    }));
+  } catch {}
   currentUser.university = newUniversity;
   applyCosmeticTheme(newCosmetic);
   currentUser.academic_year = newYear;
@@ -2698,6 +3068,12 @@ async function fetchProfiles() {
       const localSavedBanner = (() => { try { return localStorage.getItem(localBannerKey) || ''; } catch { return ''; } })();
       currentUser.banner_url = (me.banner_url && String(me.banner_url).trim()) || localSavedBanner || '';
       currentUser.avatar_frame = me.avatar_frame || 'auto';
+      let localTitleMeta = {};
+      try {
+        localTitleMeta = JSON.parse(localStorage.getItem(`stub-title-meta-${currentUser.email}`) || '{}');
+      } catch {}
+      currentUser.active_title = me.active_title || localTitleMeta.active_title || 'auto';
+      currentUser.creator_tag_variant = me.creator_tag_variant || localTitleMeta.creator_tag_variant || 'auto';
       currentUser.unlocked_frames = Array.isArray(me.unlocked_frames) ? me.unlocked_frames : [];
       currentUser.unlocked_themes = Array.isArray(me.unlocked_themes) ? me.unlocked_themes : [];
       if (!isThemeUnlocked(currentUser.cosmetic_theme, currentUser)) {
@@ -3690,6 +4066,7 @@ async function buyAvatarFrame(frameKey) {
   const shopItem = SHOP_AVATAR_FRAMES.find(f => f.key === frameKey);
   if (!shopItem) return;
   await buyShopFrame(frameKey, shopItem.price);
+  if (typeof renderProfileTitlesGrid === 'function') renderProfileTitlesGrid();
   renderProfileFramesGrid();
   syncProfileFrameSelectOptions(frameKey);
   updateProfilePreview();

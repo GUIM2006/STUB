@@ -108,3 +108,7 @@ end;
 $$;
 
 grant execute on function public.transfer_stub_coins(text, bigint, text) to authenticated;
+
+-- v40: Títulos exclusivos desbloqueáveis (THE KING, THE QUEEN, The Creator) e preferência de tag
+alter table public.profiles add column if not exists active_title text default 'auto';
+alter table public.profiles add column if not exists creator_tag_variant text default 'auto';

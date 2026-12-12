@@ -160,7 +160,9 @@ async function handleAuth(e) {
       coins: Number(prof.coins ?? 50),
       avatar_frame: prof.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : [],
+      active_title: prof.active_title || 'auto',
+      creator_tag_variant: prof.creator_tag_variant || 'auto'
         };
         navigate('app');
       } else {
@@ -203,7 +205,9 @@ async function handleAuth(e) {
       coins: Number(prof.coins ?? 50),
       avatar_frame: prof.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : [],
+      active_title: prof.active_title || 'auto',
+      creator_tag_variant: prof.creator_tag_variant || 'auto'
     };
     navigate('app');
   } finally {
@@ -245,7 +249,9 @@ async function restoreSessionOnLoad() {
       coins: Number(prof?.coins ?? 50),
       avatar_frame: prof?.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof?.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_themes: Array.isArray(prof?.unlocked_themes) ? prof.unlocked_themes : []
+      unlocked_themes: Array.isArray(prof?.unlocked_themes) ? prof.unlocked_themes : [],
+      active_title: prof?.active_title || 'auto',
+      creator_tag_variant: prof?.creator_tag_variant || 'auto'
     };
     navigate('app');
   } catch (err) {
