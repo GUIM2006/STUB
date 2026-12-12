@@ -259,6 +259,37 @@
             <div class="card"><span class="stat-label">Membros Ativos</span><div id="stat-users" class="stat-val">0</div></div>
             <div class="card"><span class="stat-label">As Tuas StubCoins</span><div id="stat-coins" class="stat-val">🪙 50</div></div>
           </div>
+
+          <div class="stats-grid mt-16">
+            <div class="card"><span class="stat-label">Grupos de Estudo</span><div id="stat-groups" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">O Teu Cargo</span><div id="stat-role" class="stat-val" style="font-size:18px; line-height:1.4;">Caloiro</div></div>
+            <div class="card"><span class="stat-label">Os Teus Materiais</span><div id="stat-my-materials" class="stat-val">0</div></div>
+            <div class="card"><span class="stat-label">Os Teus Tópicos</span><div id="stat-my-forum" class="stat-val">0</div></div>
+          </div>
+
+          <div class="form-row-2 mt-16">
+            <div class="card">
+              <div class="app-card-head">
+                <div>
+                  <h3>📚 Últimos Materiais</h3>
+                  <p class="section-sub">Adicionados recentemente à comunidade.</p>
+                </div>
+                <button type="button" onclick="switchTab('materiais')" class="btn btn-outline btn-xs">Ver todos</button>
+              </div>
+              <div id="painel-recent-materials" class="stack-list mt-12"></div>
+            </div>
+
+            <div class="card">
+              <div class="app-card-head">
+                <div>
+                  <h3>💬 Últimos Tópicos do Fórum</h3>
+                  <p class="section-sub">Discussões mais recentes.</p>
+                </div>
+                <button type="button" onclick="switchTab('forum')" class="btn btn-outline btn-xs">Ver fórum</button>
+              </div>
+              <div id="painel-recent-forum" class="stack-list mt-12"></div>
+            </div>
+          </div>
         </section>
 
         <!-- TAB: MATERIAIS -->
@@ -519,7 +550,22 @@
           </div>
 
           <div class="card mt-16">
-            <h3 class="admin-subtitle">📜 Histórico de Transações</h3>
+            <div class="app-card-head" style="flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 class="admin-subtitle" style="margin:0;">📜 Histórico de Transações</h3>
+                <p id="tx-history-subtitle" class="section-sub">Os teus movimentos recentes de StubCoins.</p>
+              </div>
+              <div id="admin-tx-controls" class="header-actions hidden" style="flex-wrap:wrap;">
+                <select id="admin-tx-filter-type" class="input" style="width:auto; padding:6px 10px; font-size:12px;" onchange="renderCoinTransactions()">
+                  <option value="all">Todas as transações</option>
+                  <option value="transfer">Transferências</option>
+                  <option value="shop">Loja (Temas/Bordas)</option>
+                  <option value="admin">Ajustes / Recompensas</option>
+                </select>
+                <input type="text" id="admin-tx-search" class="input" style="width:190px; padding:6px 10px; font-size:12px;" placeholder="Pesquisar email, nome..." oninput="renderCoinTransactions()" />
+              </div>
+            </div>
+            <div id="admin-tx-summary" class="mt-12"></div>
             <div id="coin-transactions-list" class="stack-list mt-16"></div>
           </div>
         </section>
@@ -612,26 +658,40 @@
               <!-- SEGMENTO 1: ESTILO, AVATAR, BORDA & TEMAS -->
               <div id="prof-seg-visual" class="prof-seg-panel">
                 <div class="card mb-16">
-                  <div class="app-card-head">
+                  <div class="app-card-head" style="flex-wrap:wrap; gap:10px;">
                     <div>
                       <h3>🖼️ Bordas de Avatar</h3>
-                      <p class="section-sub">Escolhe entre as bordas desbloqueadas ou compra novas com StubCoins no mesmo estilo dos temas.</p>
+                      <p class="section-sub">Apenas as bordas que já tens desbloqueadas. Podes ver ou comprar outras à parte.</p>
                     </div>
-                    <span id="prof-frame-coins-badge" class="coin-pill">🪙 50</span>
+                    <div class="header-actions">
+                      <button type="button" id="toggle-locked-frames-btn" onclick="toggleLockedFramesView()" class="btn btn-outline btn-xs">Ver por comprar</button>
+                      <span id="prof-frame-coins-badge" class="coin-pill">🪙 50</span>
+                    </div>
                   </div>
                   <input type="hidden" id="prof-avatar-frame" value="auto" />
                   <div id="profile-frames-grid" class="theme-cards-grid mt-16"></div>
+                  <div id="profile-locked-frames-wrap" class="hidden mt-16">
+                    <div class="section-sub" style="margin-bottom:10px;"><strong>Bordas por desbloquear</strong></div>
+                    <div id="profile-locked-frames-grid" class="theme-cards-grid"></div>
+                  </div>
                 </div>
 
                 <div class="card">
-                  <div class="app-card-head">
+                  <div class="app-card-head" style="flex-wrap:wrap; gap:10px;">
                     <div>
                       <h3>✨ Temas Visuais da App</h3>
-                      <p class="section-sub">Temas bloqueados podem ser comprados aqui diretamente com as tuas StubCoins.</p>
+                      <p class="section-sub">Apenas os temas que já compraste/desbloqueaste. Podes consultar os restantes à parte.</p>
                     </div>
-                    <span id="prof-theme-coins-badge" class="coin-pill">🪙 50</span>
+                    <div class="header-actions">
+                      <button type="button" id="toggle-locked-themes-btn" onclick="toggleLockedThemesView()" class="btn btn-outline btn-xs">Ver por comprar</button>
+                      <span id="prof-theme-coins-badge" class="coin-pill">🪙 50</span>
+                    </div>
                   </div>
                   <div id="profile-themes-grid" class="theme-cards-grid mt-16"></div>
+                  <div id="profile-locked-themes-wrap" class="hidden mt-16">
+                    <div class="section-sub" style="margin-bottom:10px;"><strong>Temas por desbloquear</strong></div>
+                    <div id="profile-locked-themes-grid" class="theme-cards-grid"></div>
+                  </div>
                 </div>
               </div>
 

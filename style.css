@@ -810,11 +810,23 @@ header.site-header {
   .members-grid { grid-template-columns: repeat(2, 1fr); }
 }
 .member-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
 }
+
+.member-card-banner {
+  height: 68px;
+  margin: -20px -20px 12px -20px;
+  background: linear-gradient(120deg, rgba(124, 58, 237, 0.24), rgba(79, 70, 229, 0.16));
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--border);
+}
+
 .member-card-top {
   display: flex;
   align-items: flex-start;
@@ -1854,4 +1866,42 @@ header.site-header {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
+}
+
+.admin-tx-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.admin-tx-stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.admin-tx-stat span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted-fg);
+}
+
+.admin-tx-stat strong {
+  display: block;
+  font-size: 15px;
+  margin-top: 2px;
+  color: var(--fg);
+}
+
+.painel-mini-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
 }

@@ -412,6 +412,64 @@ async function refreshAllData() {
   await renderActiveChat();
 }
 
+
+function renderDashboardWidgets() {
+  if (!currentUser) return;
+  const meLower = (currentUser.email || '').trim().toLowerCase();
+
+  const groupsEl = document.getElementById('stat-groups');
+  if (groupsEl) groupsEl.textContent = String(allGroups.length);
+
+  const roleEl = document.getElementById('stat-role');
+  if (roleEl) roleEl.textContent = currentUser.role || 'Estudante';
+
+  const myMatsEl = document.getElementById('stat-my-materials');
+  if (myMatsEl) {
+    const mineCount = allMaterials.filter(m => (m.author_email || '').trim().toLowerCase() === meLower).length;
+    myMatsEl.textContent = String(mineCount);
+  }
+
+  const myForumEl = document.getElementById('stat-my-forum');
+  if (myForumEl) {
+    const myTopicsCount = allForumPosts.filter(p => (p.author_email || '').trim().toLowerCase() === meLower).length;
+    myForumEl.textContent = String(myTopicsCount);
+  }
+
+  const recentMatsBox = document.getElementById('painel-recent-materials');
+  if (recentMatsBox) {
+    if (!allMaterials.length) {
+      recentMatsBox.innerHTML = `<div class="empty-state" style="padding:14px;">Ainda não há materiais adicionados.</div>`;
+    } else {
+      recentMatsBox.innerHTML = allMaterials.slice(0, 3).map(m => `
+        <div class="painel-mini-item">
+          <div style="min-width:0;">
+            <strong>${escapeHTML(m.title || 'Material')}</strong>
+            <div style="font-size:11px; color:var(--muted-fg);">${escapeHTML(m.subject || 'Geral')} · ${escapeHTML(m.author || 'Estudante')}</div>
+          </div>
+          <span class="badge badge-sm">${escapeHTML(m.subject || 'Drive')}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  const recentForumBox = document.getElementById('painel-recent-forum');
+  if (recentForumBox) {
+    if (!allForumPosts.length) {
+      recentForumBox.innerHTML = `<div class="empty-state" style="padding:14px;">Ainda não há tópicos no fórum.</div>`;
+    } else {
+      recentForumBox.innerHTML = allForumPosts.slice(0, 3).map(p => `
+        <div class="painel-mini-item">
+          <div style="min-width:0;">
+            <strong>${escapeHTML(p.title || 'Tópico')}</strong>
+            <div style="font-size:11px; color:var(--muted-fg);">${escapeHTML(p.category || 'Geral')} · ${escapeHTML(p.author || 'Estudante')}</div>
+          </div>
+          <span class="badge badge-sm">👍 ${Number(p.votes ?? 0)}</span>
+        </div>
+      `).join('');
+    }
+  }
+}
+
 function switchTab(tabId) {
   document.querySelectorAll('.app-tab').forEach(el => el.classList.add('hidden'));
   const targetTab = document.getElementById(`tab-${tabId}`);
@@ -1005,26 +1063,84 @@ function renderCoinTransactions() {
   const listEl = document.getElementById('coin-transactions-list');
   if (!listEl || !currentUser) return;
 
+  const isAdm = Boolean(isUserAdmin());
   const me = currentUser.email.toLowerCase();
-  const mineOrAdmin = allCoinTransactions.filter(tx => {
-    if (isUserAdmin()) return true;
+  const adminControls = document.getElementById('admin-tx-controls');
+  const summaryEl = document.getElementById('admin-tx-summary');
+  const subtitleEl = document.getElementById('tx-history-subtitle');
+
+  if (adminControls) adminControls.classList.toggle('hidden', !isAdm);
+  if (subtitleEl) {
+    subtitleEl.textContent = isAdm
+      ? 'Visão global de todas as transações da plataforma (administrador).'
+      : 'Os teus movimentos recentes de StubCoins.';
+  }
+
+  let baseList = allCoinTransactions.filter(tx => {
+    if (isAdm) return true;
     const s = (tx.sender_email || '').toLowerCase();
     const r = (tx.recipient_email || '').toLowerCase();
     return s === me || r === me;
   });
 
-  if (mineOrAdmin.length === 0) {
+  if (isAdm && summaryEl) {
+    const totalVolume = baseList.reduce((acc, tx) => acc + Math.abs(Number(tx.amount || 0)), 0);
+    const transferCount = baseList.filter(tx => String(tx.tx_type || '').toLowerCase().includes('transfer') || String(tx.tx_type || '').toLowerCase().includes('send')).length;
+    const shopCount = baseList.filter(tx => {
+      const t = String(tx.tx_type || '').toLowerCase();
+      return t.includes('shop') || t.includes('theme') || t.includes('frame') || t.includes('buy');
+    }).length;
+    summaryEl.innerHTML = `
+      <div class="admin-tx-summary-grid">
+        <div class="admin-tx-stat"><span>Total de Registos</span><strong>${baseList.length}</strong></div>
+        <div class="admin-tx-stat"><span>Volume Movimentado</span><strong>🪙 ${totalVolume}</strong></div>
+        <div class="admin-tx-stat"><span>Transferências</span><strong>${transferCount}</strong></div>
+        <div class="admin-tx-stat"><span>Compras na Loja</span><strong>${shopCount}</strong></div>
+      </div>
+    `;
+  } else if (summaryEl) {
+    summaryEl.innerHTML = '';
+  }
+
+  if (isAdm) {
+    const typeFilter = document.getElementById('admin-tx-filter-type')?.value || 'all';
+    const searchQ = normalizeTextSimple(document.getElementById('admin-tx-search')?.value || '');
+
+    if (typeFilter !== 'all') {
+      baseList = baseList.filter(tx => {
+        const t = String(tx.tx_type || '').toLowerCase();
+        const desc = String(tx.description || '').toLowerCase();
+        if (typeFilter === 'transfer') return t.includes('transfer') || t.includes('send') || desc.includes('envi');
+        if (typeFilter === 'shop') return t.includes('shop') || t.includes('theme') || t.includes('frame') || t.includes('buy') || desc.includes('tema') || desc.includes('borda');
+        if (typeFilter === 'admin') return !t.includes('transfer') && !t.includes('send') && !t.includes('shop') && !t.includes('theme') && !t.includes('frame') && !t.includes('buy');
+        return true;
+      });
+    }
+
+    if (searchQ) {
+      baseList = baseList.filter(tx => {
+        const s = (tx.sender_email || '').toLowerCase();
+        const r = (tx.recipient_email || '').toLowerCase();
+        const sName = getProfileNameByEmail(s);
+        const rName = getProfileNameByEmail(r);
+        const hay = `${tx.description || ''} ${tx.tx_type || ''} ${s} ${r} ${sName} ${rName}`;
+        return normalizeTextSimple(hay).includes(searchQ);
+      });
+    }
+  }
+
+  if (baseList.length === 0) {
     listEl.innerHTML = `<div class="empty-state">Ainda não existem transações registadas.</div>`;
     return;
   }
 
-  listEl.innerHTML = mineOrAdmin.map(tx => {
+  listEl.innerHTML = baseList.map(tx => {
     const s = (tx.sender_email || '').toLowerCase();
     const r = (tx.recipient_email || '').toLowerCase();
-    const isOutgoing = s === me && r !== me;
     const amt = Number(tx.amount || 0);
-    const displayAmt = isOutgoing && amt > 0 ? `-🪙 ${amt}` : (amt < 0 ? `-🪙 ${Math.abs(amt)}` : `+🪙 ${amt}`);
-    const isNegative = (isOutgoing && amt > 0) || amt < 0;
+    const isOutgoing = !isAdm && s === me && r !== me;
+    const isNegative = isOutgoing || amt < 0;
+    const displayAmt = isNegative ? `-🪙 ${Math.abs(amt)}` : `+🪙 ${Math.abs(amt)}`;
     const dateStr = tx.created_at
       ? new Date(tx.created_at).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
       : '';
@@ -1032,10 +1148,11 @@ function renderCoinTransactions() {
     return `
       <div class="tx-item">
         <div>
-          <strong>${escapeHTML(tx.description || tx.tx_type)}</strong>
+          <strong>${escapeHTML(tx.description || tx.tx_type || 'Movimento')}</strong>
           <div style="font-size:11px; color:var(--muted-fg);">
-            ${s ? `De: ${escapeHTML(getProfileNameByEmail(s))}` : ''}
-            ${r ? ` · Para: ${escapeHTML(getProfileNameByEmail(r))}` : ''}
+            ${tx.tx_type ? `<span class="badge badge-sm" style="margin-right:4px;">${escapeHTML(tx.tx_type)}</span>` : ''}
+            ${s ? `De: <strong>${escapeHTML(getProfileNameByEmail(s))}</strong>` : ''}
+            ${r ? ` · Para: <strong>${escapeHTML(getProfileNameByEmail(r))}</strong>` : ''}
             ${dateStr ? ` · ${escapeHTML(dateStr)}` : ''}
           </div>
         </div>
@@ -1118,9 +1235,15 @@ function buildMemberCardHTML(u, isPreview = false) {
   const statusText = (u.status_text || '').trim();
   const uniAndYear = [u.university, u.academic_year].filter(Boolean).join(' · ');
 
+  const safeBanner = isValidHttpUrl(u.banner_url) ? u.banner_url : '';
+  const bannerStyle = safeBanner
+    ? `background-image: linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.35)), url('${escapeHTML(safeBanner)}');`
+    : '';
+
   return `
     <div class="card member-card">
       <div>
+        <div class="member-card-banner" style="${bannerStyle}"></div>
         <div class="member-card-top">
           <div class="avatar-circle ${getAvatarFrameClass(u)}"><div class="avatar-inner">${renderAvatarContent(u)}</div></div>
           <div style="min-width:0; flex:1;">
@@ -1247,8 +1370,30 @@ function selectProfileFrameCard(frameKey) {
   updateProfilePreview();
 }
 
+let showLockedProfileFrames = false;
+let showLockedProfileThemes = false;
+
+function toggleLockedFramesView() {
+  showLockedProfileFrames = !showLockedProfileFrames;
+  const wrap = document.getElementById('profile-locked-frames-wrap');
+  const btn = document.getElementById('toggle-locked-frames-btn');
+  if (wrap) wrap.classList.toggle('hidden', !showLockedProfileFrames);
+  if (btn) btn.textContent = showLockedProfileFrames ? 'Ocultar por comprar' : 'Ver por comprar';
+  renderProfileFramesGrid();
+}
+
+function toggleLockedThemesView() {
+  showLockedProfileThemes = !showLockedProfileThemes;
+  const wrap = document.getElementById('profile-locked-themes-wrap');
+  const btn = document.getElementById('toggle-locked-themes-btn');
+  if (wrap) wrap.classList.toggle('hidden', !showLockedProfileThemes);
+  if (btn) btn.textContent = showLockedProfileThemes ? 'Ocultar por comprar' : 'Ver por comprar';
+  renderProfileThemeCards();
+}
+
 function renderProfileFramesGrid() {
   const grid = document.getElementById('profile-frames-grid');
+  const lockedGrid = document.getElementById('profile-locked-frames-grid');
   if (!grid || !currentUser) return;
 
   const myCoins = Number(currentUser.coins ?? 50);
@@ -1295,7 +1440,7 @@ function renderProfileFramesGrid() {
     });
   }
 
-  grid.innerHTML = cards.map(item => {
+  const renderFrameCard = (item) => {
     const isSelected = selectedFrame === item.key;
     const canAfford = myCoins >= item.price;
     return `
@@ -1308,7 +1453,7 @@ function renderProfileFramesGrid() {
             ? '<span class="theme-card-pill active">✓ Ativa</span>'
             : !item.owned
               ? `<span class="theme-card-pill price">🔒 🪙 ${item.price}</span>`
-              : '<span class="theme-card-pill owned">Disponível</span>'}
+              : '<span class="theme-card-pill owned">Comprada</span>'}
         </div>
         <div class="theme-card-body">
           <strong>${escapeHTML(item.name)}</strong>
@@ -1321,11 +1466,21 @@ function renderProfileFramesGrid() {
         </div>
       </div>
     `;
-  }).join('');
+  };
+
+  const ownedCards = cards.filter(c => c.owned);
+  const lockedCards = cards.filter(c => !c.owned);
+  grid.innerHTML = ownedCards.map(renderFrameCard).join('');
+  if (lockedGrid) {
+    lockedGrid.innerHTML = lockedCards.length
+      ? lockedCards.map(renderFrameCard).join('')
+      : `<div class="empty-state">Já tens todas as bordas disponíveis!</div>`;
+  }
 }
 
 function renderProfileThemeCards() {
   const grid = document.getElementById('profile-themes-grid');
+  const lockedGrid = document.getElementById('profile-locked-themes-grid');
   if (!grid || !currentUser) return;
 
   const unlocked = new Set(getUnlockedThemesList(currentUser));
@@ -1335,7 +1490,7 @@ function renderProfileThemeCards() {
   const badgeEl = document.getElementById('prof-theme-coins-badge');
   if (badgeEl) badgeEl.textContent = `🪙 ${myCoins}`;
 
-  grid.innerHTML = COSMETIC_THEMES_CATALOG.map(theme => {
+  const renderThemeCard = (theme) => {
     const isOwned = unlocked.has(theme.key);
     const isSelected = selectedTheme === theme.key;
     const canAfford = myCoins >= theme.price;
@@ -1347,7 +1502,7 @@ function renderProfileThemeCards() {
           ${isSelected
             ? `<span class="theme-card-pill active">✓ Ativo</span>`
             : isOwned
-              ? `<span class="theme-card-pill owned">Desbloqueado</span>`
+              ? `<span class="theme-card-pill owned">Comprado</span>`
               : `<span class="theme-card-pill price">🔒 🪙 ${theme.price}</span>`}
         </div>
         <div class="theme-card-body">
@@ -1361,7 +1516,16 @@ function renderProfileThemeCards() {
         </div>
       </div>
     `;
-  }).join('');
+  };
+
+  const ownedThemes = COSMETIC_THEMES_CATALOG.filter(t => unlocked.has(t.key));
+  const lockedThemes = COSMETIC_THEMES_CATALOG.filter(t => !unlocked.has(t.key));
+  grid.innerHTML = ownedThemes.map(renderThemeCard).join('');
+  if (lockedGrid) {
+    lockedGrid.innerHTML = lockedThemes.length
+      ? lockedThemes.map(renderThemeCard).join('')
+      : `<div class="empty-state">Já tens todos os temas disponíveis!</div>`;
+  }
 }
 
 function selectOwnedProfileTheme(themeKey) {
@@ -1575,6 +1739,7 @@ async function fetchMaterials() {
 
 function renderMaterials() {
   if (document.getElementById('stat-materiais')) document.getElementById('stat-materiais').textContent = allMaterials.length;
+  renderDashboardWidgets();
   const container = document.getElementById('materials-list');
 
   if (allMaterials.length === 0) {
@@ -1711,6 +1876,7 @@ function clearForumSearch() {
 
 function renderForum() {
   if (document.getElementById('stat-forum')) document.getElementById('stat-forum').textContent = allForumPosts.length;
+  renderDashboardWidgets();
   const container = document.getElementById('forum-list');
 
   const searchInput = document.getElementById('forum-search');
@@ -2009,6 +2175,7 @@ async function fetchProfiles() {
 function renderUsers() {
   const activeProfiles = allProfiles.filter(u => !u.banned);
   if (document.getElementById('stat-users')) document.getElementById('stat-users').textContent = activeProfiles.length;
+  renderDashboardWidgets();
 
   const memberSearchInput = document.getElementById('members-search');
   const memberRoleFilter = document.getElementById('members-role-filter');
@@ -2484,6 +2651,7 @@ async function fetchGroups() {
     } else if (activeGroupId && !allGroups.some(g => Number(g.id) === Number(activeGroupId))) {
       activeGroupId = allGroups[0]?.id || null;
     }
+    renderDashboardWidgets();
   }
 }
 
@@ -2813,9 +2981,10 @@ function renderConversationsList() {
     let filteredGroups = [...allGroups];
     if (onlyMyAdminGroups) {
       filteredGroups = filteredGroups.filter(g => {
+        const isGeneralGroup = !Boolean(g.is_private);
         const isCreator = (g.created_by || '').trim().toLowerCase() === meLower;
         const isMember = Array.isArray(g.members) && g.members.some(m => (m.member_email || '').trim().toLowerCase() === meLower);
-        return isCreator || isMember;
+        return isGeneralGroup || isCreator || isMember;
       });
     }
     if (queryNorm) {
@@ -2932,9 +3101,14 @@ async function renderActiveChat() {
     subEl.textContent = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
 
     const me = (currentUser.email || '').trim().toLowerCase();
-    const canManage = isUserAdmin() || (grp.created_by || '').trim().toLowerCase() === me;
+    const isCreator = Boolean(grp.created_by) && (grp.created_by || '').trim().toLowerCase() === me;
+    const isAdm = Boolean(isUserAdmin());
+    const canManage = isAdm || isCreator;
+    const canDelete = isAdm || isCreator;
     membersBtn.classList.toggle('hidden', !canManage);
-    delGroupBtn.classList.toggle('hidden', !canManage);
+    delGroupBtn.classList.toggle('hidden', !canDelete);
+    if (!canDelete) delGroupBtn.setAttribute('aria-hidden', 'true');
+    else delGroupBtn.removeAttribute('aria-hidden');
     input.disabled = false;
     submitBtn.disabled = false;
 
