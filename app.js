@@ -136,6 +136,24 @@ const COSMETIC_THEMES_CATALOG = [
     desc: 'Índigo cósmico com estrelas e brilho violeta profundo.',
     previewGradient: 'linear-gradient(110deg, #312e81, #6d28d9, #db2777)',
     particles: ['✨', '⭐', '🪐', '💫']
+  },
+  {
+    key: 'stub-minecraft',
+    name: 'stub. × Minecraft',
+    icon: '⛏️',
+    price: 550,
+    desc: 'Tema da plataforma inspirado em blocos, esmeraldas, dimensões e redstone.',
+    previewGradient: 'linear-gradient(110deg, #16a34a, #06b6d4, #7e22ce)',
+    particles: ['⛏️', '🌿', '💎', '🔥', '🌀']
+  },
+  {
+    key: 'stub-brawlstars',
+    name: 'stub. × Brawl Stars',
+    icon: '⭐',
+    price: 600,
+    desc: 'Tema da plataforma inspirado no Starr Park, troféus, gemas e arena.',
+    previewGradient: 'linear-gradient(110deg, #f59e0b, #ec4899, #8b5cf6)',
+    particles: ['🏆', '💎', '⭐', '🎵', '🌵']
   }
 ];
 
