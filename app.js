@@ -496,7 +496,12 @@ function switchTab(tabId) {
 }
 
 function toggleModal(id) {
-  document.getElementById(id).classList.toggle('hidden');
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.parentElement !== document.body) {
+    document.body.appendChild(el);
+  }
+  el.classList.toggle('hidden');
 }
 
 function teardownRealtime() {
@@ -1235,9 +1240,10 @@ function buildMemberCardHTML(u, isPreview = false) {
   const statusText = (u.status_text || '').trim();
   const uniAndYear = [u.university, u.academic_year].filter(Boolean).join(' · ');
 
-  const safeBanner = isValidHttpUrl(u.banner_url) ? u.banner_url : '';
+  const rawBanner = (u.banner_url || '').trim();
+  const safeBanner = isImageAvatarUrl(rawBanner) ? rawBanner : '';
   const bannerStyle = safeBanner
-    ? `background-image: linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.35)), url('${escapeHTML(safeBanner)}');`
+    ? `background-image: linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.35)), url("${safeBanner.replace(/"/g, '&quot;')}"); background-size: cover; background-position: center;`
     : '';
 
   return `
@@ -1323,7 +1329,7 @@ function handleBannerFileUpload(e) {
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
-      const maxW = 920;
+      const maxW = 720;
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -1331,7 +1337,7 @@ function handleBannerFileUpload(e) {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const bannerEl = document.getElementById('prof-banner-url');
-      if (bannerEl) bannerEl.value = canvas.toDataURL('image/jpeg', 0.82);
+      if (bannerEl) bannerEl.value = canvas.toDataURL('image/jpeg', 0.72);
       updateProfilePreview();
     };
     img.src = String(ev.target?.result || '');
@@ -1670,7 +1676,12 @@ async function saveUserProfile(e) {
     .eq('id', currentUser.id);
 
   if (error) {
-    alert('Erro ao guardar perfil: ' + error.message);
+    const msg = String(error.message || '');
+    if (msg.toLowerCase().includes('banner_url')) {
+      alert('A coluna banner_url ainda não existe na tabela profiles no Supabase. Executa o SQL de atualização do banner no SQL Editor do Supabase.');
+    } else {
+      alert('Erro ao guardar perfil: ' + error.message);
+    }
     return;
   }
 
