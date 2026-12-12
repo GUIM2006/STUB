@@ -1472,6 +1472,9 @@ async function handleTransferCoins(e) {
     p_note: note
   });
 
+  if (rpcErr) {
+    console.warn('RPC transfer_stub_coins indisponível ou com erro:', rpcErr.message);
+  }
   if (!rpcErr && rpcData && typeof rpcData === 'object') {
     if (!rpcData.ok) {
       errEl.textContent = rpcData.error || 'Não foi possível concluir a transferência.';
@@ -1517,8 +1520,8 @@ async function handleTransferCoins(e) {
     // Reverte o débito do remetente se não conseguiu creditar o destinatário
     await sb.from('profiles').update({ coins: myCoins }).eq('id', currentUser.id);
     errEl.textContent =
-      'Não foi possível creditar o destinatário na base de dados (RLS bloqueou a atualização de outro perfil). ' +
-      'Executa o SQL da v39.3 no Supabase SQL Editor para ativar transfer_stub_coins.';
+      `Não foi possível concluir a transferência para outro utilizador (${rpcErr?.message || 'sem permissão RLS no perfil do destinatário'}). ` +
+      `Executa o SQL da v39.4 no Supabase SQL Editor para ativar transfer_stub_coins.`;
     errEl.classList.remove('hidden');
     return;
   }

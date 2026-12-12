@@ -722,7 +722,7 @@ create policy "group_members_delete_policy" on public.group_members
 -- Função segura para transferir StubCoins entre utilizadores sem bloqueio RLS no perfil do destinatário
 create or replace function public.transfer_stub_coins(
   p_recipient_email text,
-  p_amount int,
+  p_amount bigint,
   p_note text default ''
 )
 returns jsonb
@@ -803,4 +803,4 @@ begin
 end;
 $$;
 
-grant execute on function public.transfer_stub_coins(text, int, text) to authenticated;
+grant execute on function public.transfer_stub_coins(text, bigint, text) to authenticated;
