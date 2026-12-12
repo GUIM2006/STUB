@@ -1242,14 +1242,14 @@ function buildMemberCardHTML(u, isPreview = false) {
 
   const rawBanner = (u.banner_url || '').trim();
   const safeBanner = isImageAvatarUrl(rawBanner) ? rawBanner : '';
-  const bannerStyle = safeBanner
-    ? `background-image: linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.35)), url("${safeBanner.replace(/"/g, '&quot;')}"); background-size: cover; background-position: center;`
+  const bannerImgHtml = safeBanner
+    ? `<img src="${escapeHTML(safeBanner)}" alt="Banner de ${escapeHTML(u.name || 'Estudante')}" class="member-card-banner-img" />`
     : '';
 
   return `
     <div class="card member-card">
       <div>
-        <div class="member-card-banner" style="${bannerStyle}"></div>
+        <div class="member-card-banner">${bannerImgHtml}</div>
         <div class="member-card-top">
           <div class="avatar-circle ${getAvatarFrameClass(u)}"><div class="avatar-inner">${renderAvatarContent(u)}</div></div>
           <div style="min-width:0; flex:1;">

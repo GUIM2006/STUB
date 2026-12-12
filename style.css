@@ -824,12 +824,19 @@ header.site-header {
 }
 
 .member-card-banner {
-  height: 68px;
+  position: relative;
+  height: 76px;
   margin: -20px -20px 12px -20px;
   background: linear-gradient(120deg, rgba(124, 58, 237, 0.24), rgba(79, 70, 229, 0.16));
-  background-size: cover;
-  background-position: center;
   border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.member-card-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .member-card-top {
