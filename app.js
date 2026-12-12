@@ -258,18 +258,6 @@ let pendingReportPayload = null;
 let highlightedTargetId = null;
 let realtimeChannel = null;
 
-const SIMPLE_SAMPLE_MATERIAL = {
-  title: 'Guia Rápido — Derivadas e Integrais',
-  subject: 'Análise Matemática I',
-  link: 'https://drive.google.com/drive/my-drive',
-  description: 'Exemplo de registo com ligação direta a um ficheiro ou pasta do Google Drive.'
-};
-
-const SIMPLE_SAMPLE_FORUM = {
-  title: 'Como organizar resumos por cadeira no Google Drive?',
-  body: 'Exemplo simples de tópico no fórum para colocar questões e responder aos colegas.'
-};
-
 // Navegação
 function handleLogoClick(e) {
   if (e) e.preventDefault();
@@ -505,7 +493,13 @@ function toggleModal(id) {
   el.classList.toggle('hidden');
 }
 
+let liveSyncTimer = null;
+
 function teardownRealtime() {
+  if (liveSyncTimer) {
+    clearInterval(liveSyncTimer);
+    liveSyncTimer = null;
+  }
   if (realtimeChannel && typeof sb.removeChannel === 'function') {
     sb.removeChannel(realtimeChannel);
     realtimeChannel = null;
@@ -519,7 +513,7 @@ function setupRealtimeSubscriptions() {
   teardownRealtime();
 
   realtimeChannel = sb
-    .channel('stub-realtime-sync')
+    .channel('stub-realtime-sync-' + Date.now())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
       await fetchProfiles();
       renderConversationsList();
@@ -530,8 +524,8 @@ function setupRealtimeSubscriptions() {
         applyBannerPreview(bInput?.value || bannerVal);
       }
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => {
-      fetchMaterials();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, async () => {
+      await fetchMaterials();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_posts' }, () => {
       fetchForum();
@@ -577,6 +571,13 @@ function setupRealtimeSubscriptions() {
       }
     })
     .subscribe();
+
+  liveSyncTimer = setInterval(async () => {
+    if (!currentUser || document.hidden) return;
+    try {
+      await Promise.all([fetchMaterials(), fetchProfiles()]);
+    } catch (_) {}
+  }, 8000);
 }
 
 // =========================================================
@@ -1771,7 +1772,7 @@ function renderMaterials() {
   const container = document.getElementById('materials-list');
 
   if (allMaterials.length === 0) {
-    container.innerHTML = `<div class="empty-state">Ainda não existem materiais registados. Clica em <strong>"+ Adicionar material"</strong> para inserir um link do Google Drive ou em <strong>"Carregar exemplo simples"</strong>.</div>`;
+    container.innerHTML = `<div class="empty-state">Ainda não existem materiais registados. Clica em <strong>"+ Adicionar material"</strong> para inserir um link do Google Drive.</div>`;
     return;
   }
 
@@ -1862,25 +1863,6 @@ async function deleteMaterial(id) {
     return;
   }
   await fetchMaterials();
-}
-
-async function loadSampleContent() {
-  if (allMaterials.length === 0) {
-    await sb.from('materials').insert({
-      ...SIMPLE_SAMPLE_MATERIAL,
-      author: currentUser.name,
-      author_email: currentUser.email
-    });
-  }
-  if (allForumPosts.length === 0) {
-    await sb.from('forum_posts').insert({
-      ...SIMPLE_SAMPLE_FORUM,
-      author: currentUser.name,
-      author_email: currentUser.email,
-      votes: 1
-    });
-  }
-  await Promise.all([fetchMaterials(), fetchForum()]);
 }
 
 // =========================================================
@@ -2218,8 +2200,14 @@ async function fetchProfiles() {
       currentUser.discord_tag = me.discord_tag || '';
       currentUser.github_url = me.github_url || '';
       currentUser.linkedin_url = me.linkedin_url || '';
+      const prevRole = currentUser.role;
       currentUser.role = normalizeRole(me.role);
       syncUserHeaderUI();
+      if (prevRole !== currentUser.role) {
+        if (typeof syncProfileFrameSelectOptions === 'function') syncProfileFrameSelectOptions();
+        if (typeof renderProfileFramesGrid === 'function') renderProfileFramesGrid();
+        if (typeof updateProfilePreview === 'function') updateProfilePreview();
+      }
       if (!wasAdmin && isUserAdmin()) {
         fetchReports();
         fetchGroups();
