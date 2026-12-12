@@ -963,6 +963,32 @@
     </div>
   </div>
 
+  <!-- MODAL: RECORTAR FOTO DE PERFIL / BANNER -->
+  <div id="modal-image-crop" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-lg">
+      <h3 class="modal-title" id="crop-modal-title">Ajustar e Recortar Imagem</h3>
+      <p class="section-sub mb-14" id="crop-modal-sub">Arrasta a imagem para escolher a área visível e ajusta o zoom.</p>
+      <div id="crop-stage-wrap" class="crop-stage-wrap">
+        <div id="crop-viewport" class="crop-viewport">
+          <img id="crop-target-img" alt="Pré-visualização de recorte" draggable="false" />
+          <div class="crop-grid-overlay"></div>
+        </div>
+      </div>
+      <div class="crop-controls mt-16">
+        <label for="crop-zoom-range" style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+          <span>🔍 Zoom / Escala</span>
+          <span id="crop-zoom-label">100%</span>
+        </label>
+        <input type="range" id="crop-zoom-range" min="100" max="300" step="5" value="100" oninput="updateCropZoomFromSlider(this.value)" style="width:100%;" />
+      </div>
+      <div class="modal-actions mt-16">
+        <button type="button" onclick="cancelImageCrop()" class="btn btn-outline">Cancelar</button>
+        <button type="button" onclick="resetImageCrop()" class="btn btn-outline">Repor</button>
+        <button type="button" onclick="applyImageCrop()" class="btn btn-primary">✓ Aplicar recorte</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONTEXTO COMPLETO DA DENÚNCIA (ADMIN) -->
   <div id="modal-report-context" class="modal-backdrop hidden">
     <div class="modal-card modal-card-lg">

@@ -197,28 +197,225 @@ function renderAvatarContent(u) {
   return escapeHTML(getInitials(u.name));
 }
 
+let cropState = {
+  mode: 'avatar', // 'avatar' | 'banner'
+  img: null,
+  src: '',
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  dragging: false,
+  startX: 0,
+  startY: 0,
+  baseScale: 1,
+  viewW: 240,
+  viewH: 240
+};
+
+function getCropViewportMetrics(mode, natW, natH) {
+  const isBanner = mode === 'banner';
+  const viewW = isBanner ? Math.min(520, Math.max(240, (document.getElementById('crop-stage-wrap')?.clientWidth || 520) - 32)) : 240;
+  const viewH = isBanner ? Math.round(viewW / 3.4) : 240;
+  const coverScale = Math.max(viewW / Math.max(1, natW), viewH / Math.max(1, natH));
+  return { viewW, viewH, coverScale };
+}
+
+function renderCropTransform() {
+  const imgEl = document.getElementById('crop-target-img');
+  const vpEl = document.getElementById('crop-viewport');
+  if (!imgEl || !vpEl || !cropState.img) return;
+
+  const scale = cropState.baseScale * cropState.zoom;
+  const drawW = cropState.img.width * scale;
+  const drawH = cropState.img.height * scale;
+
+  const minX = Math.min(0, cropState.viewW - drawW);
+  const minY = Math.min(0, cropState.viewH - drawH);
+  cropState.offsetX = Math.max(minX, Math.min(0, cropState.offsetX));
+  cropState.offsetY = Math.max(minY, Math.min(0, cropState.offsetY));
+
+  imgEl.style.width = `${drawW}px`;
+  imgEl.style.height = `${drawH}px`;
+  imgEl.style.transform = `translate(${cropState.offsetX}px, ${cropState.offsetY}px)`;
+}
+
+function resetImageCrop() {
+  if (!cropState.img) return;
+  const { viewW, viewH, coverScale } = getCropViewportMetrics(cropState.mode, cropState.img.width, cropState.img.height);
+  cropState.viewW = viewW;
+  cropState.viewH = viewH;
+  cropState.baseScale = coverScale;
+  cropState.zoom = 1;
+  const drawW = cropState.img.width * coverScale;
+  const drawH = cropState.img.height * coverScale;
+  cropState.offsetX = (viewW - drawW) / 2;
+  cropState.offsetY = (viewH - drawH) / 2;
+
+  const slider = document.getElementById('crop-zoom-range');
+  const label = document.getElementById('crop-zoom-label');
+  if (slider) slider.value = '100';
+  if (label) label.textContent = '100%';
+  renderCropTransform();
+}
+
+function updateCropZoomFromSlider(val) {
+  if (!cropState.img) return;
+  const pct = Math.max(100, Math.min(300, Number(val || 100)));
+  const newZoom = pct / 100;
+  const centerX = (cropState.viewW / 2 - cropState.offsetX) / (cropState.baseScale * cropState.zoom);
+  const centerY = (cropState.viewH / 2 - cropState.offsetY) / (cropState.baseScale * cropState.zoom);
+  cropState.zoom = newZoom;
+  cropState.offsetX = cropState.viewW / 2 - centerX * (cropState.baseScale * cropState.zoom);
+  cropState.offsetY = cropState.viewH / 2 - centerY * (cropState.baseScale * cropState.zoom);
+
+  const label = document.getElementById('crop-zoom-label');
+  if (label) label.textContent = `${pct}%`;
+  renderCropTransform();
+}
+
+function bindCropDragEvents() {
+  const vp = document.getElementById('crop-viewport');
+  if (!vp || vp.dataset.boundDrag === '1') return;
+  vp.dataset.boundDrag = '1';
+
+  const onDown = (clientX, clientY) => {
+    cropState.dragging = true;
+    cropState.startX = clientX - cropState.offsetX;
+    cropState.startY = clientY - cropState.offsetY;
+  };
+  const onMove = (clientX, clientY) => {
+    if (!cropState.dragging) return;
+    cropState.offsetX = clientX - cropState.startX;
+    cropState.offsetY = clientY - cropState.startY;
+    renderCropTransform();
+  };
+  const onUp = () => {
+    cropState.dragging = false;
+  };
+
+  vp.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onUp);
+
+  vp.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      onDown(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (cropState.dragging && e.touches.length === 1) {
+      onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', onUp);
+
+  vp.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const slider = document.getElementById('crop-zoom-range');
+    const cur = Number(slider?.value || 100);
+    const next = Math.max(100, Math.min(300, cur + (e.deltaY < 0 ? 10 : -10)));
+    if (slider) slider.value = String(next);
+    updateCropZoomFromSlider(next);
+  }, { passive: false });
+}
+
+function openImageCropper(mode, dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    cropState.mode = mode;
+    cropState.img = img;
+    cropState.src = dataUrl;
+
+    const titleEl = document.getElementById('crop-modal-title');
+    const subEl = document.getElementById('crop-modal-sub');
+    const vpEl = document.getElementById('crop-viewport');
+    const imgEl = document.getElementById('crop-target-img');
+
+    const isBanner = mode === 'banner';
+    if (titleEl) titleEl.textContent = isBanner ? '🖼️ Recortar Banner do Perfil (~3.4:1)' : '📷 Recortar Foto de Perfil';
+    if (subEl) subEl.textContent = isBanner
+      ? 'Arrasta a imagem horizontal/verticalmente e usa o zoom para escolher o enquadramento do banner.'
+      : 'Arrasta a foto para centrar o rosto ou detalhe pretendido e ajusta o zoom.';
+
+    if (vpEl) {
+      vpEl.classList.toggle('is-banner', isBanner);
+      vpEl.classList.toggle('is-avatar', !isBanner);
+    }
+    if (imgEl) imgEl.src = dataUrl;
+
+    const modalEl = document.getElementById('modal-image-crop');
+    if (modalEl && modalEl.classList.contains('hidden')) {
+      toggleModal('modal-image-crop');
+    }
+    bindCropDragEvents();
+    requestAnimationFrame(() => resetImageCrop());
+  };
+  img.src = dataUrl;
+}
+
+function cancelImageCrop() {
+  const modalEl = document.getElementById('modal-image-crop');
+  if (modalEl && !modalEl.classList.contains('hidden')) {
+    toggleModal('modal-image-crop');
+  }
+  const f1 = document.getElementById('prof-avatar-file');
+  const f2 = document.getElementById('prof-banner-file');
+  if (f1) f1.value = '';
+  if (f2) f2.value = '';
+}
+
+function applyImageCrop() {
+  if (!cropState.img) return;
+  const isBanner = cropState.mode === 'banner';
+  const outW = isBanner ? 720 : 220;
+  const outH = isBanner ? Math.round(outW * (cropState.viewH / Math.max(1, cropState.viewW))) : 220;
+
+  const scale = cropState.baseScale * cropState.zoom;
+  const sx = Math.max(0, (-cropState.offsetX) / scale);
+  const sy = Math.max(0, (-cropState.offsetY) / scale);
+  const sWidth = Math.min(cropState.img.width - sx, cropState.viewW / scale);
+  const sHeight = Math.min(cropState.img.height - sy, cropState.viewH / scale);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(
+    cropState.img,
+    sx,
+    sy,
+    Math.max(1, sWidth),
+    Math.max(1, sHeight),
+    0,
+    0,
+    outW,
+    outH
+  );
+
+  const croppedDataUrl = canvas.toDataURL('image/jpeg', isBanner ? 0.75 : 0.85);
+  if (isBanner) {
+    const bannerEl = document.getElementById('prof-banner-url');
+    if (bannerEl) bannerEl.value = croppedDataUrl;
+    applyBannerPreview(croppedDataUrl);
+  } else {
+    const avatarEl = document.getElementById('prof-avatar-url');
+    if (avatarEl) avatarEl.value = croppedDataUrl;
+  }
+
+  updateProfilePreview();
+  const modalEl = document.getElementById('modal-image-crop');
+  if (modalEl && !modalEl.classList.contains('hidden')) {
+    toggleModal('modal-image-crop');
+  }
+}
+
 function handleAvatarFileUpload(e) {
   const file = e.target.files?.[0];
   if (!file) return;
-
   const reader = new FileReader();
   reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const size = 160;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      const minSide = Math.min(img.width, img.height);
-      const sx = (img.width - minSide) / 2;
-      const sy = (img.height - minSide) / 2;
-      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      document.getElementById('prof-avatar-url').value = dataUrl;
-      updateProfilePreview();
-    };
-    img.src = String(ev.target?.result || '');
+    const rawUrl = String(ev.target?.result || '');
+    if (rawUrl) openImageCropper('avatar', rawUrl);
   };
   reader.readAsDataURL(file);
 }
@@ -1383,20 +1580,8 @@ function handleBannerFileUpload(e) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 720;
-      const scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const bannerEl = document.getElementById('prof-banner-url');
-      if (bannerEl) bannerEl.value = canvas.toDataURL('image/jpeg', 0.72);
-      updateProfilePreview();
-    };
-    img.src = String(ev.target?.result || '');
+    const rawUrl = String(ev.target?.result || '');
+    if (rawUrl) openImageCropper('banner', rawUrl);
   };
   reader.readAsDataURL(file);
 }
