@@ -5,10 +5,48 @@
 const SUPABASE_URL = 'https://gqzyeublrgwwkuezbhbi.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5C4Ql-sbN7DkL7uQKjoW-Q_EtIXipIO';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
 let authMode = 'login';
 let currentUser = null;
+
+function createFallbackSupabaseClient() {
+  const emptyPromise = Promise.resolve({ data: null, error: { message: 'Sem ligação ao Supabase (rede/DNS bloqueada).' } });
+  const listPromise = Promise.resolve({ data: [], error: null });
+  const maybeSinglePromise = Promise.resolve({ data: null, error: null });
+  const chain = {
+    select: () => chain,
+    insert: () => chain,
+    update: () => chain,
+    upsert: () => chain,
+    delete: () => chain,
+    eq: () => chain,
+    neq: () => chain,
+    ilike: () => chain,
+    order: () => chain,
+    limit: () => listPromise,
+    single: () => maybeSinglePromise,
+    maybeSingle: () => maybeSinglePromise,
+    then: (res, rej) => listPromise.then(res, rej)
+  };
+  return {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      signUp: async () => emptyPromise,
+      signInWithPassword: async () => emptyPromise,
+      signOut: async () => ({ error: null }),
+      updateUser: async () => emptyPromise
+    },
+    from: () => chain,
+    channel: () => ({
+      on: function () { return this; },
+      subscribe: function () { return this; }
+    }),
+    removeChannel: () => {}
+  };
+}
+
+const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : createFallbackSupabaseClient();
 
 function setAuthMode(mode) {
   authMode = mode;

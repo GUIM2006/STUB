@@ -1813,14 +1813,7 @@ function renderForum() {
             <p style="margin:6px 0;">${escapeHTML(f.body)}</p>
             <span style="font-size:12px; color:var(--muted-fg);">
               Colocada por <strong>${escapeHTML(f.author)}</strong> · ${replies.length} resposta(s)
-              · <button type="button" class="report-btn" onclick="openReportModal({
-                target_type: 'forum_post',
-                target_id: '${escapeHTML(f.id)}',
-                forum_post_id: ${f.id},
-                reported_author: '${escapeHTML(f.author)}',
-                reported_email: '${escapeHTML(f.author_email)}',
-                snippet: '${escapeHTML(f.title + ': ' + f.body)}'
-              })">🚨 Reportar</button>
+              · <button type="button" class="report-btn" onclick="reportForumPostById(${f.id})">🚨 Reportar</button>
             </span>
           </div>
           <div style="display:flex; gap:6px; height:fit-content;">
@@ -1935,6 +1928,19 @@ async function replyForum(e, postId) {
 async function deleteForumReply(replyId) {
   await sb.from('forum_replies').delete().eq('id', replyId);
   await fetchForum();
+}
+
+function reportForumPostById(postId) {
+  const f = allForumPosts.find(p => Number(p.id) === Number(postId));
+  if (!f) return;
+  openReportModal({
+    target_type: 'forum_post',
+    target_id: String(f.id),
+    forum_post_id: f.id,
+    reported_author: f.author || 'Utilizador',
+    reported_email: f.author_email || '',
+    snippet: `${f.title || ''}: ${f.body || ''}`
+  });
 }
 
 async function deleteForumPost(postId) {
@@ -2457,8 +2463,22 @@ async function fetchGroups() {
     .select('*')
     .order('created_at', { ascending: true });
 
+  const { data: membersRows } = await sb
+    .from('group_members')
+    .select('*');
+
   if (!error && Array.isArray(data)) {
-    allGroups = data;
+    const byGroup = {};
+    if (Array.isArray(membersRows)) {
+      for (const m of membersRows) {
+        if (!byGroup[m.group_id]) byGroup[m.group_id] = [];
+        byGroup[m.group_id].push(m);
+      }
+    }
+    allGroups = data.map(g => ({
+      ...g,
+      members: byGroup[g.id] || []
+    }));
     if (allGroups.length > 0 && !activeGroupId) {
       activeGroupId = allGroups[0].id;
     } else if (activeGroupId && !allGroups.some(g => Number(g.id) === Number(activeGroupId))) {
