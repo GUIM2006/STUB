@@ -104,7 +104,7 @@ async function handleAuth(e) {
       coins: Number(prof.coins ?? 50),
       avatar_frame: prof.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
         };
         navigate('app');
       } else {
@@ -141,7 +141,7 @@ async function handleAuth(e) {
       coins: Number(prof.coins ?? 50),
       avatar_frame: prof.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
     };
     navigate('app');
   } finally {
@@ -173,11 +173,10 @@ async function restoreSessionOnLoad() {
       bio: prof.bio || '',
       role: (prof.role || 'Estudante').trim(),
       banned: false,
-    coins: 50,
       coins: Number(prof.coins ?? 50),
       avatar_frame: prof.avatar_frame || 'auto',
       unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : [],
-      unlocked_frames: Array.isArray(prof.unlocked_frames) ? prof.unlocked_frames : []
+      unlocked_themes: Array.isArray(prof.unlocked_themes) ? prof.unlocked_themes : []
     };
     navigate('app');
   } else {

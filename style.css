@@ -1362,3 +1362,397 @@ header.site-header {
   cursor: default;
   box-shadow: inset 0 0 0 2px rgba(139, 92, 246, 0.35);
 }
+
+
+/* =========================================================
+   MELHORIAS: FÓRUM PESQUISA, PERFIL ESTILO APP & NOVOS TEMAS
+   ========================================================= */
+.forum-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.forum-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+}
+.forum-search-icon {
+  position: absolute;
+  left: 12px;
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0.75;
+}
+.forum-search-input {
+  padding-left: 36px;
+  padding-right: 36px;
+}
+#forum-search-clear {
+  position: absolute;
+  right: 6px;
+}
+
+/* Perfil Estilo App PWA */
+.app-profile-shell {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.app-profile-hero {
+  padding: 0;
+  overflow: hidden;
+}
+.app-profile-cover {
+  height: 112px;
+  background-image: var(--gradient-brand);
+  position: relative;
+}
+.app-profile-hero-body {
+  padding: 0 22px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: -42px;
+  position: relative;
+}
+.app-profile-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.app-hero-avatar {
+  width: 84px !important;
+  height: 84px !important;
+  font-size: 28px;
+}
+.app-hero-avatar .avatar-inner {
+  font-size: 28px;
+  border-width: 3px;
+}
+.app-avatar-cam-btn {
+  position: absolute;
+  bottom: 0;
+  right: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease;
+}
+.app-avatar-cam-btn:hover {
+  transform: scale(1.08);
+}
+.app-profile-identity {
+  flex: 1;
+  min-width: 210px;
+  padding-top: 44px;
+}
+.app-profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app-hero-name {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.app-hero-sub {
+  font-size: 13px;
+  color: var(--muted-fg);
+  margin-top: 2px;
+}
+.app-profile-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app-profile-segments {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 6px;
+  border-radius: 16px;
+}
+@media (min-width: 640px) {
+  .app-profile-segments {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.prof-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted-fg);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.prof-seg-btn:hover {
+  background: var(--muted);
+  color: var(--fg);
+}
+.prof-seg-btn.active {
+  background-image: var(--gradient-brand);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(124, 58, 237, 0.55);
+}
+
+.app-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.emoji-quick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.emoji-pill-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+.emoji-pill-btn:hover {
+  transform: scale(1.1);
+}
+
+.theme-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 560px) {
+  .theme-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 780px) {
+  .theme-cards-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.theme-card-option {
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+.theme-card-option:hover {
+  transform: translateY(-2px);
+}
+.theme-card-option.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22);
+}
+.theme-card-option.locked {
+  cursor: default;
+}
+.theme-card-banner {
+  height: 62px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+}
+.theme-card-icon {
+  font-size: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+}
+.theme-card-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+.theme-card-pill.active {
+  background: #10b981;
+}
+.theme-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.theme-card-body strong {
+  font-size: 14px;
+}
+.theme-card-body span {
+  font-size: 12px;
+  color: var(--muted-fg);
+  line-height: 1.4;
+}
+
+.app-profile-savebar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 20;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px -10px rgba(15, 10, 30, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Loja de Temas na aba StubCoins */
+.shop-themes-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 680px) {
+  .shop-themes-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.shop-theme-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+.shop-theme-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Novos Temas Cosméticos */
+[data-cosmetic="ocean"] {
+  --primary: #0284c7;
+  --secondary: #e0f2fe;
+  --secondary-fg: #075985;
+  --gradient-brand: linear-gradient(110deg, #0284c7, #06b6d4, #2dd4bf);
+}
+[data-theme="dark"][data-cosmetic="ocean"] {
+  --bg: #08121c;
+  --card: #0f1e2e;
+  --muted: #15283d;
+  --border: #1e3a57;
+  --secondary: #122d47;
+  --secondary-fg: #7dd3fc;
+  --chat-bg: #0b1724;
+}
+
+[data-cosmetic="forest"] {
+  --primary: #059669;
+  --secondary: #d1fae5;
+  --secondary-fg: #065f46;
+  --gradient-brand: linear-gradient(110deg, #059669, #10b981, #84cc16);
+}
+[data-theme="dark"][data-cosmetic="forest"] {
+  --bg: #091410;
+  --card: #10211a;
+  --muted: #162e24;
+  --border: #204234;
+  --secondary: #133326;
+  --secondary-fg: #6ee7b7;
+  --chat-bg: #0c1a14;
+}
+
+[data-cosmetic="sunset"] {
+  --primary: #ea580c;
+  --secondary: #ffedd5;
+  --secondary-fg: #9a3412;
+  --gradient-brand: linear-gradient(110deg, #f97316, #fb7185, #facc15);
+}
+[data-theme="dark"][data-cosmetic="sunset"] {
+  --bg: #170e0c;
+  --card: #241613;
+  --muted: #301d19;
+  --border: #472b25;
+  --secondary: #381e17;
+  --secondary-fg: #fdba74;
+  --chat-bg: #1c110e;
+}
+
+[data-cosmetic="cyberpunk"] {
+  --primary: #c026d3;
+  --secondary: #fae8ff;
+  --secondary-fg: #86198f;
+  --gradient-brand: linear-gradient(110deg, #06b6d4, #d946ef, #8b5cf6);
+}
+[data-theme="dark"][data-cosmetic="cyberpunk"] {
+  --bg: #0a0714;
+  --card: #140e26;
+  --muted: #1d1536;
+  --border: #312359;
+  --secondary: #2a1647;
+  --secondary-fg: #f0abfc;
+  --chat-bg: #0e0a1c;
+}
+
+[data-cosmetic="midnight"] {
+  --primary: #4f46e5;
+  --secondary: #e0e7ff;
+  --secondary-fg: #3730a3;
+  --gradient-brand: linear-gradient(110deg, #312e81, #6d28d9, #db2777);
+}
+[data-theme="dark"][data-cosmetic="midnight"] {
+  --bg: #070814;
+  --card: #0f1126;
+  --muted: #161936;
+  --border: #252a57;
+  --secondary: #1b1f47;
+  --secondary-fg: #a5b4fc;
+  --chat-bg: #0a0c1c;
+}

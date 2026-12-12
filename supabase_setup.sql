@@ -630,3 +630,8 @@ begin
   alter publication supabase_realtime add table public.coin_transactions;
 exception when duplicate_object then null;
 end $$;
+
+
+-- Temas desbloqueáveis por compra com StubCoins (novos utilizadores começam apenas com 'default')
+alter table public.profiles
+  add column if not exists unlocked_themes jsonb default '["default"]'::jsonb;

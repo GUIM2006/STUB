@@ -35,7 +35,7 @@
   <div id="view-landing">
     <div class="container">
       <header class="site-header">
-        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <a href="#" onclick="handleLogoClick(event)" class="logo text-brand" title="Ir para o Painel">stub.</a>
         <div class="header-actions">
           <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
             <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
@@ -119,7 +119,7 @@
   <div id="view-auth" class="hidden">
     <div class="container">
       <header class="site-header">
-        <a href="#" onclick="navigate('landing'); return false;" class="logo text-brand">stub.</a>
+        <a href="#" onclick="handleLogoClick(event)" class="logo text-brand" title="Ir para o Painel">stub.</a>
         <div class="header-actions">
           <button type="button" onclick="toggleTheme()" class="btn btn-outline theme-toggle-btn" title="Alternar modo claro/escuro">
             <span class="theme-icon">🌙</span> <span class="theme-label">Escuro</span>
@@ -170,7 +170,7 @@
     <div class="app-layout">
       <aside class="sidebar">
         <div class="sidebar-header">
-          <span class="logo text-brand logo-sm">stub.</span>
+          <a href="#" onclick="handleLogoClick(event)" class="logo text-brand logo-sm" title="Ir para o Painel">stub.</a>
           <div class="sidebar-top-actions">
             <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-xs" title="Alternar modo claro/escuro">
               <span class="theme-icon">🌙</span>
@@ -269,10 +269,24 @@
                 <h2 class="section-title">Fórum de Dúvidas</h2>
                 <span class="live-pill">● Ao vivo</span>
               </div>
-              <p class="section-sub">Novas dúvidas, respostas e votos aparecem automaticamente sem atualizar.</p>
+              <p class="section-sub">As dúvidas mais apoiadas (▲ Ups) sobem automaticamente para o topo.</p>
             </div>
             <button type="button" onclick="toggleModal('modal-forum')" class="btn btn-primary">+ Nova pergunta</button>
           </div>
+
+          <div class="forum-toolbar card mb-16">
+            <div class="forum-search-wrap">
+              <span class="forum-search-icon">🔍</span>
+              <input type="text" id="forum-search" class="input forum-search-input" placeholder="Procurar dúvida por título, tema, autor ou resposta..." oninput="renderForum()" />
+              <button type="button" id="forum-search-clear" class="btn btn-ghost btn-xs hidden" onclick="clearForumSearch()">✕</button>
+            </div>
+            <select id="forum-sort" class="role-select" style="padding: 9px 12px;" onchange="renderForum()" title="Ordenar dúvidas">
+              <option value="votes">🔥 Mais apoiadas (Ups)</option>
+              <option value="recent">🕒 Mais recentes</option>
+              <option value="unanswered">❓ Sem respostas primeiro</option>
+            </select>
+          </div>
+
           <div id="forum-list" class="stack-list"></div>
         </section>
 
@@ -427,10 +441,10 @@
           <div class="section-header">
             <div>
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <h2 class="section-title">🪙 StubCoins & Loja de Bordas</h2>
+                <h2 class="section-title">🪙 StubCoins & Loja Cosmética</h2>
                 <span class="live-pill">● Tempo real</span>
               </div>
-              <p class="section-sub">Envia moedas a colegas, desbloqueia bordas exclusivas de avatar e acompanha as transações.</p>
+              <p class="section-sub">Envia moedas a colegas, compra novos temas visuais e bordas exclusivas de avatar.</p>
             </div>
           </div>
 
@@ -472,6 +486,17 @@
           </div>
 
           <div class="card mt-16">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h3 class="admin-subtitle" style="margin-bottom:2px;">🎨 Loja de Temas da Aplicação</h3>
+                <p class="section-sub" style="margin-bottom:0;">Todos os temas (exceto o Padrão) precisam de ser comprados com StubCoins para desbloquear.</p>
+              </div>
+              <button type="button" onclick="switchTab('perfil')" class="btn btn-outline btn-xs">Ir para O Meu Perfil</button>
+            </div>
+            <div id="coin-shop-themes-list" class="shop-themes-grid mt-16"></div>
+          </div>
+
+          <div class="card mt-16">
             <h3 class="admin-subtitle">📜 Histórico de Transações</h3>
             <div id="coin-transactions-list" class="stack-list mt-16"></div>
           </div>
@@ -497,147 +522,200 @@
           <div id="users-list" class="members-grid"></div>
         </section>
 
-        <!-- TAB: O MEU PERFIL -->
+        <!-- TAB: O MEU PERFIL (ESTILO APP PWA) -->
         <section id="tab-perfil" class="app-tab hidden">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">O Meu Perfil</h2>
-              <p class="section-sub">Personaliza o teu cartão académico, competências e contactos para outros colegas.</p>
-            </div>
-          </div>
-
-          <div class="profile-grid">
-            <div class="card">
-              <form onsubmit="saveUserProfile(event)">
-                <div class="cosmetic-box mb-16">
-                  <div class="form-row-2">
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label for="prof-cosmetic">✨ Tema Cosmético da App</label>
-                      <select id="prof-cosmetic" class="input" onchange="previewCosmeticAndProfile()">
-                        <option value="default">🟣 Padrão stub. (Clássico)</option>
-                        <option value="christmas">🎄 Natal (Neve & Luzes Festivas)</option>
-                        <option value="newyear">🎆 Passagem de Ano (Dourado & Brilho)</option>
-                        <option value="spring">🌸 Primavera / Foco Zen</option>
-                      </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label for="prof-avatar-file">🖼️ Foto / Símbolo de Perfil</label>
-                      <input type="file" id="prof-avatar-file" class="input" accept="image/*" onchange="handleAvatarFileUpload(event)" />
-                    </div>
+          <div class="app-profile-shell">
+            <!-- Cartão Superior Estilo App Mobile / Discord -->
+            <div class="card app-profile-hero">
+              <div class="app-profile-cover"></div>
+              <div class="app-profile-hero-body">
+                <div class="app-profile-avatar-wrap">
+                  <div id="app-hero-avatar" class="avatar-circle frame-caloiro app-hero-avatar">
+                    <div class="avatar-inner">ST</div>
                   </div>
-                  <div class="form-row-2" style="margin-top:10px;">
+                  <label for="prof-avatar-file" class="app-avatar-cam-btn" title="Alterar foto de perfil">📷</label>
+                  <input type="file" id="prof-avatar-file" class="hidden" accept="image/*" onchange="handleAvatarFileUpload(event)" />
+                </div>
+
+                <div class="app-profile-identity">
+                  <div class="app-profile-name-row">
+                    <h2 id="app-hero-name" class="app-hero-name">Estudante</h2>
+                    <span id="app-hero-role-badge" class="badge badge-sm">Caloiro</span>
+                  </div>
+                  <p id="app-hero-sub" class="app-hero-sub">Ensino Superior</p>
+                  <div class="app-profile-pills">
+                    <span id="app-hero-status-pill" class="status-chip" style="margin-top:0;">🟢 Disponível para estudar</span>
+                    <span id="app-hero-coins-pill" class="coin-pill">🪙 50</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Navegação Segmentada Estilo App -->
+            <div class="app-profile-segments" role="tablist">
+              <button type="button" class="prof-seg-btn active" data-seg="visual" onclick="switchProfileSegment('visual')">🎨 Estilo & Temas</button>
+              <button type="button" class="prof-seg-btn" data-seg="academico" onclick="switchProfileSegment('academico')">🎓 Académico</button>
+              <button type="button" class="prof-seg-btn" data-seg="social" onclick="switchProfileSegment('social')">🔗 Bio & Redes</button>
+              <button type="button" class="prof-seg-btn" data-seg="conta" onclick="switchProfileSegment('conta')">🔐 Conta</button>
+            </div>
+
+            <form onsubmit="saveUserProfile(event)" class="app-profile-form">
+              <input type="hidden" id="prof-cosmetic" value="default" />
+
+              <!-- SEGMENTO 1: ESTILO, AVATAR, BORDA & TEMAS -->
+              <div id="prof-seg-visual" class="prof-seg-panel">
+                <div class="card mb-16">
+                  <div class="app-card-head">
+                    <div>
+                      <h3>🖼️ Avatar & Borda</h3>
+                      <p class="section-sub">Escolhe um emoji rápido, foto ou borda desbloqueada.</p>
+                    </div>
+                    <button type="button" onclick="clearProfileAvatar()" class="btn btn-outline btn-xs">Repor iniciais</button>
+                  </div>
+
+                  <div class="emoji-quick-bar">
+                    <span style="font-size:12px; color:var(--muted-fg); font-weight:600;">Emojis rápidos:</span>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🎓')">🎓</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🚀')">🚀</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('💻')">💻</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🧠')">🧠</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('⚡')">⚡</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🦊')">🦊</button>
+                    <button type="button" class="emoji-pill-btn" onclick="setQuickAvatarEmoji('🦉')">🦉</button>
+                  </div>
+
+                  <div class="form-row-2 mt-16">
                     <div class="form-group" style="margin-bottom:0;">
-                      <label for="prof-avatar-url">Ou link de imagem / emoji para avatar</label>
-                      <input type="text" id="prof-avatar-url" class="input" placeholder="https://... ou cola um emoji (ex: 🚀, 🎓, 🤖)" oninput="updateProfilePreview()" />
+                      <label for="prof-avatar-url">Link de imagem ou Emoji</label>
+                      <input type="text" id="prof-avatar-url" class="input" placeholder="https://... ou emoji (ex: 🚀)" oninput="updateProfilePreview()" />
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
-                      <label for="prof-avatar-frame">🖼️ Borda do Avatar (Estilo Discord)</label>
+                      <label for="prof-avatar-frame">Borda do Avatar</label>
                       <select id="prof-avatar-frame" class="input" onchange="updateProfilePreview()">
                         <option value="auto">✨ Automática (conforme o teu cargo)</option>
-                        <option value="caloiro">Borda Caloiro</option>
-                        <option value="estudante">Borda Estudante</option>
-                        <option value="veterano">Borda Veterano</option>
-                        <option value="tutor">Borda Tutor</option>
-                        <option value="mestre">Borda Mestre</option>
-                        <option value="doutor">Borda Doutor</option>
-                        <option value="stubiest">Borda THE STUBIEST</option>
-                        <option value="administrador">Borda Administrador</option>
                       </select>
                     </div>
                   </div>
-                  <div style="margin-top:10px;">
-                    <button type="button" onclick="clearProfileAvatar()" class="btn btn-outline btn-xs">Usar iniciais automáticas</button>
-                  </div>
                 </div>
 
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="prof-name">Nome de apresentação</label>
-                    <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" oninput="updateProfilePreview()" />
+                <div class="card">
+                  <div class="app-card-head">
+                    <div>
+                      <h3>✨ Temas Visuais da App</h3>
+                      <p class="section-sub">Temas bloqueados podem ser comprados aqui diretamente com as tuas StubCoins.</p>
+                    </div>
+                    <span id="prof-theme-coins-badge" class="coin-pill">🪙 50</span>
                   </div>
-                  <div class="form-group">
-                    <label for="prof-email">Email da conta</label>
-                    <input type="email" id="prof-email" class="input" disabled />
-                  </div>
+                  <div id="profile-themes-grid" class="theme-cards-grid mt-16"></div>
                 </div>
+              </div>
 
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="prof-university">Universidade / Faculdade</label>
-                    <input type="text" id="prof-university" class="input" placeholder="Ex: FCTUC · Univ. de Coimbra" oninput="updateProfilePreview()" />
+              <!-- SEGMENTO 2: DADOS ACADÉMICOS -->
+              <div id="prof-seg-academico" class="prof-seg-panel hidden">
+                <div class="card">
+                  <h3 class="mb-14">🎓 Identidade & Percurso Académico</h3>
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="prof-name">Nome de apresentação</label>
+                      <input type="text" id="prof-name" class="input" required placeholder="O teu nome ou alcunha" oninput="updateProfilePreview()" />
+                    </div>
+                    <div class="form-group">
+                      <label for="prof-status">Estado atual</label>
+                      <select id="prof-status" class="input" onchange="updateProfilePreview()">
+                        <option value="🟢 Disponível para estudar">🟢 Disponível para estudar</option>
+                        <option value="📚 Em época de exames">📚 Em época de exames</option>
+                        <option value="🤝 Aberto a grupos de projeto">🤝 Aberto a grupos de projeto</option>
+                        <option value="🎓 Posso dar tutoria">🎓 Posso dar tutoria</option>
+                        <option value="🔕 Modo focado">🔕 Modo focado</option>
+                      </select>
+                    </div>
                   </div>
-                  <div class="form-group">
-                    <label for="prof-year">Ano Curricular</label>
-                    <select id="prof-year" class="input" onchange="updateProfilePreview()">
-                      <option value="">Selecionar ano...</option>
-                      <option value="1º Ano · Licenciatura">1º Ano · Licenciatura</option>
-                      <option value="2º Ano · Licenciatura">2º Ano · Licenciatura</option>
-                      <option value="3º Ano · Licenciatura">3º Ano · Licenciatura</option>
-                      <option value="1º Ano · Mestrado">1º Ano · Mestrado</option>
-                      <option value="2º Ano · Mestrado">2º Ano · Mestrado</option>
-                      <option value="Doutoramento / Investigação">Doutoramento / Investigação</option>
-                      <option value="Docente / Tutor">Docente / Tutor</option>
-                    </select>
-                  </div>
-                </div>
 
-                <div class="form-row-2">
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="prof-university">Universidade / Faculdade</label>
+                      <input type="text" id="prof-university" class="input" placeholder="Ex: FCTUC · Univ. de Coimbra" oninput="updateProfilePreview()" />
+                    </div>
+                    <div class="form-group">
+                      <label for="prof-year">Ano Curricular</label>
+                      <select id="prof-year" class="input" onchange="updateProfilePreview()">
+                        <option value="">Selecionar ano...</option>
+                        <option value="1º Ano · Licenciatura">1º Ano · Licenciatura</option>
+                        <option value="2º Ano · Licenciatura">2º Ano · Licenciatura</option>
+                        <option value="3º Ano · Licenciatura">3º Ano · Licenciatura</option>
+                        <option value="1º Ano · Mestrado">1º Ano · Mestrado</option>
+                        <option value="2º Ano · Mestrado">2º Ano · Mestrado</option>
+                        <option value="Doutoramento / Investigação">Doutoramento / Investigação</option>
+                        <option value="Docente / Tutor">Docente / Tutor</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div class="form-group">
                     <label for="prof-course">Curso / Área de Estudo</label>
                     <input type="text" id="prof-course" class="input" required placeholder="Ex: Eng. Eletrotécnica e de Computadores" oninput="updateProfilePreview()" />
                   </div>
+
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="prof-skills">Cadeiras fortes / Competências (separadas por vírgula)</label>
+                    <input type="text" id="prof-skills" class="input" placeholder="Ex: Cálculo I, C/C++, Eletrónica, Robótica, LaTeX" oninput="updateProfilePreview()" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- SEGMENTO 3: BIO & REDES SOCIAIS -->
+              <div id="prof-seg-social" class="prof-seg-panel hidden">
+                <div class="card">
+                  <h3 class="mb-14">🔗 Biografia & Contactos</h3>
                   <div class="form-group">
-                    <label for="prof-status">Estado de Estudo</label>
-                    <select id="prof-status" class="input" onchange="updateProfilePreview()">
-                      <option value="🟢 Disponível para estudar">🟢 Disponível para estudar</option>
-                      <option value="📚 Em época de exames">📚 Em época de exames</option>
-                      <option value="🤝 Aberto a grupos de projeto">🤝 Aberto a grupos de projeto</option>
-                      <option value="🎓 Posso dar tutoria">🎓 Posso dar tutoria</option>
-                      <option value="🔕 Modo focado">🔕 Modo focado</option>
-                      
-                    </select>
+                    <label for="prof-bio">Sobre ti</label>
+                    <textarea id="prof-bio" class="input" rows="3" placeholder="Fala um pouco sobre o que estudas e o que procuras na plataforma..." oninput="updateProfilePreview()"></textarea>
+                  </div>
+
+                  <div class="form-row-3">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-discord">Discord</label>
+                      <input type="text" id="prof-discord" class="input" placeholder="ex: utilizador#1234" oninput="updateProfilePreview()" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-github">GitHub URL</label>
+                      <input type="url" id="prof-github" class="input" placeholder="https://github.com/..." oninput="updateProfilePreview()" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-linkedin">LinkedIn URL</label>
+                      <input type="url" id="prof-linkedin" class="input" placeholder="https://linkedin.com/in/..." oninput="updateProfilePreview()" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SEGMENTO 4: CONTA & SEGURANÇA + PRÉ-VISUALIZAÇÃO -->
+              <div id="prof-seg-conta" class="prof-seg-panel hidden">
+                <div class="card mb-16">
+                  <h3 class="mb-14">🔐 Segurança da Conta</h3>
+                  <div class="form-row-2">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-email">Email registado</label>
+                      <input type="email" id="prof-email" class="input" disabled />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="prof-new-pass">Nova palavra-passe (opcional)</label>
+                      <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
+                    </div>
                   </div>
                 </div>
 
-                <div class="form-group">
-                  <label for="prof-skills">Cadeiras fortes / Competências (separadas por vírgula)</label>
-                  <input type="text" id="prof-skills" class="input" placeholder="Ex: Cálculo I, C/C++, Eletrónica, Robótica, LaTeX" oninput="updateProfilePreview()" />
+                <div class="card">
+                  <span class="muted-label">Pré-visualização do cartão na aba Membros</span>
+                  <div id="profile-live-preview" class="mt-16"></div>
                 </div>
+              </div>
 
-                <div class="form-group">
-                  <label for="prof-bio">Biografia / Apresentação</label>
-                  <textarea id="prof-bio" class="input" rows="3" placeholder="Fala um pouco sobre o que estudas e o que procuras na plataforma..." oninput="updateProfilePreview()"></textarea>
-                </div>
-
-                <div class="form-row-3">
-                  <div class="form-group">
-                    <label for="prof-discord">Discord (opcional)</label>
-                    <input type="text" id="prof-discord" class="input" placeholder="ex: utilizador#1234" oninput="updateProfilePreview()" />
-                  </div>
-                  <div class="form-group">
-                    <label for="prof-github">GitHub URL (opcional)</label>
-                    <input type="url" id="prof-github" class="input" placeholder="https://github.com/..." oninput="updateProfilePreview()" />
-                  </div>
-                  <div class="form-group">
-                    <label for="prof-linkedin">LinkedIn URL (opcional)</label>
-                    <input type="url" id="prof-linkedin" class="input" placeholder="https://linkedin.com/in/..." oninput="updateProfilePreview()" />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="prof-new-pass">Nova palavra-passe (deixa em branco para manter)</label>
-                  <input type="password" id="prof-new-pass" class="input" minlength="6" placeholder="Mínimo 6 caracteres" />
-                </div>
-
-                <p id="prof-feedback" class="success-banner hidden"></p>
-                <button type="submit" class="btn btn-primary">Guardar alterações</button>
-              </form>
-            </div>
-
-            <div class="card profile-preview-card">
-              <span class="muted-label">Pré-visualização do teu cartão público</span>
-              <div id="profile-live-preview" class="mt-16"></div>
-            </div>
+              <div class="app-profile-savebar">
+                <p id="prof-feedback" class="success-banner hidden" style="margin-bottom:0; flex:1;"></p>
+                <button type="submit" class="btn btn-primary">💾 Guardar Perfil</button>
+              </div>
+            </form>
           </div>
         </section>
 

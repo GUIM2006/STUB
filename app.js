@@ -53,28 +53,120 @@ function toggleTheme() {
 applyTheme(localStorage.getItem('stub-theme') || 'light');
 
 // =========================================================
-// COSMÉTICOS INDIVIDUAIS (TEMAS SAZONAIS & AVATAR)
+// COSMÉTICOS INDIVIDUAIS (TEMAS DA APP & AVATAR)
 // =========================================================
+const COSMETIC_THEMES_CATALOG = [
+  {
+    key: 'default',
+    name: 'Padrão stub.',
+    icon: '🟣',
+    price: 0,
+    desc: 'Visual clássico roxo e vibrante da plataforma.',
+    previewGradient: 'linear-gradient(110deg, #ec4899, #8b5cf6, #3b82f6)',
+    particles: []
+  },
+  {
+    key: 'ocean',
+    name: 'Oceano Atlântico',
+    icon: '🌊',
+    price: 40,
+    desc: 'Tons profundos de azul-marinho, turquesa e brisa costeira.',
+    previewGradient: 'linear-gradient(110deg, #0284c7, #06b6d4, #2dd4bf)',
+    particles: ['💧', '🫧', '🌊', '✨']
+  },
+  {
+    key: 'forest',
+    name: 'Floresta & Foco',
+    icon: '🌲',
+    price: 45,
+    desc: 'Verde-esmeralda calmo ideal para sessões longas de estudo.',
+    previewGradient: 'linear-gradient(110deg, #059669, #10b981, #84cc16)',
+    particles: ['🍃', '🌿', '🌱', '✨']
+  },
+  {
+    key: 'sunset',
+    name: 'Pôr do Sol',
+    icon: '🌅',
+    price: 55,
+    desc: 'Gradiente quente de laranja, coral e dourado ao fim da tarde.',
+    previewGradient: 'linear-gradient(110deg, #f97316, #fb7185, #facc15)',
+    particles: ['✨', '🌤️', '🧡', '⭐']
+  },
+  {
+    key: 'spring',
+    name: 'Primavera Zen',
+    icon: '🌸',
+    price: 60,
+    desc: 'Pétalas suaves em rosa-cerejeira e verde-menta.',
+    previewGradient: 'linear-gradient(110deg, #ec4899, #f472b6, #10b981)',
+    particles: ['🌸', '🌿', '✨', '🌷']
+  },
+  {
+    key: 'cyberpunk',
+    name: 'Cyber Neon',
+    icon: '⚡',
+    price: 80,
+    desc: 'Contraste elétrico ciano, magenta e ultravioleta.',
+    previewGradient: 'linear-gradient(110deg, #06b6d4, #d946ef, #8b5cf6)',
+    particles: ['⚡', '💠', '✨', '🔮']
+  },
+  {
+    key: 'christmas',
+    name: 'Natal Festivo',
+    icon: '🎄',
+    price: 75,
+    desc: 'Neve a cair suavemente com vermelho e verde natalício.',
+    previewGradient: 'linear-gradient(110deg, #dc2626, #16a34a, #eab308)',
+    particles: ['❄️', '🎄', '✨', '❄️', '⭐']
+  },
+  {
+    key: 'newyear',
+    name: 'Passagem de Ano',
+    icon: '🎆',
+    price: 90,
+    desc: 'Dourado, brilho e fogo de artifício para celebrar metas.',
+    previewGradient: 'linear-gradient(110deg, #f59e0b, #eab308, #8b5cf6, #ec4899)',
+    particles: ['✨', '🎆', '🥂', '🌟', '🎉']
+  },
+  {
+    key: 'midnight',
+    name: 'Galáxia Meia-Noite',
+    icon: '🌌',
+    price: 100,
+    desc: 'Índigo cósmico com estrelas e brilho violeta profundo.',
+    previewGradient: 'linear-gradient(110deg, #312e81, #6d28d9, #db2777)',
+    particles: ['✨', '⭐', '🪐', '💫']
+  }
+];
+
+function getUnlockedThemesList(userObj = currentUser) {
+  const raw = userObj?.unlocked_themes;
+  const list = Array.isArray(raw) ? raw.map(x => String(x).toLowerCase()) : [];
+  if (!list.includes('default')) list.unshift('default');
+  return list;
+}
+
+function isThemeUnlocked(themeKey, userObj = currentUser) {
+  const key = String(themeKey || 'default').toLowerCase();
+  if (key === 'default') return true;
+  return getUnlockedThemesList(userObj).includes(key);
+}
+
 function applyCosmeticTheme(themeKey) {
-  const valid = ['default', 'christmas', 'newyear', 'spring'];
-  const safe = valid.includes(themeKey) ? themeKey : 'default';
+  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+  const safe = themeObj ? themeObj.key : 'default';
   document.documentElement.setAttribute('data-cosmetic', safe);
   localStorage.setItem('stub-cosmetic', safe);
 
   const container = document.getElementById('festive-particles');
   if (!container) return;
 
-  if (safe === 'default') {
+  const symbols = themeObj?.particles || [];
+  if (symbols.length === 0) {
     container.innerHTML = '';
     return;
   }
 
-  const symbolsByTheme = {
-    christmas: ['❄️', '🎄', '✨', '❄️', '⭐'],
-    newyear: ['✨', '🎆', '🥂', '🌟', '🎉'],
-    spring: ['🌸', '🌿', '✨', '🌷']
-  };
-  const symbols = symbolsByTheme[safe] || [];
   let html = '';
   for (let i = 0; i < 14; i++) {
     const sym = symbols[i % symbols.length];
@@ -178,6 +270,21 @@ const SIMPLE_SAMPLE_FORUM = {
 };
 
 // Navegação
+function handleLogoClick(e) {
+  if (e) e.preventDefault();
+  if (currentUser) {
+    const appView = document.getElementById('view-app');
+    if (appView && appView.classList.contains('hidden')) {
+      navigate('app');
+    } else {
+      switchTab('painel');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    navigate('landing');
+  }
+}
+
 function navigate(view, mode = 'login') {
   document.getElementById('view-landing').classList.add('hidden');
   document.getElementById('view-auth').classList.add('hidden');
@@ -594,6 +701,8 @@ function renderWalletTab() {
   }
 
   renderCoinShopFrames();
+  renderCoinShopThemes();
+  renderProfileThemeCards();
   renderCoinTransactions();
 }
 
@@ -630,6 +739,122 @@ function renderCoinShopFrames() {
       </div>
     `;
   }).join('');
+}
+
+
+function renderCoinShopThemes() {
+  const box = document.getElementById('coin-shop-themes-list');
+  if (!box || !currentUser) return;
+
+  const unlocked = new Set(getUnlockedThemesList(currentUser));
+  const myCoins = Number(currentUser.coins ?? 50);
+  const activeTheme = currentUser.cosmetic_theme || 'default';
+
+  box.innerHTML = COSMETIC_THEMES_CATALOG.filter(t => t.price > 0).map(theme => {
+    const isOwned = unlocked.has(theme.key);
+    const isEquipped = activeTheme === theme.key;
+    const canAfford = myCoins >= theme.price;
+
+    return `
+      <div class="shop-theme-item">
+        <div class="shop-theme-swatch" style="background:${theme.previewGradient};">${theme.icon}</div>
+        <div style="flex:1; min-width:0;">
+          <strong style="font-size:13px; display:block;">${escapeHTML(theme.name)}</strong>
+          <span style="font-size:11px; color:var(--muted-fg); display:block;">${escapeHTML(theme.desc)}</span>
+        </div>
+        <div>
+          ${isEquipped
+            ? `<span class="badge badge-sm" style="margin:0;">Ativo</span>`
+            : isOwned
+              ? `<button type="button" onclick="equipCosmeticTheme('${theme.key}')" class="btn btn-outline btn-xs">Aplicar</button>`
+              : `<button type="button" onclick="buyCosmeticTheme('${theme.key}', ${theme.price})" class="btn btn-primary btn-xs" ${!canAfford ? 'disabled style="opacity:0.5;"' : ''}>🪙 ${theme.price}</button>`}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function buyCosmeticTheme(themeKey, price) {
+  if (!currentUser) return;
+  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+  if (!themeObj || themeObj.price <= 0) return;
+
+  if (isThemeUnlocked(themeKey, currentUser)) {
+    await equipCosmeticTheme(themeKey);
+    return;
+  }
+
+  const myCoins = Number(currentUser.coins ?? 50);
+  if (myCoins < price) {
+    alert(`Precisas de ${price} StubCoins para comprar o tema "${themeObj.name}" (tens ${myCoins} 🪙).`);
+    return;
+  }
+
+  const nextCoins = myCoins - price;
+  const nextUnlocked = Array.from(new Set([...getUnlockedThemesList(currentUser), themeKey]));
+
+  const { error } = await sb
+    .from('profiles')
+    .update({
+      coins: nextCoins,
+      unlocked_themes: nextUnlocked,
+      cosmetic_theme: themeKey
+    })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    alert('Erro ao comprar tema: ' + error.message);
+    return;
+  }
+
+  currentUser.coins = nextCoins;
+  currentUser.unlocked_themes = nextUnlocked;
+  currentUser.cosmetic_theme = themeKey;
+
+  const hiddenInput = document.getElementById('prof-cosmetic');
+  if (hiddenInput) hiddenInput.value = themeKey;
+  applyCosmeticTheme(themeKey);
+  syncUserHeaderUI();
+
+  await recordCoinTransaction({
+    sender_email: currentUser.email,
+    recipient_email: 'loja-stub',
+    amount: -price,
+    tx_type: 'shop_theme',
+    description: `Compra do tema "${themeObj.name}"`
+  });
+
+  await fetchProfiles();
+  await fetchCoinTransactions();
+  renderWalletTab();
+  renderProfileThemeCards();
+}
+
+async function equipCosmeticTheme(themeKey) {
+  if (!currentUser) return;
+  if (!isThemeUnlocked(themeKey, currentUser)) {
+    const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+    if (themeObj) await buyCosmeticTheme(themeKey, themeObj.price);
+    return;
+  }
+
+  const { error } = await sb
+    .from('profiles')
+    .update({ cosmetic_theme: themeKey })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    alert('Erro ao aplicar tema: ' + error.message);
+    return;
+  }
+
+  currentUser.cosmetic_theme = themeKey;
+  const hiddenInput = document.getElementById('prof-cosmetic');
+  if (hiddenInput) hiddenInput.value = themeKey;
+  applyCosmeticTheme(themeKey);
+  await fetchProfiles();
+  renderWalletTab();
+  renderProfileThemeCards();
 }
 
 async function buyShopFrame(frameKey, price) {
@@ -935,33 +1160,128 @@ function buildMemberCardHTML(u, isPreview = false) {
   `;
 }
 
+function switchProfileSegment(segKey) {
+  ['visual', 'academico', 'social', 'conta'].forEach(k => {
+    const panel = document.getElementById(`prof-seg-${k}`);
+    if (panel) panel.classList.toggle('hidden', k !== segKey);
+  });
+  document.querySelectorAll('.prof-seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.seg === segKey);
+  });
+}
+
+function setQuickAvatarEmoji(emoji) {
+  const urlEl = document.getElementById('prof-avatar-url');
+  if (urlEl) {
+    urlEl.value = emoji;
+    updateProfilePreview();
+  }
+}
+
+function renderProfileThemeCards() {
+  const grid = document.getElementById('profile-themes-grid');
+  if (!grid || !currentUser) return;
+
+  const unlocked = new Set(getUnlockedThemesList(currentUser));
+  const selectedTheme = document.getElementById('prof-cosmetic')?.value || currentUser.cosmetic_theme || 'default';
+  const myCoins = Number(currentUser.coins ?? 50);
+
+  const badgeEl = document.getElementById('prof-theme-coins-badge');
+  if (badgeEl) badgeEl.textContent = `🪙 ${myCoins}`;
+
+  grid.innerHTML = COSMETIC_THEMES_CATALOG.map(theme => {
+    const isOwned = unlocked.has(theme.key);
+    const isSelected = selectedTheme === theme.key;
+    const canAfford = myCoins >= theme.price;
+
+    return `
+      <div class="theme-card-option ${isSelected ? 'selected' : ''} ${!isOwned ? 'locked' : ''}" onclick="${isOwned ? `selectOwnedProfileTheme('${theme.key}')` : ''}">
+        <div class="theme-card-banner" style="background:${theme.previewGradient};">
+          <span class="theme-card-icon">${theme.icon}</span>
+          ${isSelected
+            ? `<span class="theme-card-pill active">✓ Ativo</span>`
+            : isOwned
+              ? `<span class="theme-card-pill owned">Desbloqueado</span>`
+              : `<span class="theme-card-pill price">🔒 🪙 ${theme.price}</span>`}
+        </div>
+        <div class="theme-card-body">
+          <strong>${escapeHTML(theme.name)}</strong>
+          <span>${escapeHTML(theme.desc)}</span>
+          ${!isOwned ? `
+            <button type="button" onclick="event.stopPropagation(); buyCosmeticTheme('${theme.key}', ${theme.price})" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
+              Comprar por 🪙 ${theme.price}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectOwnedProfileTheme(themeKey) {
+  if (!isThemeUnlocked(themeKey, currentUser)) return;
+  const hiddenEl = document.getElementById('prof-cosmetic');
+  if (hiddenEl) hiddenEl.value = themeKey;
+  applyCosmeticTheme(themeKey);
+  renderProfileThemeCards();
+  updateProfilePreview();
+}
+
 function updateProfilePreview() {
-  const previewBox = document.getElementById('profile-live-preview');
-  if (!previewBox || !currentUser) return;
+  if (!currentUser) return;
   const draft = {
     email: currentUser.email,
     role: currentUser.role,
-    name: document.getElementById('prof-name').value.trim() || currentUser.name,
+    name: document.getElementById('prof-name')?.value.trim() || currentUser.name,
     avatar_url: document.getElementById('prof-avatar-url')?.value.trim() || '',
     avatar_frame: document.getElementById('prof-avatar-frame')?.value || 'auto',
     coins: Number(currentUser.coins ?? 50),
-    university: document.getElementById('prof-university').value.trim(),
-    academic_year: document.getElementById('prof-year').value,
-    course: document.getElementById('prof-course').value.trim() || 'Ensino Superior',
-    status_text: document.getElementById('prof-status').value,
-    skills: document.getElementById('prof-skills').value.trim(),
-    bio: document.getElementById('prof-bio').value.trim(),
-    discord_tag: document.getElementById('prof-discord').value.trim(),
-    github_url: document.getElementById('prof-github').value.trim(),
-    linkedin_url: document.getElementById('prof-linkedin').value.trim()
+    university: document.getElementById('prof-university')?.value.trim() || '',
+    academic_year: document.getElementById('prof-year')?.value || '',
+    course: document.getElementById('prof-course')?.value.trim() || 'Ensino Superior',
+    status_text: document.getElementById('prof-status')?.value || '🟢 Disponível para estudar',
+    skills: document.getElementById('prof-skills')?.value.trim() || '',
+    bio: document.getElementById('prof-bio')?.value.trim() || '',
+    discord_tag: document.getElementById('prof-discord')?.value.trim() || '',
+    github_url: document.getElementById('prof-github')?.value.trim() || '',
+    linkedin_url: document.getElementById('prof-linkedin')?.value.trim() || ''
   };
-  previewBox.innerHTML = buildMemberCardHTML(draft, true);
+
+  const heroAvatar = document.getElementById('app-hero-avatar');
+  if (heroAvatar) {
+    heroAvatar.className = `avatar-circle ${getAvatarFrameClass(draft)} app-hero-avatar`;
+    heroAvatar.innerHTML = `<div class="avatar-inner">${renderAvatarContent(draft)}</div>`;
+  }
+  const heroName = document.getElementById('app-hero-name');
+  if (heroName) heroName.textContent = draft.name;
+  const heroBadge = document.getElementById('app-hero-role-badge');
+  if (heroBadge) {
+    heroBadge.textContent = draft.role || 'Caloiro';
+    heroBadge.className = `badge badge-sm ${getRoleBadgeClass(draft.role)}`;
+  }
+  const heroSub = document.getElementById('app-hero-sub');
+  if (heroSub) {
+    heroSub.textContent = [draft.course, draft.university, draft.academic_year].filter(Boolean).join(' · ');
+  }
+  const heroStatus = document.getElementById('app-hero-status-pill');
+  if (heroStatus) heroStatus.textContent = draft.status_text;
+  const heroCoins = document.getElementById('app-hero-coins-pill');
+  if (heroCoins) heroCoins.textContent = `🪙 ${draft.coins}`;
+
+  const previewBox = document.getElementById('profile-live-preview');
+  if (previewBox) {
+    previewBox.innerHTML = buildMemberCardHTML(draft, true);
+  }
 }
 
 function loadProfileForm() {
   if (!currentUser) return;
   document.getElementById('prof-email').value = currentUser.email;
-  document.getElementById('prof-cosmetic').value = currentUser.cosmetic_theme || 'default';
+  const safeTheme = isThemeUnlocked(currentUser.cosmetic_theme, currentUser)
+    ? (currentUser.cosmetic_theme || 'default')
+    : 'default';
+  document.getElementById('prof-cosmetic').value = safeTheme;
+  renderProfileThemeCards();
   document.getElementById('prof-avatar-url').value = currentUser.avatar_url || '';
   syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
   document.getElementById('prof-name').value = currentUser.name || '';
@@ -986,7 +1306,8 @@ function loadProfileForm() {
 async function saveUserProfile(e) {
   e.preventDefault();
   const newName = document.getElementById('prof-name').value.trim();
-  const newCosmetic = document.getElementById('prof-cosmetic').value || 'default';
+  const rawCosmetic = document.getElementById('prof-cosmetic').value || 'default';
+  const newCosmetic = isThemeUnlocked(rawCosmetic, currentUser) ? rawCosmetic : 'default';
   const newAvatarUrl = document.getElementById('prof-avatar-url').value.trim();
   const newAvatarFrame = document.getElementById('prof-avatar-frame')?.value || 'auto';
   const newUniversity = document.getElementById('prof-university').value.trim();
@@ -1189,6 +1510,7 @@ async function fetchForum() {
   const { data: posts, error: pErr } = await sb
     .from('forum_posts')
     .select('*')
+    .order('votes', { ascending: false })
     .order('created_at', { ascending: false });
 
   const { data: replies, error: rErr } = await sb
@@ -1206,9 +1528,16 @@ async function fetchForum() {
     }
     allForumPosts = posts.map(p => ({
       ...p,
+      votes: Number(p.votes ?? 0),
       replies: repliesByPost[p.id] || []
     }));
   }
+  renderForum();
+}
+
+function clearForumSearch() {
+  const input = document.getElementById('forum-search');
+  if (input) input.value = '';
   renderForum();
 }
 
@@ -1216,12 +1545,62 @@ function renderForum() {
   if (document.getElementById('stat-forum')) document.getElementById('stat-forum').textContent = allForumPosts.length;
   const container = document.getElementById('forum-list');
 
+  const searchInput = document.getElementById('forum-search');
+  const clearBtn = document.getElementById('forum-search-clear');
+  const sortSelect = document.getElementById('forum-sort');
+  const rawQuery = searchInput ? searchInput.value.trim() : '';
+  const queryNorm = normalizeTextSimple(rawQuery);
+  const sortMode = sortSelect ? sortSelect.value : 'votes';
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+  }
+
   if (allForumPosts.length === 0) {
     container.innerHTML = `<div class="empty-state">Sem tópicos abertos no fórum. Cria uma nova pergunta para iniciar a discussão.</div>`;
     return;
   }
 
-  container.innerHTML = allForumPosts.map(f => {
+  let visiblePosts = [...allForumPosts];
+
+  if (queryNorm) {
+    visiblePosts = visiblePosts.filter(f => {
+      const titleMatch = normalizeTextSimple(f.title).includes(queryNorm);
+      const bodyMatch = normalizeTextSimple(f.body).includes(queryNorm);
+      const authorMatch = normalizeTextSimple(f.author).includes(queryNorm);
+      const replyMatch = Array.isArray(f.replies) && f.replies.some(r =>
+        normalizeTextSimple(r.text).includes(queryNorm) || normalizeTextSimple(r.author).includes(queryNorm)
+      );
+      return titleMatch || bodyMatch || authorMatch || replyMatch;
+    });
+  }
+
+  visiblePosts.sort((a, b) => {
+    const votesA = Number(a.votes ?? 0);
+    const votesB = Number(b.votes ?? 0);
+    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+
+    if (sortMode === 'recent') {
+      return timeB - timeA;
+    }
+    if (sortMode === 'unanswered') {
+      const repA = (a.replies || []).length;
+      const repB = (b.replies || []).length;
+      if ((repA === 0) !== (repB === 0)) return repA === 0 ? -1 : 1;
+      if (votesB !== votesA) return votesB - votesA;
+      return timeB - timeA;
+    }
+    if (votesB !== votesA) return votesB - votesA;
+    return timeB - timeA;
+  });
+
+  if (visiblePosts.length === 0) {
+    container.innerHTML = `<div class="empty-state">Nenhuma dúvida encontrada para <strong>"${escapeHTML(rawQuery)}"</strong>. <button type="button" onclick="clearForumSearch()" class="btn btn-outline btn-xs" style="margin-left:8px;">Limpar pesquisa</button></div>`;
+    return;
+  }
+
+  container.innerHTML = visiblePosts.map(f => {
     const replies = Array.isArray(f.replies) ? f.replies : [];
     const canDeletePost = isUserAdmin() || f.author_email === currentUser.email;
     const isHighlightedPost = highlightedTargetId === `forum_post-${f.id}`;
@@ -1378,6 +1757,10 @@ async function fetchProfiles() {
       currentUser.avatar_url = me.avatar_url || '';
       currentUser.avatar_frame = me.avatar_frame || 'auto';
       currentUser.unlocked_frames = Array.isArray(me.unlocked_frames) ? me.unlocked_frames : [];
+      currentUser.unlocked_themes = Array.isArray(me.unlocked_themes) ? me.unlocked_themes : [];
+      if (!isThemeUnlocked(currentUser.cosmetic_theme, currentUser)) {
+        currentUser.cosmetic_theme = 'default';
+      }
       currentUser.coins = Number(me.coins ?? 50);
       const coinsEl = document.getElementById('stat-coins');
       if (coinsEl) coinsEl.textContent = `🪙 ${currentUser.coins}`;
