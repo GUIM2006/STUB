@@ -136,87 +136,6 @@ const COSMETIC_THEMES_CATALOG = [
     desc: 'Índigo cósmico com estrelas e brilho violeta profundo.',
     previewGradient: 'linear-gradient(110deg, #312e81, #6d28d9, #db2777)',
     particles: ['✨', '⭐', '🪐', '💫']
-  },
-  {
-    key: 'stub-overworld',
-    name: 'stub. × Overworld',
-    icon: '🟫⛏️',
-    price: 500,
-    desc: 'Tema global Overworld com terra e picareta de diamante. Pode sobrepor-se a qualquer borda.',
-    previewGradient: 'linear-gradient(125deg, #7c4a27, #22c55e, #06b6d4)',
-    particles: ['🟫', '⛏️', '💎']
-  },
-  {
-    key: 'stub-nether',
-    name: 'stub. × Nether',
-    icon: '🧱💀',
-    price: 650,
-    desc: 'Tema global Nether com netherrack e Wither boss. Pode sobrepor-se a qualquer borda.',
-    previewGradient: 'linear-gradient(125deg, #7f1d1d, #dc2626, #f97316)',
-    particles: ['🧱', '💀', '🔥']
-  },
-  {
-    key: 'stub-end',
-    name: 'stub. × End',
-    icon: '🟨🐉',
-    price: 800,
-    desc: 'Tema global End com pedra do fim e dragão do End. Pode sobrepor-se a qualquer borda.',
-    previewGradient: 'linear-gradient(125deg, #e7dfb0, #7e22ce, #1e1b4b)',
-    particles: ['🟨', '🐉', '🔮']
-  },
-  {
-    key: 'stub-melodie',
-    name: 'stub. × Melodie',
-    icon: '🎵🎤',
-    price: 650,
-    desc: 'Tema global Melodie com nota musical e microfone. Pode sobrepor-se a qualquer borda.',
-    previewGradient: 'linear-gradient(125deg, #f472b6, #ec4899, #8b5cf6)',
-    particles: ['🎵', '🎤', '✨']
-  },
-  {
-    key: 'stub-spike',
-    name: 'stub. × Spike',
-    icon: '🌵🗡️',
-    price: 650,
-    desc: 'Tema global Spike com cacto e espinho. Pode sobrepor-se a qualquer borda.',
-    previewGradient: 'linear-gradient(125deg, #4ade80, #16a34a, #facc15)',
-    particles: ['🌵', '🗡️', '🌸']
-  },
-  {
-    key: 'stub-ruby',
-    name: 'stub. × Ruby',
-    icon: '♠️♥️♦️♣️',
-    price: 750,
-    desc: 'Tema global Ruby com naipes de cartas (copas, paus, espadas e ouros). Pode sobrepor bordas.',
-    previewGradient: 'linear-gradient(125deg, #e11d48, #be123c, #4c0519)',
-    particles: ['♠️', '♥️', '♦️', '♣️']
-  },
-  {
-    key: 'stub-rey',
-    name: 'stub. × Rey',
-    icon: '♞♚♛',
-    price: 850,
-    desc: 'Tema global Rey com peças de xadrez (cavalo, rei e rainha). Pode sobrepor bordas.',
-    previewGradient: 'linear-gradient(125deg, #fde047, #d97706, #581c87)',
-    particles: ['♞', '♚', '♛']
-  },
-  {
-    key: 'stub-colete',
-    name: 'stub. × Colete',
-    icon: '📓💘',
-    price: 750,
-    desc: 'Tema global Colete com diário e coração com seta. Pode sobrepor bordas.',
-    previewGradient: 'linear-gradient(125deg, #f9a8d4, #db2777, #581c87)',
-    particles: ['📓', '💘', '💖']
-  },
-  {
-    key: 'stub-corvo',
-    name: 'stub. × Corvo',
-    icon: '🐦‍⬛🗡️',
-    price: 850,
-    desc: 'Tema global Corvo com corvo e adaga. Pode sobrepor bordas.',
-    previewGradient: 'linear-gradient(125deg, #334155, #090d16, #22c55e)',
-    particles: ['🐦‍⬛', '🗡️', '🖤']
   }
 ];
 
@@ -230,7 +149,11 @@ function getUnlockedThemesList(userObj = currentUser) {
 function isThemeUnlocked(themeKey, userObj = currentUser) {
   const key = String(themeKey || 'default').toLowerCase();
   if (key === 'default') return true;
-  return getUnlockedThemesList(userObj).includes(key);
+  const unlockedThemes = getUnlockedThemesList(userObj);
+  if (unlockedThemes.includes(key)) return true;
+  const px = STUB_X_PARTNERSHIPS.find(item => item.themeKey === key);
+  if (px && getUnlockedFramesList(userObj).includes(px.frameKey.toLowerCase())) return true;
+  return false;
 }
 
 function applyCosmeticTheme(themeKey) {
@@ -1160,83 +1083,120 @@ const SHOP_AVATAR_FRAMES = [
     price: 130,
     cssClass: 'frame-fogos',
     desc: 'Anel multicolorido com faíscas e fogo de artifício animados.'
-  },
-  {
-    key: 'mc-overworld',
-    name: 'Overworld',
-    price: 500,
-    cssClass: 'frame-mc-overworld',
-    collection: 'minecraft',
-    mcVariant: 'overworld',
-    desc: 'stub. × Overworld · Borda quadrada com terra e picareta de diamante.'
-  },
-  {
-    key: 'mc-nether',
-    name: 'Nether',
-    price: 650,
-    cssClass: 'frame-mc-nether',
-    collection: 'minecraft',
-    mcVariant: 'nether',
-    desc: 'stub. × Nether · Borda quadrada com netherrack e Wither boss.'
-  },
-  {
-    key: 'mc-end',
-    name: 'End',
-    price: 800,
-    cssClass: 'frame-mc-end',
-    collection: 'minecraft',
-    mcVariant: 'end',
-    desc: 'stub. × End · Borda quadrada com pedra do fim e dragão do End.'
-  },
-  {
-    key: 'bs-melodie',
-    name: 'Melodie',
-    price: 650,
-    cssClass: 'frame-bs-melodie',
-    collection: 'brawlstars',
-    desc: 'stub. × Melodie · Borda em losango com nota musical e microfone.'
-  },
-  {
-    key: 'bs-spike',
-    name: 'Spike',
-    price: 650,
-    cssClass: 'frame-bs-spike',
-    collection: 'brawlstars',
-    desc: 'stub. × Spike · Borda em losango com cacto e espinho.'
-  },
-  {
-    key: 'bs-ruby',
-    name: 'Ruby',
-    price: 750,
-    cssClass: 'frame-bs-ruby',
-    collection: 'brawlstars',
-    desc: 'stub. × Ruby · Borda em losango com símbolos das cartas (copas, paus, espadas e ouros).'
-  },
-  {
-    key: 'bs-rey',
-    name: 'Rey',
-    price: 850,
-    cssClass: 'frame-bs-rey',
-    collection: 'brawlstars',
-    desc: 'stub. × Rey · Borda em losango com cavalo, rei e rainha de xadrez.'
-  },
-  {
-    key: 'bs-colete',
-    name: 'Colete',
-    price: 750,
-    cssClass: 'frame-bs-colete',
-    collection: 'brawlstars',
-    desc: 'stub. × Colete · Borda em losango com diário e coração com seta.'
-  },
-  {
-    key: 'bs-corvo',
-    name: 'Corvo',
-    price: 850,
-    cssClass: 'frame-bs-corvo',
-    collection: 'brawlstars',
-    desc: 'stub. × Corvo · Borda em losango com corvo e adaga.'
   }
 ];
+
+const STUB_X_PARTNERSHIPS = [
+  {
+    key: 'overworld',
+    name: 'Overworld',
+    themeKey: 'stub-overworld',
+    frameKey: 'mc-overworld',
+    cssClass: 'frame-mc-overworld',
+    shape: 'square',
+    icon: '🟫⛏️',
+    price: 500,
+    gradient: 'linear-gradient(125deg, #7c4a27, #22c55e, #06b6d4)',
+    desc: 'stub. × Overworld · Borda quadrada + tema global (terra e picareta de diamante).'
+  },
+  {
+    key: 'nether',
+    name: 'Nether',
+    themeKey: 'stub-nether',
+    frameKey: 'mc-nether',
+    cssClass: 'frame-mc-nether',
+    shape: 'square',
+    icon: '🧱💀',
+    price: 650,
+    gradient: 'linear-gradient(125deg, #7f1d1d, #dc2626, #f97316)',
+    desc: 'stub. × Nether · Borda quadrada + tema global (netherrack e Wither boss).'
+  },
+  {
+    key: 'end',
+    name: 'End',
+    themeKey: 'stub-end',
+    frameKey: 'mc-end',
+    cssClass: 'frame-mc-end',
+    shape: 'square',
+    icon: '🟨🐉',
+    price: 800,
+    gradient: 'linear-gradient(125deg, #e7dfb0, #7e22ce, #1e1b4b)',
+    desc: 'stub. × End · Borda quadrada + tema global (pedra do fim e dragão do End).'
+  },
+  {
+    key: 'melodie',
+    name: 'Melodie',
+    themeKey: 'stub-melodie',
+    frameKey: 'bs-melodie',
+    cssClass: 'frame-bs-melodie',
+    shape: 'diamond',
+    icon: '🎵🎤',
+    price: 650,
+    gradient: 'linear-gradient(125deg, #f472b6, #ec4899, #8b5cf6)',
+    desc: 'stub. × Melodie · Borda em losango + tema global (nota musical e microfone).'
+  },
+  {
+    key: 'spike',
+    name: 'Spike',
+    themeKey: 'stub-spike',
+    frameKey: 'bs-spike',
+    cssClass: 'frame-bs-spike',
+    shape: 'diamond',
+    icon: '🌵🗡️',
+    price: 650,
+    gradient: 'linear-gradient(125deg, #4ade80, #16a34a, #facc15)',
+    desc: 'stub. × Spike · Borda em losango + tema global (cacto e espinho).'
+  },
+  {
+    key: 'ruby',
+    name: 'Ruby',
+    themeKey: 'stub-ruby',
+    frameKey: 'bs-ruby',
+    cssClass: 'frame-bs-ruby',
+    shape: 'diamond',
+    icon: '♠️♥️♦️♣️',
+    price: 750,
+    gradient: 'linear-gradient(125deg, #e11d48, #be123c, #4c0519)',
+    desc: 'stub. × Ruby · Borda em losango + tema global (copas, paus, espadas e ouros).'
+  },
+  {
+    key: 'rey',
+    name: 'Rey',
+    themeKey: 'stub-rey',
+    frameKey: 'bs-rey',
+    cssClass: 'frame-bs-rey',
+    shape: 'diamond',
+    icon: '♞♚♛',
+    price: 850,
+    gradient: 'linear-gradient(125deg, #fde047, #d97706, #581c87)',
+    desc: 'stub. × Rey · Borda em losango + tema global (cavalo, rei e rainha de xadrez).'
+  },
+  {
+    key: 'colete',
+    name: 'Colete',
+    themeKey: 'stub-colete',
+    frameKey: 'bs-colete',
+    cssClass: 'frame-bs-colete',
+    shape: 'diamond',
+    icon: '📓💘',
+    price: 750,
+    gradient: 'linear-gradient(125deg, #f9a8d4, #db2777, #581c87)',
+    desc: 'stub. × Colete · Borda em losango + tema global (diário e coração com seta).'
+  },
+  {
+    key: 'corvo',
+    name: 'Corvo',
+    themeKey: 'stub-corvo',
+    frameKey: 'bs-corvo',
+    cssClass: 'frame-bs-corvo',
+    shape: 'diamond',
+    icon: '🐦‍⬛🗡️',
+    price: 850,
+    gradient: 'linear-gradient(125deg, #334155, #090d16, #22c55e)',
+    desc: 'stub. × Corvo · Borda em losango + tema global (corvo e adaga).'
+  }
+];
+
 
 const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
 const BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
@@ -1417,6 +1377,8 @@ function syncProfileFrameSelectOptions(preferredValue = null) {
 
 function getAvatarFrameClass(u) {
   const chosen = String(u.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
+  const stubxFrameMatch = STUB_X_PARTNERSHIPS.find(px => px.frameKey === chosen || px.key === chosen);
+  if (stubxFrameMatch) return stubxFrameMatch.cssClass;
   const shopMatch = SHOP_AVATAR_FRAMES.find(sf => sf.key === chosen);
   if (shopMatch) return shopMatch.cssClass;
 
@@ -1494,6 +1456,7 @@ function renderWalletTab() {
     }
   }
 
+  renderGlobalStubxShop();
   renderCoinShopFrames();
   renderCoinShopThemes();
   renderProfileThemeCards();
@@ -1535,16 +1498,178 @@ function renderCoinShopFrames() {
   }).join('');
 }
 
+function renderGlobalStubxShop() {
+  const box = document.getElementById('global-stubx-shop-list');
+  if (!box || !currentUser) return;
+
+  const unlockedFrames = new Set(getUnlockedFramesList(currentUser));
+  const unlockedThemes = new Set(getUnlockedThemesList(currentUser));
+  const myCoins = Number(currentUser.coins ?? 50);
+  const activeFrame = String(currentUser.avatar_frame || 'auto').toLowerCase();
+  const activeTheme = String(currentUser.cosmetic_theme || 'default').toLowerCase();
+
+  box.innerHTML = STUB_X_PARTNERSHIPS.map(px => {
+    const owned = unlockedFrames.has(px.frameKey.toLowerCase()) || unlockedThemes.has(px.themeKey.toLowerCase());
+    const frameEquipped = activeFrame === px.frameKey.toLowerCase();
+    const themeEquipped = activeTheme === px.themeKey.toLowerCase();
+    const bothEquipped = frameEquipped && themeEquipped;
+    const canAfford = myCoins >= px.price;
+
+    return `
+      <div class="shop-theme-item" style="flex-direction:column; align-items:stretch; gap:10px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="avatar-circle ${px.cssClass}" style="width:46px; height:46px; flex-shrink:0;">
+            <div class="avatar-inner" style="font-size:13px;">${escapeHTML(getInitials(currentUser.name))}</div>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:13px;">stub. × ${escapeHTML(px.name)}</strong>
+              <span class="badge badge-sm" style="margin:0;">${px.icon}</span>
+            </div>
+            <span style="font-size:11px; color:var(--muted-fg); display:block;">${escapeHTML(px.desc)}</span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+          ${!owned
+            ? `<button type="button" onclick="buyStubxPartnership('${px.key}', ${px.price})" class="btn btn-primary btn-xs" ${!canAfford ? 'disabled style="opacity:0.5;"' : ''}>Comprar tudo · 🪙 ${px.price}</button>`
+            : `
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" onclick="equipStubxBoth('${px.key}')" class="btn ${bothEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${bothEquipped ? '✓ Tudo ativo' : 'Aplicar tudo'}</button>
+                <button type="button" onclick="equipStubxThemeOnly('${px.key}')" class="btn ${themeEquipped && !frameEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${themeEquipped ? 'Tema ativo' : 'Só tema'}</button>
+                <button type="button" onclick="equipStubxFrameOnly('${px.key}')" class="btn ${frameEquipped && !themeEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${frameEquipped ? 'Borda ativa' : 'Só borda'}</button>
+              </div>
+            `}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function buyStubxPartnership(pxKey, price) {
+  if (!currentUser) return;
+  const px = STUB_X_PARTNERSHIPS.find(item => item.key === pxKey);
+  if (!px) return;
+
+  const myCoins = Number(currentUser.coins ?? 50);
+  if (myCoins < price) {
+    alert(`Precisas de ${price} StubCoins para desbloquear stub. × ${px.name} (tens ${myCoins} 🪙).`);
+    return;
+  }
+
+  const nextCoins = myCoins - price;
+  const nextFrames = Array.from(new Set([...getUnlockedFramesList(currentUser), px.frameKey]));
+  const nextThemes = Array.from(new Set([...getUnlockedThemesList(currentUser), px.themeKey]));
+
+  const { error } = await sb
+    .from('profiles')
+    .update({
+      coins: nextCoins,
+      unlocked_frames: nextFrames,
+      unlocked_themes: nextThemes,
+      avatar_frame: px.frameKey,
+      cosmetic_theme: px.themeKey
+    })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    alert('Erro ao comprar parceria: ' + error.message);
+    return;
+  }
+
+  currentUser.coins = nextCoins;
+  currentUser.unlocked_frames = nextFrames;
+  currentUser.unlocked_themes = nextThemes;
+  currentUser.avatar_frame = px.frameKey;
+  currentUser.cosmetic_theme = px.themeKey;
+
+  const hiddenInput = document.getElementById('prof-cosmetic');
+  if (hiddenInput) hiddenInput.value = px.themeKey;
+  applyCosmeticTheme(px.themeKey);
+
+  await recordCoinTransaction({
+    sender_email: currentUser.email,
+    recipient_email: 'loja-stub',
+    amount: -price,
+    tx_type: 'shop_stubx',
+    description: `Compra stub. × ${px.name} (Tema + Borda)`
+  });
+
+  await fetchProfiles();
+  await fetchCoinTransactions();
+  syncUserHeaderUI();
+  renderWalletTab();
+}
+
+async function equipStubxBoth(pxKey) {
+  const px = STUB_X_PARTNERSHIPS.find(item => item.key === pxKey);
+  if (!px || !currentUser) return;
+  const { error } = await sb
+    .from('profiles')
+    .update({ avatar_frame: px.frameKey, cosmetic_theme: px.themeKey })
+    .eq('id', currentUser.id);
+  if (error) { alert('Erro ao aplicar: ' + error.message); return; }
+  currentUser.avatar_frame = px.frameKey;
+  currentUser.cosmetic_theme = px.themeKey;
+  applyCosmeticTheme(px.themeKey);
+  await fetchProfiles();
+  syncUserHeaderUI();
+  renderWalletTab();
+}
+
+async function equipStubxThemeOnly(pxKey) {
+  const px = STUB_X_PARTNERSHIPS.find(item => item.key === pxKey);
+  if (!px || !currentUser) return;
+  const { error } = await sb
+    .from('profiles')
+    .update({ cosmetic_theme: px.themeKey })
+    .eq('id', currentUser.id);
+  if (error) { alert('Erro ao aplicar tema: ' + error.message); return; }
+  currentUser.cosmetic_theme = px.themeKey;
+  applyCosmeticTheme(px.themeKey);
+  await fetchProfiles();
+  syncUserHeaderUI();
+  renderWalletTab();
+}
+
+async function equipStubxFrameOnly(pxKey) {
+  const px = STUB_X_PARTNERSHIPS.find(item => item.key === pxKey);
+  if (!px || !currentUser) return;
+  const { error } = await sb
+    .from('profiles')
+    .update({ avatar_frame: px.frameKey })
+    .eq('id', currentUser.id);
+  if (error) { alert('Erro ao aplicar borda: ' + error.message); return; }
+  currentUser.avatar_frame = px.frameKey;
+  await fetchProfiles();
+  syncUserHeaderUI();
+  renderWalletTab();
+}
+
+
 
 function renderCoinShopThemes() {
   const box = document.getElementById('coin-shop-themes-list');
   if (!box || !currentUser) return;
 
   const unlocked = new Set(getUnlockedThemesList(currentUser));
+  for (const px of STUB_X_PARTNERSHIPS) {
+    if (isThemeUnlocked(px.themeKey, currentUser)) unlocked.add(px.themeKey);
+  }
   const myCoins = Number(currentUser.coins ?? 50);
   const activeTheme = currentUser.cosmetic_theme || 'default';
 
-  box.innerHTML = COSMETIC_THEMES_CATALOG.filter(t => t.price > 0).map(theme => {
+  box.innerHTML = [
+    ...COSMETIC_THEMES_CATALOG.filter(t => t.price > 0),
+    ...STUB_X_PARTNERSHIPS.map(px => ({
+      key: px.themeKey,
+      name: `stub. × ${px.name}`,
+      icon: px.icon,
+      price: px.price,
+      desc: px.desc,
+      previewGradient: px.gradient,
+      particles: []
+    }))
+  ].map(theme => {
     const isOwned = unlocked.has(theme.key);
     const isEquipped = activeTheme === theme.key;
     const canAfford = myCoins >= theme.price;
