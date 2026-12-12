@@ -44,9 +44,26 @@ function createFallbackSupabaseClient() {
   };
 }
 
-const sb = (window.supabase && typeof window.supabase.createClient === 'function')
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-  : createFallbackSupabaseClient();
+let isOfflineFallbackClient = false;
+
+function buildSupabaseClient() {
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    isOfflineFallbackClient = false;
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  }
+  isOfflineFallbackClient = true;
+  return createFallbackSupabaseClient();
+}
+
+let sb = buildSupabaseClient();
+
+window.addEventListener('stub-supabase-ready', () => {
+  if (isOfflineFallbackClient && window.supabase && typeof window.supabase.createClient === 'function') {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    isOfflineFallbackClient = false;
+    restoreSessionOnLoad();
+  }
+});
 
 function setAuthMode(mode) {
   authMode = mode;
@@ -153,9 +170,14 @@ async function handleAuth(e) {
       return;
     }
 
+    if (isOfflineFallbackClient && window.supabase && typeof window.supabase.createClient === 'function') {
+      sb = buildSupabaseClient();
+    }
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) {
-      errEl.textContent = 'Email ou palavra-passe inválidos.';
+      errEl.textContent = isOfflineFallbackClient
+        ? 'Não foi possível ligar ao serviço de autenticação (biblioteca Supabase bloqueada ou sem DNS). Verifica bloqueadores de rede/DNS e recarrega.'
+        : 'Email ou palavra-passe inválidos.';
       errEl.classList.remove('hidden');
       return;
     }

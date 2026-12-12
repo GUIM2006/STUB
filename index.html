@@ -14,11 +14,17 @@
   <link rel="stylesheet" href="./style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    if (!window.supabase) {
-      const s = document.createElement('script');
-      s.src = 'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';
-      document.head.appendChild(s);
+  <script type="module">
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      try {
+        const mod = await import('https://esm.sh/@supabase/supabase-js@2');
+        if (mod && typeof mod.createClient === 'function') {
+          window.supabase = { createClient: mod.createClient };
+          window.dispatchEvent(new Event('stub-supabase-ready'));
+        }
+      } catch (e) {
+        // Fallback handled gracefully by auth.js
+      }
     }
   </script>
   <script>
