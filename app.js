@@ -1720,7 +1720,7 @@ async function resetProfileStubxLook() {
   renderProfileStubxControls();
 }
 
-  decorateAvatarFramesWithEmotes(box);
+
 
 async function buyStubxPartnership(pxKey, price) {
   if (!currentUser) return;
@@ -4731,7 +4731,7 @@ const WORD_BANK = [
 ].filter(item => item.word.length === 5);
 
 let wordIndex = 0;
-let guesses = [];
+var guesses = [];
 
 function getActiveWordObj() {
   return WORD_BANK[wordIndex % WORD_BANK.length];
