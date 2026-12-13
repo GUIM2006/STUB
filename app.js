@@ -12,16 +12,21 @@ var deferredPrompt;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('pwa-banner').classList.remove('hidden');
+  const banner = document.getElementById('pwa-banner');
+  if (banner) banner.classList.remove('hidden');
 });
 
-document.getElementById('pwa-install-btn').addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  document.getElementById('pwa-banner').classList.add('hidden');
-});
+const pwaInstallBtn = document.getElementById('pwa-install-btn');
+if (pwaInstallBtn) {
+  pwaInstallBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    const banner = document.getElementById('pwa-banner');
+    if (banner) banner.classList.add('hidden');
+  });
+}
 
 // =========================================================
 // MODO CLARO / ESCURO (PWA)
@@ -29,7 +34,7 @@ document.getElementById('pwa-install-btn').addEventListener('click', async () =>
 function applyTheme(theme) {
   const safeTheme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', safeTheme);
-  localStorage.setItem('stub-theme', safeTheme);
+  try { localStorage.setItem('stub-theme', safeTheme); } catch (_) {}
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
@@ -50,7 +55,7 @@ function toggleTheme() {
   applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
-applyTheme(localStorage.getItem('stub-theme') || 'light');
+applyTheme((() => { try { return localStorage.getItem('stub-theme') || 'light'; } catch (_) { return 'light'; } })());
 
 // =========================================================
 // COSMÉTICOS INDIVIDUAIS (TEMAS DA APP & AVATAR)
@@ -160,7 +165,7 @@ function applyCosmeticTheme(themeKey) {
   const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
   const safe = themeObj ? themeObj.key : 'default';
   document.documentElement.setAttribute('data-cosmetic', safe);
-  localStorage.setItem('stub-cosmetic', safe);
+  try { localStorage.setItem('stub-cosmetic', safe); } catch (_) {}
 
   const container = document.getElementById('festive-particles');
   if (!container) return;
@@ -219,7 +224,7 @@ function toggleThemeParticles() {
   syncThemeParticlesButton();
 }
 
-applyCosmeticTheme(localStorage.getItem('stub-cosmetic') || 'default');
+applyCosmeticTheme((() => { try { return localStorage.getItem('stub-cosmetic') || 'default'; } catch (_) { return 'default'; } })());
 
 function isImageAvatarUrl(val) {
   if (!val) return false;
@@ -228,18 +233,18 @@ function isImageAvatarUrl(val) {
 }
 
 function renderAvatarContent(u) {
-  const raw = (u.avatar_url || '').trim();
+  const raw = (u?.avatar_url || '').trim();
   if (isImageAvatarUrl(raw)) {
-    return `<img src="${escapeHTML(raw)}" alt="${escapeHTML(u.name || 'Avatar')}" />`;
+    return `<img src="${escapeHTML(raw)}" alt="${escapeHTML(u?.name || 'Avatar')}" />`;
   }
   if (raw.length > 0 && raw.length <= 8) {
     return `<span class="avatar-emoji">${escapeHTML(raw)}</span>`;
   }
-  return escapeHTML(getInitials(u.name));
+  return escapeHTML(getInitials(u?.name));
 }
 
 var cropState = {
-  mode: 'avatar', // 'avatar' | 'banner'
+  mode: 'avatar',
   img: null,
   src: '',
   zoom: 1,
@@ -464,7 +469,8 @@ function handleAvatarFileUpload(e) {
 function clearProfileAvatar() {
   const fileEl = document.getElementById('prof-avatar-file');
   if (fileEl) fileEl.value = '';
-  document.getElementById('prof-avatar-url').value = '';
+  const avEl = document.getElementById('prof-avatar-url');
+  if (avEl) avEl.value = '';
   updateProfilePreview();
 }
 
@@ -473,7 +479,6 @@ function previewCosmeticAndProfile() {
   applyCosmeticTheme(selected);
   updateProfilePreview();
 }
-
 
 // =========================================================
 // ESTADO GLOBAL & REALTIME
@@ -488,15 +493,15 @@ var currentDmMessages = [];
 var allReports = [];
 var allForumVotes = [];
 
-var chatMode = 'groups'; // 'groups' | 'dms'
+var chatMode = 'groups';
 var activeGroupId = null;
 var activeDmEmail = null;
-var adminInspectingPair = null; // { userA, userB } quando o admin abre uma DM reportada
+var adminInspectingPair = null;
 var pendingReportPayload = null;
 var highlightedTargetId = null;
 var realtimeChannel = null;
+var appInitializedOnce = false;
 
-// Navegação
 function handleLogoClick(e) {
   if (e) e.preventDefault();
   if (currentUser) {
@@ -513,20 +518,24 @@ function handleLogoClick(e) {
 }
 
 function navigate(view, mode = 'login') {
-  document.getElementById('view-landing').classList.add('hidden');
-  document.getElementById('view-auth').classList.add('hidden');
-  document.getElementById('view-app').classList.add('hidden');
+  const landing = document.getElementById('view-landing');
+  const authView = document.getElementById('view-auth');
+  const appView = document.getElementById('view-app');
+  if (landing) landing.classList.add('hidden');
+  if (authView) authView.classList.add('hidden');
+  if (appView) appView.classList.add('hidden');
 
   if (view === 'auth') {
     setAuthMode(mode);
-    document.getElementById('view-auth').classList.remove('hidden');
+    if (authView) authView.classList.remove('hidden');
   } else if (view === 'app' && currentUser) {
+    if (appView) appView.classList.remove('hidden');
     initApp();
-    document.getElementById('view-app').classList.remove('hidden');
   } else {
+    appInitializedOnce = false;
     teardownRealtime();
     applyCosmeticTheme('default');
-    document.getElementById('view-landing').classList.remove('hidden');
+    if (landing) landing.classList.remove('hidden');
   }
 }
 
@@ -686,13 +695,11 @@ function canCreateGroup() {
   return Boolean(currentUser) && !isUserCaloiro();
 }
 
-
 function getProfileNameByEmail(email) {
   const lower = (email || '').toLowerCase();
   const found = allProfiles.find(p => (p.email || '').toLowerCase() === lower);
   return found ? found.name : email;
 }
-
 
 function syncAdminStatusOption() {
   const sel = document.getElementById('prof-status');
@@ -743,7 +750,10 @@ async function initApp() {
   try { syncUserHeaderUI(); } catch (err) { console.error(err); }
   try { loadProfileForm(); } catch (err) { console.error(err); }
   try { initAiChat(); } catch (err) { console.error(err); }
-  try { switchTab('painel'); } catch (err) { console.error(err); }
+  if (!appInitializedOnce) {
+    appInitializedOnce = true;
+    try { switchTab('painel'); } catch (err) { console.error(err); }
+  }
   await refreshAllData();
   try { setupWordleRound(); setupPinpointRound(); setupQueensBoard(); setupTangoBoard(); } catch (err) { console.error(err); }
   try { setupRealtimeSubscriptions(); } catch (err) { console.error(err); }
@@ -764,7 +774,6 @@ async function refreshAllData() {
   renderConversationsList();
   await renderActiveChat();
 }
-
 
 function renderDashboardWidgets() {
   if (!currentUser) return;
@@ -870,15 +879,12 @@ function teardownRealtime() {
     clearInterval(liveSyncTimer);
     liveSyncTimer = null;
   }
-  if (realtimeChannel && typeof sb.removeChannel === 'function') {
+  if (realtimeChannel && sb && typeof sb.removeChannel === 'function') {
     sb.removeChannel(realtimeChannel);
     realtimeChannel = null;
   }
 }
 
-// =========================================================
-// REALTIME (FÓRUM, MENSAGENS PRIVADAS, GRUPOS, MEMBROS E REPORTS)
-// =========================================================
 function broadcastLiveEvent(eventName, payload = {}) {
   try {
     if (realtimeChannel && typeof realtimeChannel.send === 'function') {
@@ -893,6 +899,7 @@ function broadcastLiveEvent(eventName, payload = {}) {
 
 function setupRealtimeSubscriptions() {
   teardownRealtime();
+  if (!sb || typeof sb.channel !== 'function') return;
 
   let profileSyncTimer = null;
   let materialSyncTimer = null;
@@ -997,14 +1004,8 @@ function setupRealtimeSubscriptions() {
   }, 20000);
 }
 
-// =========================================================
-// O MEU PERFIL & CARTÕES DE MEMBROS
-// =========================================================
-
-
 var allCoinTransactions = [];
 
-// Ordem da comunidade: do mais alto/destacado para o mais inicial
 var ROLE_COMMUNITY_ORDER = [
   'THE STUBIEST',
   'The Premier',
@@ -1212,6 +1213,7 @@ var STUB_X_PARTNERSHIPS = [
     desc: 'stub. × Corvo · Borda em losango + tema global (corvo e adaga).'
   }
 ];
+
 function getStubxOrbitEmotesHTML(pxOrFrameKey) {
   const key = String(pxOrFrameKey || '').toLowerCase().replace(/^frame-/, '');
   const px = STUB_X_PARTNERSHIPS.find(
@@ -1274,12 +1276,8 @@ function decorateAvatarFramesWithEmotes(root = document) {
   });
 }
 
-
-
-
 var MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
 var BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
-
 
 var CREATOR_TAG_STYLES = [
   { key: 'overworld', label: 'Overworld', cssClass: 'badge-creator-overworld', icon: '⛏️' },
@@ -1418,7 +1416,6 @@ function getUnlockedFramesList(userObj = currentUser) {
   return [];
 }
 
-// Apenas bordas de cargos ANTERIORES ao cargo atual do utilizador + bordas compradas na loja
 function getAllowedFrameOptionsForUser(userObj = currentUser) {
   const currentRank = getRoleRank(userObj?.role || 'Caloiro');
   const unlocked = new Set(getUnlockedFramesList(userObj));
@@ -1455,7 +1452,7 @@ function syncProfileFrameSelectOptions(preferredValue = null) {
 }
 
 function getAvatarFrameClass(u) {
-  const chosen = String(u.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
+  const chosen = String(u?.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
   const stubxFrameMatch = STUB_X_PARTNERSHIPS.find(px => px.frameKey === chosen || px.key === chosen);
   if (stubxFrameMatch) return stubxFrameMatch.cssClass;
   const shopMatch = SHOP_AVATAR_FRAMES.find(sf => sf.key === chosen);
@@ -1464,7 +1461,7 @@ function getAvatarFrameClass(u) {
   const roleFrameMatch = ROLE_FRAME_CATALOG.find(rf => rf.key === chosen);
   if (roleFrameMatch) return roleFrameMatch.cssClass;
 
-  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
+  const roleKey = normalizeRole(u?.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
   const mapRoleToFrame = {
     caloiro: 'frame-caloiro',
     estudante: 'frame-estudante',
@@ -1518,7 +1515,6 @@ function renderWalletTab() {
   const statEl = document.getElementById('stat-coins');
   if (statEl) statEl.textContent = `🪙 ${myCoins}`;
 
-  // Populate recipient select
   const sel = document.getElementById('transfer-recipient');
   if (sel) {
     const prevVal = sel.value;
@@ -1695,7 +1691,7 @@ function previewProfileStubxTheme(themeKey) {
   const hiddenInput = document.getElementById('prof-cosmetic');
   if (hiddenInput) hiddenInput.value = themeKey;
   applyCosmeticTheme(themeKey);
-  if (typeof renderProfileLivePreview === 'function') renderProfileLivePreview();
+  updateProfilePreview();
 }
 
 async function previewProfileStubxFrame(frameKey) {
@@ -1719,8 +1715,6 @@ async function resetProfileStubxLook() {
   await previewProfileStubxFrame('auto');
   renderProfileStubxControls();
 }
-
-
 
 async function buyStubxPartnership(pxKey, price) {
   if (!currentUser) return;
@@ -1821,8 +1815,6 @@ async function equipStubxFrameOnly(pxKey) {
   syncUserHeaderUI();
   renderWalletTab();
 }
-
-
 
 function renderCoinShopThemes() {
   const box = document.getElementById('coin-shop-themes-list');
@@ -2022,6 +2014,7 @@ async function handleTransferCoins(e) {
     errEl.classList.remove('hidden');
   }
 }
+
 function renderCoinTransactions() {
   const listEl = document.getElementById('coin-transactions-list');
   if (!listEl || !currentUser) return;
@@ -2125,7 +2118,6 @@ function renderCoinTransactions() {
   }).join('');
 }
 
-
 async function editOwnAdminCoins() {
   if (!isUserAdmin() || !currentUser) return;
   await setExactUserCoins(currentUser.id, Number(currentUser.coins ?? 50), currentUser.email);
@@ -2158,26 +2150,6 @@ async function setExactUserCoins(userId, currentCoins, userEmail) {
   });
   await fetchProfiles();
   await fetchCoinTransactions();
-}
-
-function _legacyGetAvatarFrameClass(u) {
-  const chosen = (u.avatar_frame || 'auto').trim().toLowerCase();
-  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
-  const mapRoleToFrame = {
-    caloiro: 'frame-caloiro',
-    estudante: 'frame-estudante',
-    veterano: 'frame-veterano',
-    tutor: 'frame-tutor',
-    mestre: 'frame-mestre',
-    doutor: 'frame-doutor',
-    thestubiest: 'frame-stubiest',
-    administrador: 'frame-administrador'
-  };
-  if (chosen && chosen !== 'auto') {
-    if (chosen.startsWith('frame-')) return chosen;
-    return `frame-${chosen}`;
-  }
-  return mapRoleToFrame[roleKey] || 'frame-caloiro';
 }
 
 function getInitials(name) {
@@ -2687,14 +2659,17 @@ function updateProfilePreview() {
 
 function loadProfileForm() {
   if (!currentUser) return;
-  document.getElementById('prof-email').value = currentUser.email;
+  const emailEl = document.getElementById('prof-email');
+  if (emailEl) emailEl.value = currentUser.email;
   const safeTheme = isThemeUnlocked(currentUser.cosmetic_theme, currentUser)
     ? (currentUser.cosmetic_theme || 'default')
     : 'default';
-  document.getElementById('prof-cosmetic').value = safeTheme;
+  const cosEl = document.getElementById('prof-cosmetic');
+  if (cosEl) cosEl.value = safeTheme;
   renderProfileThemeCards();
   const avatarVal = currentUser.avatar_url || '';
-  document.getElementById('prof-avatar-url').value = avatarVal;
+  const avUrlEl = document.getElementById('prof-avatar-url');
+  if (avUrlEl) avUrlEl.value = avatarVal;
   const customAvatarEl = document.getElementById('prof-avatar-custom');
   if (customAvatarEl) customAvatarEl.value = isImageAvatarUrl(avatarVal) ? '' : avatarVal;
   const bannerVal = currentUser.banner_url || '';
@@ -2708,22 +2683,36 @@ function loadProfileForm() {
   syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
   renderProfileTitlesGrid();
   renderProfileFramesGrid();
-  document.getElementById('prof-name').value = currentUser.name || '';
-  document.getElementById('prof-university').value = currentUser.university || '';
-  document.getElementById('prof-year').value = currentUser.academic_year || '';
-  document.getElementById('prof-course').value = currentUser.course || '';
+  const nameEl = document.getElementById('prof-name');
+  if (nameEl) nameEl.value = currentUser.name || '';
+  const uniEl = document.getElementById('prof-university');
+  if (uniEl) uniEl.value = currentUser.university || '';
+  const yearEl = document.getElementById('prof-year');
+  if (yearEl) yearEl.value = currentUser.academic_year || '';
+  const courseEl = document.getElementById('prof-course');
+  if (courseEl) courseEl.value = currentUser.course || '';
   syncAdminStatusOption();
-  document.getElementById('prof-status').value = currentUser.status_text || '🟢 Disponível para estudar';
-  if (!isUserAdmin() && document.getElementById('prof-status').value === '🛡️ Vigiar') {
-    document.getElementById('prof-status').value = '🟢 Disponível para estudar';
+  const statusEl = document.getElementById('prof-status');
+  if (statusEl) {
+    statusEl.value = currentUser.status_text || '🟢 Disponível para estudar';
+    if (!isUserAdmin() && statusEl.value === '🛡️ Vigiar') {
+      statusEl.value = '🟢 Disponível para estudar';
+    }
   }
-  document.getElementById('prof-skills').value = currentUser.skills || '';
-  document.getElementById('prof-bio').value = currentUser.bio || '';
-  document.getElementById('prof-discord').value = currentUser.discord_tag || '';
-  document.getElementById('prof-github').value = currentUser.github_url || '';
-  document.getElementById('prof-linkedin').value = currentUser.linkedin_url || '';
-  document.getElementById('prof-new-pass').value = '';
-  document.getElementById('prof-feedback').classList.add('hidden');
+  const skillsEl = document.getElementById('prof-skills');
+  if (skillsEl) skillsEl.value = currentUser.skills || '';
+  const bioEl = document.getElementById('prof-bio');
+  if (bioEl) bioEl.value = currentUser.bio || '';
+  const discEl = document.getElementById('prof-discord');
+  if (discEl) discEl.value = currentUser.discord_tag || '';
+  const ghEl = document.getElementById('prof-github');
+  if (ghEl) ghEl.value = currentUser.github_url || '';
+  const liEl = document.getElementById('prof-linkedin');
+  if (liEl) liEl.value = currentUser.linkedin_url || '';
+  const npEl = document.getElementById('prof-new-pass');
+  if (npEl) npEl.value = '';
+  const fbEl = document.getElementById('prof-feedback');
+  if (fbEl) fbEl.classList.add('hidden');
   updateProfilePreview();
 }
 
@@ -2840,13 +2829,12 @@ async function saveUserProfile(e) {
   applyBannerPreview(newBannerUrl);
   updateProfilePreview();
 
-  feedbackEl.textContent = 'Perfil atualizado com sucesso.';
-  feedbackEl.classList.remove('hidden');
+  if (feedbackEl) {
+    feedbackEl.textContent = 'Perfil atualizado com sucesso.';
+    feedbackEl.classList.remove('hidden');
+  }
 }
 
-// =========================================================
-// MATERIAIS (LINKS GOOGLE DRIVE)
-// =========================================================
 function isValidHttpUrl(value) {
   if (!value) return false;
   try {
@@ -2877,6 +2865,7 @@ function renderMaterials() {
   if (document.getElementById('stat-materiais')) document.getElementById('stat-materiais').textContent = allMaterials.length;
   renderDashboardWidgets();
   const container = document.getElementById('materials-list');
+  if (!container) return;
 
   if (allMaterials.length === 0) {
     container.innerHTML = `<div class="empty-state">Ainda não existem materiais registados. Clica em <strong>"+ Adicionar material"</strong> para inserir um link do Google Drive.</div>`;
@@ -2886,7 +2875,7 @@ function renderMaterials() {
   container.innerHTML = allMaterials.map(m => {
     const safeLink = isValidHttpUrl(m.link) ? m.link : '';
     const linkLabel = isDriveUrl(safeLink) ? '📁 Abrir no Google Drive' : '🔗 Abrir ficheiro';
-    const canDelete = isUserAdmin() || m.author_email === currentUser.email;
+    const canDelete = isUserAdmin() || m.author_email === currentUser?.email;
 
     return `
       <div class="card">
@@ -2944,14 +2933,14 @@ async function addMaterial(e) {
     return;
   }
 
-  const { error } = await sb.from('materials').insert({
+  const { data: inserted, error } = await sb.from('materials').insert({
     title: document.getElementById('mat-title').value.trim(),
     subject: document.getElementById('mat-subject').value.trim(),
     link: rawLink,
     description: document.getElementById('mat-desc').value.trim(),
     author: currentUser.name,
     author_email: currentUser.email
-  });
+  }).select().maybeSingle();
 
   if (error) {
     alert('Erro ao guardar material: ' + error.message);
@@ -2960,8 +2949,7 @@ async function addMaterial(e) {
 
   e.target.reset();
   toggleModal('modal-material');
-  broadcastLiveEvent('materials-changed', { action: 'insert' });
-  broadcastLiveEvent('materials-changed', { action: 'delete', id });
+  broadcastLiveEvent('materials-changed', { action: 'insert', id: inserted?.id });
   await fetchMaterials();
 }
 
@@ -2971,12 +2959,10 @@ async function deleteMaterial(id) {
     alert('Erro ao remover material: ' + error.message);
     return;
   }
+  broadcastLiveEvent('materials-changed', { action: 'delete', id });
   await fetchMaterials();
 }
 
-// =========================================================
-// FÓRUM DE DÚVIDAS E RESPOSTAS (ATUALIZAÇÃO EM TEMPO REAL)
-// =========================================================
 async function fetchForum() {
   const { data: posts, error: pErr } = await sb
     .from('forum_posts')
@@ -3024,6 +3010,7 @@ function renderForum() {
   if (document.getElementById('stat-forum')) document.getElementById('stat-forum').textContent = allForumPosts.length;
   renderDashboardWidgets();
   const container = document.getElementById('forum-list');
+  if (!container) return;
 
   const searchInput = document.getElementById('forum-search');
   const clearBtn = document.getElementById('forum-search-clear');
@@ -3089,7 +3076,7 @@ function renderForum() {
     const isHighlightedPost = highlightedTargetId === `forum_post-${f.id}`;
 
     const repliesHtml = replies.map(r => {
-      const canDeleteReply = isUserAdmin() || r.author_email === currentUser.email;
+      const canDeleteReply = isUserAdmin() || r.author_email === currentUser?.email;
       const isHighlightedReply = highlightedTargetId === `forum_reply-${r.id}`;
       const timeStr = r.created_at
         ? new Date(r.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
@@ -3269,9 +3256,6 @@ async function deleteForumPost(postId) {
   await fetchForum();
 }
 
-// =========================================================
-// MEMBROS & ADMINISTRAÇÃO
-// =========================================================
 function getRoleBadgeClass(role) {
   const r = normalizeRole(role);
   if (r === 'THE STUBIEST') return 'badge-stubiest';
@@ -3307,6 +3291,7 @@ function getCommunityOrderScore(uOrRole) {
 }
 
 async function fetchProfiles() {
+  if (!currentUser) return;
   const { data, error } = await sb
     .from('profiles')
     .select('*')
@@ -3420,11 +3405,16 @@ function renderUsers() {
   });
 
   const usersListEl = document.getElementById('users-list');
-  if (visibleMembers.length === 0) {
-    usersListEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhum membro encontrado com os filtros aplicados.</div>`;
-  } else {
-    usersListEl.innerHTML = visibleMembers.map(u => buildMemberCardHTML(u, false)).join('');
+  if (usersListEl) {
+    if (visibleMembers.length === 0) {
+      usersListEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhum membro encontrado com os filtros aplicados.</div>`;
+    } else {
+      usersListEl.innerHTML = visibleMembers.map(u => buildMemberCardHTML(u, false)).join('');
+    }
   }
+
+  const adminUsersListEl = document.getElementById('admin-users-list');
+  if (!adminUsersListEl || !currentUser) return;
 
   const searchInput = document.getElementById('admin-search');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -3434,7 +3424,7 @@ function renderUsers() {
     (u.course || '').toLowerCase().includes(query)
   );
 
-  document.getElementById('admin-users-list').innerHTML = filtered.map(u => {
+  adminUsersListEl.innerHTML = filtered.map(u => {
     const isSelf = (u.email || '').toLowerCase() === currentUser.email;
     const isBanned = Boolean(u.banned);
     const parts = parseUserRoleParts(u);
@@ -3595,9 +3585,7 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   }
 
   const confirmed = confirm(
-    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?
-
-` +
+    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?\n\n` +
     `Esta ação remove permanentemente o perfil e os dados associados (materiais, tópicos, respostas, mensagens privadas, participações em grupos, votos, denúncias e histórico de moedas) e não pode ser desfeita.`
   );
   if (!confirmed) return;
@@ -3669,8 +3657,6 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   }
 }
 
-
-
 async function adjustUserCoins(userId, currentCoins, delta) {
   if (!isUserAdmin()) return;
   const prev = Number(currentCoins || 0);
@@ -3714,14 +3700,14 @@ async function clearAllContent() {
   await Promise.all([fetchMaterials(), fetchForum()]);
 }
 
-// =========================================================
-// SISTEMA DE REPORT + CONTEXTO COMPLETO PARA O ADMINISTRADOR
-// =========================================================
 function openReportModal(payload) {
   pendingReportPayload = payload;
-  document.getElementById('report-target-preview').textContent =
-    `Conteúdo de ${payload.reported_author}: "${payload.snippet.slice(0, 120)}"`;
-  document.getElementById('report-notes').value = '';
+  const prevEl = document.getElementById('report-target-preview');
+  if (prevEl) {
+    prevEl.textContent = `Conteúdo de ${payload.reported_author}: "${payload.snippet.slice(0, 120)}"`;
+  }
+  const notesEl = document.getElementById('report-notes');
+  if (notesEl) notesEl.value = '';
   toggleModal('modal-report');
 }
 
@@ -3844,8 +3830,6 @@ async function deleteReport(reportId) {
   await fetchReports();
 }
 
-
-// Modal de contexto completo para o administrador (todas as mensagens do grupo, da DM ou do tópico)
 async function inspectReportContext(reportId) {
   const rep = allReports.find(r => Number(r.id) === Number(reportId));
   if (!rep || !isUserAdmin()) return;
@@ -3948,7 +3932,6 @@ async function inspectReportContext(reportId) {
     return;
   }
 
-  // Fórum (tópico + todas as respostas)
   const postId = Number(rep.forum_post_id || rep.target_id);
   const post = allForumPosts.find(p => Number(p.id) === postId);
   titleEl.textContent = `🔍 Tópico do Fórum`;
@@ -4020,13 +4003,10 @@ async function jumpToReportedTarget(reportId) {
   }, 5000);
 }
 
-// =========================================================
-// TUTORIA IA
-// =========================================================
 function initAiChat() {
   const box = document.getElementById('ai-chat-messages');
-  if (box.innerHTML.trim() !== '') return;
-  box.innerHTML = `<div class="msg msg-ai"><strong>✨ Assistente stub.</strong><br />Olá, ${escapeHTML(currentUser.name)}. Indica um conceito ou unidade curricular para organizarmos um resumo ou plano de revisão.</div>`;
+  if (!box || box.innerHTML.trim() !== '') return;
+  box.innerHTML = `<div class="msg msg-ai"><strong>✨ Assistente stub.</strong><br />Olá, ${escapeHTML(currentUser?.name || 'Estudante')}. Indica um conceito ou unidade curricular para organizarmos um resumo ou plano de revisão.</div>`;
 }
 
 function sendAiMessage(e) {
@@ -4046,9 +4026,6 @@ function sendAiMessage(e) {
   }, 400);
 }
 
-// =========================================================
-// MENSAGENS ESTILO APP: GRUPOS (ABERTOS / PRIVADOS) + DMs
-// =========================================================
 async function fetchGroups() {
   const { data, error } = await sb
     .from('chat_groups')
@@ -4376,8 +4353,10 @@ async function deleteActiveGroup() {
 function setChatMode(mode) {
   chatMode = mode === 'dms' ? 'dms' : 'groups';
   adminInspectingPair = null;
-  document.getElementById('mode-btn-groups').classList.toggle('active', chatMode === 'groups');
-  document.getElementById('mode-btn-dms').classList.toggle('active', chatMode === 'dms');
+  const gBtn = document.getElementById('mode-btn-groups');
+  const dBtn = document.getElementById('mode-btn-dms');
+  if (gBtn) gBtn.classList.toggle('active', chatMode === 'groups');
+  if (dBtn) dBtn.classList.toggle('active', chatMode === 'dms');
   renderConversationsList();
   renderActiveChat();
 }
@@ -4511,13 +4490,13 @@ async function renderActiveChat() {
     const grp = allGroups.find(g => Number(g.id) === Number(activeGroupId));
 
     if (!grp) {
-      badgeEl.textContent = '👥 Grupo';
-      titleEl.textContent = 'Sem grupo selecionado';
-      subEl.textContent = 'Cria um novo grupo para começar a conversar.';
-      membersBtn.classList.add('hidden');
-      delGroupBtn.classList.add('hidden');
-      input.disabled = true;
-      submitBtn.disabled = true;
+      if (badgeEl) badgeEl.textContent = '👥 Grupo';
+      if (titleEl) titleEl.textContent = 'Sem grupo selecionado';
+      if (subEl) subEl.textContent = 'Cria um novo grupo para começar a conversar.';
+      if (membersBtn) membersBtn.classList.add('hidden');
+      if (delGroupBtn) delGroupBtn.classList.add('hidden');
+      if (input) input.disabled = true;
+      if (submitBtn) submitBtn.disabled = true;
       box.innerHTML = `<div class="msg msg-ai">Clica em <strong>"+ Novo grupo"</strong> para criar um grupo aberto ou privado.</div>`;
       return;
     }
@@ -4525,9 +4504,9 @@ async function renderActiveChat() {
     const isGeneralGroup = !Boolean(grp.is_private);
     const creatorName = grp.created_by ? getProfileNameByEmail(grp.created_by) : '';
     const baseSub = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
-    badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Geral';
-    titleEl.textContent = grp.name;
-    subEl.textContent = isGeneralGroup && creatorName
+    if (badgeEl) badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Geral';
+    if (titleEl) titleEl.textContent = grp.name;
+    if (subEl) subEl.textContent = isGeneralGroup && creatorName
       ? `${baseSub} · Criado por ${creatorName}`
       : baseSub;
 
@@ -4536,12 +4515,14 @@ async function renderActiveChat() {
     const isAdm = Boolean(isUserAdmin());
     const canManage = Boolean(grp.is_private) && (isAdm || isCreator);
     const canDelete = isAdm || isCreator;
-    membersBtn.classList.toggle('hidden', !canManage);
-    delGroupBtn.classList.toggle('hidden', !canDelete);
-    if (!canDelete) delGroupBtn.setAttribute('aria-hidden', 'true');
-    else delGroupBtn.removeAttribute('aria-hidden');
-    input.disabled = false;
-    submitBtn.disabled = false;
+    if (membersBtn) membersBtn.classList.toggle('hidden', !canManage);
+    if (delGroupBtn) {
+      delGroupBtn.classList.toggle('hidden', !canDelete);
+      if (!canDelete) delGroupBtn.setAttribute('aria-hidden', 'true');
+      else delGroupBtn.removeAttribute('aria-hidden');
+    }
+    if (input) input.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
 
     const { data, error } = await sb
       .from('group_messages')
@@ -4592,10 +4573,9 @@ async function renderActiveChat() {
     return;
   }
 
-  // Modo DMs (1-para-1)
-  membersBtn.classList.add('hidden');
-  delGroupBtn.classList.add('hidden');
-  badgeEl.textContent = '🔒 Privado (1-para-1)';
+  if (membersBtn) membersBtn.classList.add('hidden');
+  if (delGroupBtn) delGroupBtn.classList.add('hidden');
+  if (badgeEl) badgeEl.textContent = '🔒 Privado (1-para-1)';
   const me = currentUser.email.toLowerCase();
 
   let userA = me;
@@ -4615,25 +4595,25 @@ async function renderActiveChat() {
   }
 
   if (!userB || (!isInspectingThirdParty && userB === me)) {
-    titleEl.textContent = 'Conversa privada';
-    subEl.textContent = 'Seleciona um membro na lista lateral.';
-    input.disabled = true;
-    submitBtn.disabled = true;
+    if (titleEl) titleEl.textContent = 'Conversa privada';
+    if (subEl) subEl.textContent = 'Seleciona um membro na lista lateral.';
+    if (input) input.disabled = true;
+    if (submitBtn) submitBtn.disabled = true;
     box.innerHTML = `<div class="msg msg-ai">Seleciona um membro registado à esquerda para iniciar uma conversa privada.</div>`;
     return;
   }
 
   const recipientName = getProfileNameByEmail(userB);
   if (isInspectingThirdParty) {
-    titleEl.textContent = `🛡️ Auditoria: ${getProfileNameByEmail(userA)} & ${recipientName}`;
-    subEl.textContent = `Visualização de contexto completo pelo administrador`;
-    input.disabled = true;
-    submitBtn.disabled = true;
+    if (titleEl) titleEl.textContent = `🛡️ Auditoria: ${getProfileNameByEmail(userA)} & ${recipientName}`;
+    if (subEl) subEl.textContent = `Visualização de contexto completo pelo administrador`;
+    if (input) input.disabled = true;
+    if (submitBtn) submitBtn.disabled = true;
   } else {
-    titleEl.textContent = recipientName;
-    subEl.textContent = `Conversa privada · ${userB}`;
-    input.disabled = false;
-    submitBtn.disabled = false;
+    if (titleEl) titleEl.textContent = recipientName;
+    if (subEl) subEl.textContent = `Conversa privada · ${userB}`;
+    if (input) input.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
   }
 
   const { data: rawDmData, error } = await sb
@@ -4730,9 +4710,6 @@ async function handleSendChatMessage(e) {
   await renderActiveChat();
 }
 
-// =========================================================
-// DESAFIO DIÁRIO (PALAVRAS DE 5 LETRAS)
-// =========================================================
 var WORD_BANK = [
   { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
   { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
@@ -4746,10 +4723,6 @@ function getActiveWordObj() {
   return WORD_BANK[wordIndex % WORD_BANK.length];
 }
 
-
-// =========================================================
-// MINIJOGOS ESTILO LINKEDIN GAMES (PINPOINT, QUEENS, TANGO)
-// =========================================================
 function switchMiniGame(gameKey) {
   ['wordle', 'pinpoint', 'queens', 'tango'].forEach(k => {
     const panel = document.getElementById(`minigame-${k}`);
@@ -4806,7 +4779,6 @@ async function grantMiniGameReward(amount, description) {
   await fetchCoinTransactions();
 }
 
-// --- JOGO 2: PINPOINT ---
 var PINPOINT_ROUNDS = [
   {
     theme: 'Componentes Eletrónicos',
@@ -4934,9 +4906,7 @@ function nextPinpointRound() {
   setupPinpointRound();
 }
 
-// --- JOGO 3: QUEENS / COROAS 5x5 ---
 var QUEENS_PUZZLES = [
-  // Cada puzzle tem 5 regiões de cores (0..4) com solução única válida
   [
     [0, 0, 1, 1, 2],
     [0, 3, 1, 2, 2],
@@ -4961,7 +4931,7 @@ var QUEENS_REGION_COLORS = [
 ];
 
 var queensRoundIdx = 0;
-var queensState = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0=vazio, 1=X, 2=Coroa
+var queensState = Array.from({ length: 5 }, () => Array(5).fill(0));
 var queensSolved = false;
 
 function setupQueensBoard() {
@@ -5052,7 +5022,6 @@ async function checkQueensSolution() {
   }
 }
 
-// --- JOGO 4: TANGO 4x4 (SOL & LUA) ---
 var TANGO_PUZZLES = [
   [
     ['☀️', '', '🌙', ''],
@@ -5159,11 +5128,16 @@ async function checkTangoSolution() {
 function setupWordleRound() {
   guesses = [];
   const active = getActiveWordObj();
-  document.getElementById('wordle-category-badge').textContent = `${active.category} · 5 Letras`;
-  document.getElementById('wordle-hint').textContent = `Dica: ${active.hint}`;
-  document.getElementById('wordle-status').textContent = '';
-  document.getElementById('wordle-input').value = '';
-  document.getElementById('wordle-form').classList.remove('hidden');
+  const catEl = document.getElementById('wordle-category-badge');
+  const hintEl = document.getElementById('wordle-hint');
+  const stEl = document.getElementById('wordle-status');
+  const inpEl = document.getElementById('wordle-input');
+  const formEl = document.getElementById('wordle-form');
+  if (catEl) catEl.textContent = `${active.category} · 5 Letras`;
+  if (hintEl) hintEl.textContent = `Dica: ${active.hint}`;
+  if (stEl) stEl.textContent = '';
+  if (inpEl) inpEl.value = '';
+  if (formEl) formEl.classList.remove('hidden');
   renderWordleGrid();
 }
 
@@ -5176,6 +5150,7 @@ function renderWordleGrid() {
   const active = getActiveWordObj();
   const target = active.word;
   const grid = document.getElementById('wordle-grid');
+  if (!grid) return;
   let html = '';
   for (let r = 0; r < 5; r++) {
     const word = guesses[r] || '';
@@ -5195,7 +5170,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-function submitGuess(e) {
+async function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
@@ -5210,18 +5185,23 @@ function submitGuess(e) {
   const status = document.getElementById('wordle-status');
   if (guess === target) {
     const alreadyClaimed = hasClaimedDailyGame('wordle');
-    status.textContent = alreadyClaimed
-      ? `🎉 Acertaste em ${guesses.length} tentativa(s)! (prémio diário já recolhido hoje)`
-      : `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
-    status.style.color = '#ec4899';
-    document.getElementById('wordle-form').classList.add('hidden');
+    if (status) {
+      status.textContent = alreadyClaimed
+        ? `🎉 Acertaste em ${guesses.length} tentativa(s)! (prémio diário já recolhido hoje)`
+        : `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
+      status.style.color = '#ec4899';
+    }
+    const formEl = document.getElementById('wordle-form');
+    if (formEl) formEl.classList.add('hidden');
     if (currentUser && !alreadyClaimed) {
       markDailyGameClaimed('wordle');
       await grantMiniGameReward(15, 'Prémio Desafio Diário (Palavra do Dia)');
     }
   } else if (guesses.length >= 5) {
-    status.style.color = 'var(--muted-fg)';
-    status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
+    if (status) {
+      status.style.color = 'var(--muted-fg)';
+      status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
+    }
   }
 }
 
@@ -5235,7 +5215,6 @@ function escapeHTML(str) {
 }
 
 restoreSessionOnLoad();
-
 
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
   const __stubxObserver = new MutationObserver(() => {
