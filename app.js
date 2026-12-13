@@ -408,8 +408,8 @@ function cancelImageCrop() {
 function applyImageCrop() {
   if (!cropState.img) return;
   const isBanner = cropState.mode === 'banner';
-  const outW = isBanner ? 720 : 220;
-  const outH = isBanner ? Math.round(outW * (cropState.viewH / Math.max(1, cropState.viewW))) : 220;
+  const outW = isBanner ? 600 : 192;
+  const outH = isBanner ? Math.round(outW * (cropState.viewH / Math.max(1, cropState.viewW))) : 192;
 
   const scale = cropState.baseScale * cropState.zoom;
   const sx = Math.max(0, (-cropState.offsetX) / scale);
@@ -433,7 +433,7 @@ function applyImageCrop() {
     outH
   );
 
-  const croppedDataUrl = canvas.toDataURL('image/jpeg', isBanner ? 0.75 : 0.85);
+  const croppedDataUrl = canvas.toDataURL('image/jpeg', isBanner ? 0.72 : 0.8);
   if (isBanner) {
     const bannerEl = document.getElementById('prof-banner-url');
     if (bannerEl) bannerEl.value = croppedDataUrl;
@@ -743,9 +743,9 @@ async function initApp() {
   try { syncUserHeaderUI(); } catch (err) { console.error(err); }
   try { loadProfileForm(); } catch (err) { console.error(err); }
   try { initAiChat(); } catch (err) { console.error(err); }
-  try { setupWordleRound(); setupPinpointRound(); setupQueensBoard(); setupTangoBoard(); } catch (err) { console.error(err); }
   try { switchTab('painel'); } catch (err) { console.error(err); }
   await refreshAllData();
+  try { setupWordleRound(); setupPinpointRound(); setupQueensBoard(); setupTangoBoard(); } catch (err) { console.error(err); }
   try { setupRealtimeSubscriptions(); } catch (err) { console.error(err); }
 }
 
@@ -3189,9 +3189,18 @@ async function voteForum(id) {
     delta = 1;
   }
 
-  const post = allForumPosts.find(p => Number(p.id) === Number(id));
-  const nextVotes = Math.max(0, Number(post?.votes ?? 0) + delta);
-  await sb.from('forum_posts').update({ votes: nextVotes }).eq('id', id);
+  const { count, error: countErr } = await sb
+    .from('forum_post_votes')
+    .select('*', { count: 'exact', head: true })
+    .eq('post_id', id);
+
+  if (!countErr && typeof count === 'number') {
+    await sb.from('forum_posts').update({ votes: Math.max(0, count) }).eq('id', id);
+  } else {
+    const post = allForumPosts.find(p => Number(p.id) === Number(id));
+    const nextVotes = Math.max(0, Number(post?.votes ?? 0) + delta);
+    await sb.from('forum_posts').update({ votes: nextVotes }).eq('id', id);
+  }
   await fetchForum();
 }
 
@@ -4759,6 +4768,26 @@ function switchMiniGame(gameKey) {
   }
 }
 
+function getDailyGameStorageKey(gameKey) {
+  const uid = (currentUser?.email || currentUser?.id || 'guest').toString().trim().toLowerCase();
+  const today = new Date().toISOString().slice(0, 10);
+  return `stub_daily_claimed_${uid}_${gameKey}_${today}`;
+}
+
+function hasClaimedDailyGame(gameKey) {
+  try {
+    return localStorage.getItem(getDailyGameStorageKey(gameKey)) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+function markDailyGameClaimed(gameKey) {
+  try {
+    localStorage.setItem(getDailyGameStorageKey(gameKey), '1');
+  } catch (_) {}
+}
+
 async function grantMiniGameReward(amount, description) {
   if (!currentUser || !amount || amount <= 0) return;
   const nextCoins = Number(currentUser.coins ?? 50) + amount;
@@ -4873,11 +4902,17 @@ async function submitPinpointGuess(e) {
   if (matched) {
     pinpointSolved = true;
     renderPinpointClues();
-    const reward = Math.max(8, 24 - (pinpointRevealedCount - 1) * 4);
-    statusEl.textContent = `🎯 Acertaste! Tema: "${round.theme}" (+${reward} StubCoins)`;
+    const alreadyClaimed = hasClaimedDailyGame('pinpoint');
+    const reward = alreadyClaimed ? 0 : Math.max(8, 24 - (pinpointRevealedCount - 1) * 4);
+    statusEl.textContent = reward > 0
+      ? `🎯 Acertaste! Tema: "${round.theme}" (+${reward} StubCoins)`
+      : `🎯 Acertaste! Tema: "${round.theme}" (prémio diário já recolhido hoje)`;
     statusEl.style.color = '#10b981';
     inputEl.disabled = true;
-    await grantMiniGameReward(reward, `Prémio Pinpoint (${round.theme})`);
+    if (reward > 0) {
+      markDailyGameClaimed('pinpoint');
+      await grantMiniGameReward(reward, `Prémio Pinpoint (${round.theme})`);
+    }
   } else {
     if (pinpointRevealedCount < round.clues.length) {
       pinpointRevealedCount++;
@@ -5005,10 +5040,16 @@ async function checkQueensSolution() {
     }
   }
 
+  const alreadyClaimed = hasClaimedDailyGame('queens');
   queensSolved = true;
-  statusEl.textContent = '👑 Perfeito! Resolveste o Queens (+20 StubCoins)!';
+  statusEl.textContent = alreadyClaimed
+    ? '👑 Perfeito! Resolveste o Queens (prémio diário já recolhido hoje).'
+    : '👑 Perfeito! Resolveste o Queens (+20 StubCoins)!';
   statusEl.style.color = '#10b981';
-  await grantMiniGameReward(20, 'Prémio Queens (Lógica 5×5)');
+  if (!alreadyClaimed) {
+    markDailyGameClaimed('queens');
+    await grantMiniGameReward(20, 'Prémio Queens (Lógica 5×5)');
+  }
 }
 
 // --- JOGO 4: TANGO 4x4 (SOL & LUA) ---
@@ -5103,10 +5144,16 @@ async function checkTangoSolution() {
     }
   }
 
+  const alreadyClaimed = hasClaimedDailyGame('tango');
   tangoSolved = true;
-  statusEl.textContent = '🌗 Excelente! Resolveste o Tango (+15 StubCoins)!';
+  statusEl.textContent = alreadyClaimed
+    ? '🌗 Excelente! Resolveste o Tango (prémio diário já recolhido hoje).'
+    : '🌗 Excelente! Resolveste o Tango (+15 StubCoins)!';
   statusEl.style.color = '#10b981';
-  await grantMiniGameReward(15, 'Prémio Tango (Binário 4×4)');
+  if (!alreadyClaimed) {
+    markDailyGameClaimed('tango');
+    await grantMiniGameReward(15, 'Prémio Tango (Binário 4×4)');
+  }
 }
 
 function setupWordleRound() {
@@ -5162,19 +5209,15 @@ function submitGuess(e) {
 
   const status = document.getElementById('wordle-status');
   if (guess === target) {
-    status.textContent = `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
+    const alreadyClaimed = hasClaimedDailyGame('wordle');
+    status.textContent = alreadyClaimed
+      ? `🎉 Acertaste em ${guesses.length} tentativa(s)! (prémio diário já recolhido hoje)`
+      : `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
     status.style.color = '#ec4899';
     document.getElementById('wordle-form').classList.add('hidden');
-    if (currentUser) {
-      const nextCoins = Number(currentUser.coins ?? 50) + 15;
-      currentUser.coins = nextCoins;
-      const coinsEl = document.getElementById('stat-coins');
-      if (coinsEl) coinsEl.textContent = `🪙 ${nextCoins}`;
-      sb.from('profiles').update({ coins: nextCoins }).eq('id', currentUser.id).then(async () => {
-        await recordCoinTransaction({ sender_email: null, recipient_email: currentUser.email, amount: 15, tx_type: 'daily_reward', description: 'Prémio Desafio Diário (Palavra do Dia)' });
-        await fetchProfiles();
-        await fetchCoinTransactions();
-      });
+    if (currentUser && !alreadyClaimed) {
+      markDailyGameClaimed('wordle');
+      await grantMiniGameReward(15, 'Prémio Desafio Diário (Palavra do Dia)');
     }
   } else if (guesses.length >= 5) {
     status.style.color = 'var(--muted-fg)';

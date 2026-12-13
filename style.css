@@ -2865,3 +2865,23 @@ header.site-header {
 [data-cosmetic="stub-rey"] .card { border-color: rgba(245, 158, 11, 0.48); }
 [data-cosmetic="stub-colete"] .card { border-color: rgba(219, 39, 119, 0.45); }
 [data-cosmetic="stub-corvo"] .card { border-color: rgba(100, 116, 139, 0.48); }
+
+
+/* Ajuste final de órbita e contentores para evitar cortes */
+.stubx-avatar-wrap,
+.stubx-frame-host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible !important;
+  flex-shrink: 0;
+}
+
+.stubx-orbit-ring {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible !important;
+}
