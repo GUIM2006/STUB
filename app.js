@@ -157,8 +157,12 @@ function isThemeUnlocked(themeKey, userObj = currentUser) {
 }
 
 function applyCosmeticTheme(themeKey) {
-  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
-  const safe = themeObj ? themeObj.key : 'default';
+  const normalizedKey = String(themeKey || 'default').trim();
+  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === normalizedKey);
+  const stubxObj = typeof STUB_X_PARTNERSHIPS !== 'undefined'
+    ? STUB_X_PARTNERSHIPS.find(px => px.themeKey === normalizedKey)
+    : null;
+  const safe = themeObj ? themeObj.key : (stubxObj ? stubxObj.themeKey : 'default');
   document.documentElement.setAttribute('data-cosmetic', safe);
   localStorage.setItem('stub-cosmetic', safe);
 
@@ -168,7 +172,9 @@ function applyCosmeticTheme(themeKey) {
   const particlesEnabled = areThemeParticlesEnabled();
   container.classList.toggle('particles-disabled', !particlesEnabled);
 
-  const symbols = themeObj?.particles || [];
+  const symbols = themeObj?.particles?.length
+    ? themeObj.particles
+    : (stubxObj?.particles || []);
   if (symbols.length === 0) {
     container.innerHTML = '';
     syncThemeParticlesButton();
@@ -1437,6 +1443,13 @@ function getAllowedFrameOptionsForUser(userObj = currentUser) {
     }
   }
 
+  for (const px of STUB_X_PARTNERSHIPS) {
+    const fKey = px.frameKey.toLowerCase();
+    if (unlocked.has(fKey) || isThemeUnlocked(px.themeKey, userObj)) {
+      options.push({ value: px.frameKey, label: `${px.icon} stub. × ${px.name} (Desbloqueada)` });
+    }
+  }
+
   return options;
 }
 
@@ -1578,19 +1591,23 @@ function renderCoinShopFrames() {
 }
 
 function renderGlobalStubxShop() {
-  const box = document.getElementById('global-stubx-shop-list');
-  if (!box || !currentUser) return;
+  const mcBox = document.getElementById('global-stubx-minecraft-list');
+  const bsBox = document.getElementById('global-stubx-brawlstars-list');
+  const legacyBox = document.getElementById('global-stubx-shop-list');
+  if ((!mcBox && !bsBox && !legacyBox) || !currentUser) return;
 
   const unlockedFrames = new Set(getUnlockedFramesList(currentUser));
   const unlockedThemes = new Set(getUnlockedThemesList(currentUser));
   const myCoins = Number(currentUser.coins ?? 50);
-  const activeFrame = String(currentUser.avatar_frame || 'auto').toLowerCase();
+  const activeFrame = String(currentUser.avatar_frame || 'auto').toLowerCase().replace(/^frame-/, '');
   const activeTheme = String(currentUser.cosmetic_theme || 'default').toLowerCase();
 
-  box.innerHTML = STUB_X_PARTNERSHIPS.map(px => {
-    const owned = unlockedFrames.has(px.frameKey.toLowerCase()) || unlockedThemes.has(px.themeKey.toLowerCase());
-    const frameEquipped = activeFrame === px.frameKey.toLowerCase();
-    const themeEquipped = activeTheme === px.themeKey.toLowerCase();
+  const renderCard = (px) => {
+    const fKey = px.frameKey.toLowerCase();
+    const tKey = px.themeKey.toLowerCase();
+    const owned = unlockedFrames.has(fKey) || unlockedThemes.has(tKey) || isThemeUnlocked(px.themeKey, currentUser);
+    const frameEquipped = activeFrame === fKey;
+    const themeEquipped = activeTheme === tKey;
     const bothEquipped = frameEquipped && themeEquipped;
     const canAfford = myCoins >= px.price;
 
@@ -1624,7 +1641,18 @@ function renderGlobalStubxShop() {
         </div>
       </div>
     `;
-  }).join('');
+  };
+
+  const mcItems = STUB_X_PARTNERSHIPS.filter(px => px.frameKey.toLowerCase().startsWith('mc-'));
+  const bsItems = STUB_X_PARTNERSHIPS.filter(px => px.frameKey.toLowerCase().startsWith('bs-'));
+
+  if (mcBox) mcBox.innerHTML = mcItems.map(renderCard).join('');
+  if (bsBox) bsBox.innerHTML = bsItems.map(renderCard).join('');
+  if (legacyBox) legacyBox.innerHTML = STUB_X_PARTNERSHIPS.map(renderCard).join('');
+
+  if (typeof decorateAvatarFramesWithEmotes === 'function') {
+    decorateAvatarFramesWithEmotes(document.getElementById('global-stubx-section') || document.body);
+  }
 }
 
 function renderProfileStubxControls() {
@@ -2522,6 +2550,18 @@ function renderProfileFramesGrid() {
     });
   }
 
+  for (const px of STUB_X_PARTNERSHIPS) {
+    const fKey = px.frameKey.toLowerCase();
+    cards.push({
+      key: px.frameKey,
+      name: `${px.icon} stub. × ${px.name}`,
+      desc: px.desc,
+      cssClass: px.cssClass,
+      owned: unlocked.has(fKey) || isThemeUnlocked(px.themeKey, currentUser),
+      price: px.price
+    });
+  }
+
   const renderFrameCard = (item) => {
     const isSelected = selectedFrame === item.key;
     const canAfford = myCoins >= item.price;
@@ -2557,6 +2597,10 @@ function renderProfileFramesGrid() {
     lockedGrid.innerHTML = lockedCards.length
       ? lockedCards.map(renderFrameCard).join('')
       : `<div class="empty-state">Já tens todas as bordas disponíveis!</div>`;
+  }
+  if (typeof decorateAvatarFramesWithEmotes === 'function') {
+    decorateAvatarFramesWithEmotes(grid);
+    if (lockedGrid) decorateAvatarFramesWithEmotes(lockedGrid);
   }
 }
 
@@ -2603,8 +2647,20 @@ function renderProfileThemeCards() {
     `;
   };
 
-  const ownedThemes = COSMETIC_THEMES_CATALOG.filter(t => unlocked.has(t.key));
-  const lockedThemes = COSMETIC_THEMES_CATALOG.filter(t => !unlocked.has(t.key));
+  const allAvailableThemes = [
+    ...COSMETIC_THEMES_CATALOG,
+    ...STUB_X_PARTNERSHIPS.map(px => ({
+      key: px.themeKey,
+      name: `stub. × ${px.name}`,
+      icon: px.icon,
+      price: px.price,
+      desc: px.desc,
+      previewGradient: px.gradient,
+      particles: px.particles || []
+    }))
+  ];
+  const ownedThemes = allAvailableThemes.filter(t => unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser));
+  const lockedThemes = allAvailableThemes.filter(t => !(unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser)));
   grid.innerHTML = ownedThemes.map(renderThemeCard).join('');
   if (lockedGrid) {
     lockedGrid.innerHTML = lockedThemes.length
@@ -2682,6 +2738,10 @@ function updateProfilePreview() {
   const previewBox = document.getElementById('profile-live-preview');
   if (previewBox) {
     previewBox.innerHTML = buildMemberCardHTML(draft, true);
+  }
+  if (typeof decorateAvatarFramesWithEmotes === 'function') {
+    if (heroAvatar && heroAvatar.parentElement) decorateAvatarFramesWithEmotes(heroAvatar.parentElement);
+    if (previewBox) decorateAvatarFramesWithEmotes(previewBox);
   }
 }
 
@@ -5195,7 +5255,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-function submitGuess(e) {
+async function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
@@ -5251,3 +5311,10 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
     if (document.body) __stubxObserver.observe(document.body, { childList: true, subtree: true });
   }
 }
+
+window.navigate = navigate;
+window.toggleTheme = toggleTheme;
+window.applyTheme = applyTheme;
+window.applyCosmeticTheme = applyCosmeticTheme;
+window.toggleThemeParticles = toggleThemeParticles;
+window.decorateAvatarFramesWithEmotes = decorateAvatarFramesWithEmotes;
