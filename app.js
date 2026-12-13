@@ -8,7 +8,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-let deferredPrompt;
+var deferredPrompt;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
@@ -55,7 +55,7 @@ applyTheme(localStorage.getItem('stub-theme') || 'light');
 // =========================================================
 // COSMÉTICOS INDIVIDUAIS (TEMAS DA APP & AVATAR)
 // =========================================================
-const COSMETIC_THEMES_CATALOG = [
+var COSMETIC_THEMES_CATALOG = [
   {
     key: 'default',
     name: 'Padrão stub.',
@@ -157,12 +157,8 @@ function isThemeUnlocked(themeKey, userObj = currentUser) {
 }
 
 function applyCosmeticTheme(themeKey) {
-  const normalizedKey = String(themeKey || 'default').trim();
-  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === normalizedKey);
-  const stubxObj = typeof STUB_X_PARTNERSHIPS !== 'undefined'
-    ? STUB_X_PARTNERSHIPS.find(px => px.themeKey === normalizedKey)
-    : null;
-  const safe = themeObj ? themeObj.key : (stubxObj ? stubxObj.themeKey : 'default');
+  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+  const safe = themeObj ? themeObj.key : 'default';
   document.documentElement.setAttribute('data-cosmetic', safe);
   localStorage.setItem('stub-cosmetic', safe);
 
@@ -172,9 +168,7 @@ function applyCosmeticTheme(themeKey) {
   const particlesEnabled = areThemeParticlesEnabled();
   container.classList.toggle('particles-disabled', !particlesEnabled);
 
-  const symbols = themeObj?.particles?.length
-    ? themeObj.particles
-    : (stubxObj?.particles || []);
+  const symbols = themeObj?.particles || [];
   if (symbols.length === 0) {
     container.innerHTML = '';
     syncThemeParticlesButton();
@@ -244,7 +238,7 @@ function renderAvatarContent(u) {
   return escapeHTML(getInitials(u.name));
 }
 
-let cropState = {
+var cropState = {
   mode: 'avatar', // 'avatar' | 'banner'
   img: null,
   src: '',
@@ -484,23 +478,23 @@ function previewCosmeticAndProfile() {
 // =========================================================
 // ESTADO GLOBAL & REALTIME
 // =========================================================
-let allProfiles = [];
-let allMaterials = [];
-let allForumPosts = [];
-let allGroups = [];
-let activeGroupMembers = [];
-let currentGroupMessages = [];
-let currentDmMessages = [];
-let allReports = [];
-let allForumVotes = [];
+var allProfiles = [];
+var allMaterials = [];
+var allForumPosts = [];
+var allGroups = [];
+var activeGroupMembers = [];
+var currentGroupMessages = [];
+var currentDmMessages = [];
+var allReports = [];
+var allForumVotes = [];
 
-let chatMode = 'groups'; // 'groups' | 'dms'
-let activeGroupId = null;
-let activeDmEmail = null;
-let adminInspectingPair = null; // { userA, userB } quando o admin abre uma DM reportada
-let pendingReportPayload = null;
-let highlightedTargetId = null;
-let realtimeChannel = null;
+var chatMode = 'groups'; // 'groups' | 'dms'
+var activeGroupId = null;
+var activeDmEmail = null;
+var adminInspectingPair = null; // { userA, userB } quando o admin abre uma DM reportada
+var pendingReportPayload = null;
+var highlightedTargetId = null;
+var realtimeChannel = null;
 
 // Navegação
 function handleLogoClick(e) {
@@ -542,7 +536,7 @@ function isUserAdmin() {
   return parts.cargoType === 'Administrador' || normalizeRole(currentUser.role) === 'Administrador';
 }
 
-const ACADEMIC_LEVELS = [
+var ACADEMIC_LEVELS = [
   'Caloiro',
   'Estudante',
   'Veterano',
@@ -552,19 +546,19 @@ const ACADEMIC_LEVELS = [
   'Divino'
 ];
 
-const CARGO_TYPES = [
+var CARGO_TYPES = [
   'Tutorando',
   'Tutor',
   'Administrador'
 ];
 
-const SPECIAL_ROLES = [
+var SPECIAL_ROLES = [
   '',
   'The Premier',
   'THE STUBIEST'
 ];
 
-const PLATFORM_ROLES = [
+var PLATFORM_ROLES = [
   'THE STUBIEST',
   'The Premier',
   'Tutor',
@@ -869,7 +863,7 @@ function toggleModal(id) {
   el.classList.toggle('hidden');
 }
 
-let liveSyncTimer = null;
+var liveSyncTimer = null;
 
 function teardownRealtime() {
   if (liveSyncTimer) {
@@ -1008,10 +1002,10 @@ function setupRealtimeSubscriptions() {
 // =========================================================
 
 
-let allCoinTransactions = [];
+var allCoinTransactions = [];
 
 // Ordem da comunidade: do mais alto/destacado para o mais inicial
-const ROLE_COMMUNITY_ORDER = [
+var ROLE_COMMUNITY_ORDER = [
   'THE STUBIEST',
   'The Premier',
   'Tutor',
@@ -1025,7 +1019,7 @@ const ROLE_COMMUNITY_ORDER = [
   'Administrador'
 ];
 
-const ROLE_HIERARCHY_ORDER = [
+var ROLE_HIERARCHY_ORDER = [
   'Caloiro',
   'Estudante',
   'Veterano',
@@ -1040,7 +1034,7 @@ const ROLE_HIERARCHY_ORDER = [
   'THE STUBIEST'
 ];
 
-const ROLE_FRAME_CATALOG = [
+var ROLE_FRAME_CATALOG = [
   { key: 'caloiro', label: 'Borda Caloiro', roleName: 'Caloiro', cssClass: 'frame-caloiro', isShop: false },
   { key: 'estudante', label: 'Borda Estudante', roleName: 'Estudante', cssClass: 'frame-estudante', isShop: false },
   { key: 'veterano', label: 'Borda Veterano', roleName: 'Veterano', cssClass: 'frame-veterano', isShop: false },
@@ -1054,7 +1048,7 @@ const ROLE_FRAME_CATALOG = [
   { key: 'stubiest', label: 'Borda THE STUBIEST', roleName: 'THE STUBIEST', cssClass: 'frame-stubiest', isShop: false }
 ];
 
-const SHOP_AVATAR_FRAMES = [
+var SHOP_AVATAR_FRAMES = [
   {
     key: 'sakura',
     name: 'Sakura Académico',
@@ -1099,7 +1093,7 @@ const SHOP_AVATAR_FRAMES = [
   }
 ];
 
-const STUB_X_PARTNERSHIPS = [
+var STUB_X_PARTNERSHIPS = [
   {
     key: 'overworld',
     name: 'Overworld',
@@ -1283,11 +1277,11 @@ function decorateAvatarFramesWithEmotes(root = document) {
 
 
 
-const MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
-const BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
+var MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
+var BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
 
 
-const CREATOR_TAG_STYLES = [
+var CREATOR_TAG_STYLES = [
   { key: 'overworld', label: 'Overworld', cssClass: 'badge-creator-overworld', icon: '⛏️' },
   { key: 'nether', label: 'Nether', cssClass: 'badge-creator-nether', icon: '💀' },
   { key: 'end', label: 'End', cssClass: 'badge-creator-end', icon: '🐉' }
@@ -1443,13 +1437,6 @@ function getAllowedFrameOptionsForUser(userObj = currentUser) {
     }
   }
 
-  for (const px of STUB_X_PARTNERSHIPS) {
-    const fKey = px.frameKey.toLowerCase();
-    if (unlocked.has(fKey) || isThemeUnlocked(px.themeKey, userObj)) {
-      options.push({ value: px.frameKey, label: `${px.icon} stub. × ${px.name} (Desbloqueada)` });
-    }
-  }
-
   return options;
 }
 
@@ -1591,23 +1578,19 @@ function renderCoinShopFrames() {
 }
 
 function renderGlobalStubxShop() {
-  const mcBox = document.getElementById('global-stubx-minecraft-list');
-  const bsBox = document.getElementById('global-stubx-brawlstars-list');
-  const legacyBox = document.getElementById('global-stubx-shop-list');
-  if ((!mcBox && !bsBox && !legacyBox) || !currentUser) return;
+  const box = document.getElementById('global-stubx-shop-list');
+  if (!box || !currentUser) return;
 
   const unlockedFrames = new Set(getUnlockedFramesList(currentUser));
   const unlockedThemes = new Set(getUnlockedThemesList(currentUser));
   const myCoins = Number(currentUser.coins ?? 50);
-  const activeFrame = String(currentUser.avatar_frame || 'auto').toLowerCase().replace(/^frame-/, '');
+  const activeFrame = String(currentUser.avatar_frame || 'auto').toLowerCase();
   const activeTheme = String(currentUser.cosmetic_theme || 'default').toLowerCase();
 
-  const renderCard = (px) => {
-    const fKey = px.frameKey.toLowerCase();
-    const tKey = px.themeKey.toLowerCase();
-    const owned = unlockedFrames.has(fKey) || unlockedThemes.has(tKey) || isThemeUnlocked(px.themeKey, currentUser);
-    const frameEquipped = activeFrame === fKey;
-    const themeEquipped = activeTheme === tKey;
+  box.innerHTML = STUB_X_PARTNERSHIPS.map(px => {
+    const owned = unlockedFrames.has(px.frameKey.toLowerCase()) || unlockedThemes.has(px.themeKey.toLowerCase());
+    const frameEquipped = activeFrame === px.frameKey.toLowerCase();
+    const themeEquipped = activeTheme === px.themeKey.toLowerCase();
     const bothEquipped = frameEquipped && themeEquipped;
     const canAfford = myCoins >= px.price;
 
@@ -1641,18 +1624,7 @@ function renderGlobalStubxShop() {
         </div>
       </div>
     `;
-  };
-
-  const mcItems = STUB_X_PARTNERSHIPS.filter(px => px.frameKey.toLowerCase().startsWith('mc-'));
-  const bsItems = STUB_X_PARTNERSHIPS.filter(px => px.frameKey.toLowerCase().startsWith('bs-'));
-
-  if (mcBox) mcBox.innerHTML = mcItems.map(renderCard).join('');
-  if (bsBox) bsBox.innerHTML = bsItems.map(renderCard).join('');
-  if (legacyBox) legacyBox.innerHTML = STUB_X_PARTNERSHIPS.map(renderCard).join('');
-
-  if (typeof decorateAvatarFramesWithEmotes === 'function') {
-    decorateAvatarFramesWithEmotes(document.getElementById('global-stubx-section') || document.body);
-  }
+  }).join('');
 }
 
 function renderProfileStubxControls() {
@@ -2372,8 +2344,8 @@ function selectProfileFrameCard(frameKey) {
   updateProfilePreview();
 }
 
-let showLockedProfileFrames = false;
-let showLockedProfileThemes = false;
+var showLockedProfileFrames = false;
+var showLockedProfileThemes = false;
 
 function toggleLockedFramesView() {
   showLockedProfileFrames = !showLockedProfileFrames;
@@ -2550,18 +2522,6 @@ function renderProfileFramesGrid() {
     });
   }
 
-  for (const px of STUB_X_PARTNERSHIPS) {
-    const fKey = px.frameKey.toLowerCase();
-    cards.push({
-      key: px.frameKey,
-      name: `${px.icon} stub. × ${px.name}`,
-      desc: px.desc,
-      cssClass: px.cssClass,
-      owned: unlocked.has(fKey) || isThemeUnlocked(px.themeKey, currentUser),
-      price: px.price
-    });
-  }
-
   const renderFrameCard = (item) => {
     const isSelected = selectedFrame === item.key;
     const canAfford = myCoins >= item.price;
@@ -2597,10 +2557,6 @@ function renderProfileFramesGrid() {
     lockedGrid.innerHTML = lockedCards.length
       ? lockedCards.map(renderFrameCard).join('')
       : `<div class="empty-state">Já tens todas as bordas disponíveis!</div>`;
-  }
-  if (typeof decorateAvatarFramesWithEmotes === 'function') {
-    decorateAvatarFramesWithEmotes(grid);
-    if (lockedGrid) decorateAvatarFramesWithEmotes(lockedGrid);
   }
 }
 
@@ -2647,20 +2603,8 @@ function renderProfileThemeCards() {
     `;
   };
 
-  const allAvailableThemes = [
-    ...COSMETIC_THEMES_CATALOG,
-    ...STUB_X_PARTNERSHIPS.map(px => ({
-      key: px.themeKey,
-      name: `stub. × ${px.name}`,
-      icon: px.icon,
-      price: px.price,
-      desc: px.desc,
-      previewGradient: px.gradient,
-      particles: px.particles || []
-    }))
-  ];
-  const ownedThemes = allAvailableThemes.filter(t => unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser));
-  const lockedThemes = allAvailableThemes.filter(t => !(unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser)));
+  const ownedThemes = COSMETIC_THEMES_CATALOG.filter(t => unlocked.has(t.key));
+  const lockedThemes = COSMETIC_THEMES_CATALOG.filter(t => !unlocked.has(t.key));
   grid.innerHTML = ownedThemes.map(renderThemeCard).join('');
   if (lockedGrid) {
     lockedGrid.innerHTML = lockedThemes.length
@@ -2738,10 +2682,6 @@ function updateProfilePreview() {
   const previewBox = document.getElementById('profile-live-preview');
   if (previewBox) {
     previewBox.innerHTML = buildMemberCardHTML(draft, true);
-  }
-  if (typeof decorateAvatarFramesWithEmotes === 'function') {
-    if (heroAvatar && heroAvatar.parentElement) decorateAvatarFramesWithEmotes(heroAvatar.parentElement);
-    if (previewBox) decorateAvatarFramesWithEmotes(previewBox);
   }
 }
 
@@ -4202,7 +4142,7 @@ function renderCreateGroupMemberCheckboxes() {
   }).join('');
 }
 
-let isCreatingGroup = false;
+var isCreatingGroup = false;
 
 async function createChatGroup(e) {
   e.preventDefault();
@@ -4793,13 +4733,13 @@ async function handleSendChatMessage(e) {
 // =========================================================
 // DESAFIO DIÁRIO (PALAVRAS DE 5 LETRAS)
 // =========================================================
-const WORD_BANK = [
+var WORD_BANK = [
   { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
   { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
   { word: 'VETOR', category: 'Álgebra', hint: 'Grandeza com módulo, direção e sentido' }
 ].filter(item => item.word.length === 5);
 
-let wordIndex = 0;
+var wordIndex = 0;
 var guesses = [];
 
 function getActiveWordObj() {
@@ -4867,7 +4807,7 @@ async function grantMiniGameReward(amount, description) {
 }
 
 // --- JOGO 2: PINPOINT ---
-const PINPOINT_ROUNDS = [
+var PINPOINT_ROUNDS = [
   {
     theme: 'Componentes Eletrónicos',
     accepted: ['componentes', 'componentes eletronicos', 'eletronica', 'circuitos'],
@@ -4895,9 +4835,9 @@ const PINPOINT_ROUNDS = [
   }
 ];
 
-let pinpointIdx = 0;
-let pinpointRevealedCount = 1;
-let pinpointSolved = false;
+var pinpointIdx = 0;
+var pinpointRevealedCount = 1;
+var pinpointSolved = false;
 
 function normalizeTextSimple(str) {
   return String(str || '')
@@ -4995,7 +4935,7 @@ function nextPinpointRound() {
 }
 
 // --- JOGO 3: QUEENS / COROAS 5x5 ---
-const QUEENS_PUZZLES = [
+var QUEENS_PUZZLES = [
   // Cada puzzle tem 5 regiões de cores (0..4) com solução única válida
   [
     [0, 0, 1, 1, 2],
@@ -5012,7 +4952,7 @@ const QUEENS_PUZZLES = [
     [4, 4, 4, 4, 3]
   ]
 ];
-const QUEENS_REGION_COLORS = [
+var QUEENS_REGION_COLORS = [
   'rgba(236, 72, 153, 0.28)',
   'rgba(59, 130, 246, 0.28)',
   'rgba(16, 185, 129, 0.28)',
@@ -5020,9 +4960,9 @@ const QUEENS_REGION_COLORS = [
   'rgba(139, 92, 246, 0.28)'
 ];
 
-let queensRoundIdx = 0;
-let queensState = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0=vazio, 1=X, 2=Coroa
-let queensSolved = false;
+var queensRoundIdx = 0;
+var queensState = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0=vazio, 1=X, 2=Coroa
+var queensSolved = false;
 
 function setupQueensBoard() {
   queensState = Array.from({ length: 5 }, () => Array(5).fill(0));
@@ -5113,7 +5053,7 @@ async function checkQueensSolution() {
 }
 
 // --- JOGO 4: TANGO 4x4 (SOL & LUA) ---
-const TANGO_PUZZLES = [
+var TANGO_PUZZLES = [
   [
     ['☀️', '', '🌙', ''],
     ['', '🌙', '', '☀️'],
@@ -5128,10 +5068,10 @@ const TANGO_PUZZLES = [
   ]
 ];
 
-let tangoRoundIdx = 0;
-let tangoBoardState = [];
-let tangoLockedMask = [];
-let tangoSolved = false;
+var tangoRoundIdx = 0;
+var tangoBoardState = [];
+var tangoLockedMask = [];
+var tangoSolved = false;
 
 function setupTangoBoard() {
   const template = TANGO_PUZZLES[tangoRoundIdx % TANGO_PUZZLES.length];
@@ -5255,7 +5195,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-async function submitGuess(e) {
+function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
@@ -5311,10 +5251,3 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
     if (document.body) __stubxObserver.observe(document.body, { childList: true, subtree: true });
   }
 }
-
-window.navigate = navigate;
-window.toggleTheme = toggleTheme;
-window.applyTheme = applyTheme;
-window.applyCosmeticTheme = applyCosmeticTheme;
-window.toggleThemeParticles = toggleThemeParticles;
-window.decorateAvatarFramesWithEmotes = decorateAvatarFramesWithEmotes;
