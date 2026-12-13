@@ -846,6 +846,12 @@ function switchTab(tabId) {
   if (tabId === 'admin' && isUserAdmin()) {
     fetchReports();
   }
+  if (tabId === 'jogos') {
+    try { setupWordleRound(); } catch (_) {}
+    try { setupPinpointRound(); } catch (_) {}
+    try { setupQueensBoard(); } catch (_) {}
+    try { setupTangoBoard(); } catch (_) {}
+  }
 }
 
 function toggleModal(id) {
@@ -2560,6 +2566,9 @@ function renderProfileThemeCards() {
   if (!grid || !currentUser) return;
 
   const unlocked = new Set(getUnlockedThemesList(currentUser));
+  for (const px of STUB_X_PARTNERSHIPS) {
+    if (isThemeUnlocked(px.themeKey, currentUser)) unlocked.add(px.themeKey);
+  }
   const selectedTheme = document.getElementById('prof-cosmetic')?.value || currentUser.cosmetic_theme || 'default';
   const myCoins = Number(currentUser.coins ?? 50);
 
@@ -4740,6 +4749,14 @@ function switchMiniGame(gameKey) {
   document.querySelectorAll('.game-subtab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.game === gameKey);
   });
+  try {
+    if (gameKey === 'wordle' && typeof setupWordleRound === 'function') setupWordleRound();
+    if (gameKey === 'pinpoint' && typeof setupPinpointRound === 'function') setupPinpointRound();
+    if (gameKey === 'queens' && typeof setupQueensBoard === 'function') setupQueensBoard();
+    if (gameKey === 'tango' && typeof setupTangoBoard === 'function') setupTangoBoard();
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 async function grantMiniGameReward(amount, description) {
