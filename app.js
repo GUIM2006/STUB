@@ -736,6 +736,7 @@ function syncUserHeaderUI() {
   syncCreateGroupButtonState();
   syncAddMaterialButtonState();
   syncProfileFrameSelectOptions();
+  renderProfileStubxControls();
 }
 
 async function initApp() {
@@ -1095,6 +1096,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-mc-overworld',
     shape: 'square',
     icon: '🟫⛏️',
+    particles: ['🟫', '⛏️', '💎'],
     price: 500,
     gradient: 'linear-gradient(125deg, #7c4a27, #22c55e, #06b6d4)',
     desc: 'stub. × Overworld · Borda quadrada + tema global (terra e picareta de diamante).'
@@ -1107,6 +1109,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-mc-nether',
     shape: 'square',
     icon: '🧱💀',
+    particles: ['🧱', '💀', '🔥'],
     price: 650,
     gradient: 'linear-gradient(125deg, #7f1d1d, #dc2626, #f97316)',
     desc: 'stub. × Nether · Borda quadrada + tema global (netherrack e Wither boss).'
@@ -1119,6 +1122,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-mc-end',
     shape: 'square',
     icon: '🟨🐉',
+    particles: ['🟨', '🐉', '🔮'],
     price: 800,
     gradient: 'linear-gradient(125deg, #e7dfb0, #7e22ce, #1e1b4b)',
     desc: 'stub. × End · Borda quadrada + tema global (pedra do fim e dragão do End).'
@@ -1131,6 +1135,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-melodie',
     shape: 'diamond',
     icon: '🎵🎤',
+    particles: ['🎵', '🎤', '✨'],
     price: 650,
     gradient: 'linear-gradient(125deg, #f472b6, #ec4899, #8b5cf6)',
     desc: 'stub. × Melodie · Borda em losango + tema global (nota musical e microfone).'
@@ -1143,6 +1148,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-spike',
     shape: 'diamond',
     icon: '🌵🗡️',
+    particles: ['🌵', '🗡️', '🌸'],
     price: 650,
     gradient: 'linear-gradient(125deg, #4ade80, #16a34a, #facc15)',
     desc: 'stub. × Spike · Borda em losango + tema global (cacto e espinho).'
@@ -1155,6 +1161,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-ruby',
     shape: 'diamond',
     icon: '♠️♥️♦️♣️',
+    particles: ['♠️', '♥️', '♦️', '♣️'],
     price: 750,
     gradient: 'linear-gradient(125deg, #e11d48, #be123c, #4c0519)',
     desc: 'stub. × Ruby · Borda em losango + tema global (copas, paus, espadas e ouros).'
@@ -1167,6 +1174,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-rey',
     shape: 'diamond',
     icon: '♞♚♛',
+    particles: ['♞', '♚', '♛'],
     price: 850,
     gradient: 'linear-gradient(125deg, #fde047, #d97706, #581c87)',
     desc: 'stub. × Rey · Borda em losango + tema global (cavalo, rei e rainha de xadrez).'
@@ -1179,6 +1187,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-colete',
     shape: 'diamond',
     icon: '📓💘',
+    particles: ['📓', '💘', '💖'],
     price: 750,
     gradient: 'linear-gradient(125deg, #f9a8d4, #db2777, #581c87)',
     desc: 'stub. × Colete · Borda em losango + tema global (diário e coração com seta).'
@@ -1191,6 +1200,7 @@ const STUB_X_PARTNERSHIPS = [
     cssClass: 'frame-bs-corvo',
     shape: 'diamond',
     icon: '🐦‍⬛🗡️',
+    particles: ['🐦‍⬛', '🗡️', '🖤'],
     price: 850,
     gradient: 'linear-gradient(125deg, #334155, #090d16, #22c55e)',
     desc: 'stub. × Corvo · Borda em losango + tema global (corvo e adaga).'
@@ -1214,6 +1224,50 @@ function getStubxOrbitEmotesHTML(pxOrFrameKey) {
   }
   return `<span class="stubx-orbit-ring" aria-hidden="true">${spans}</span>`;
 }
+
+function decorateAvatarFramesWithEmotes(root = document) {
+  if (!root || !root.querySelectorAll) return;
+  const circles = root.querySelectorAll('.avatar-circle');
+  circles.forEach(circle => {
+    const clsList = Array.from(circle.classList);
+    const frameCls = clsList.find(c => c.startsWith('frame-mc-') || c.startsWith('frame-bs-'));
+    const parent = circle.parentElement;
+    if (!frameCls || !parent) {
+      if (parent && parent.classList.contains('stubx-frame-host')) {
+        const existingRing = parent.querySelector(':scope > .stubx-orbit-ring');
+        if (existingRing) existingRing.remove();
+      }
+      return;
+    }
+    const px = STUB_X_PARTNERSHIPS.find(item => item.cssClass === frameCls);
+    if (!px) return;
+    parent.classList.add('stubx-frame-host');
+    let ring = parent.querySelector(':scope > .stubx-orbit-ring');
+    if (ring && ring.dataset.frameCls === frameCls) return;
+    if (ring) ring.remove();
+
+    const rawList = Array.isArray(px.particles) && px.particles.length
+      ? px.particles
+      : Array.from(px.icon.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu)).map(m => m[0]);
+    const list = rawList.length ? rawList : [px.icon];
+    const count = list.length;
+    let spans = '';
+    for (let i = 0; i < count; i++) {
+      const sym = list[i % list.length];
+      const angle = (360 / count) * i;
+      const delay = -((i * 1.4) % (count * 1.4)).toFixed(2);
+      spans += `<span class="stubx-orbit-emote" style="--orbit-angle:${angle}deg; --orbit-delay:${delay}s;">${sym}</span>`;
+    }
+    ring = document.createElement('span');
+    ring.className = 'stubx-orbit-ring';
+    ring.dataset.frameCls = frameCls;
+    ring.setAttribute('aria-hidden', 'true');
+    ring.innerHTML = spans;
+    parent.style.position = parent.style.position || 'relative';
+    parent.appendChild(ring);
+  });
+}
+
 
 
 
@@ -1566,6 +1620,101 @@ function renderGlobalStubxShop() {
     `;
   }).join('');
 }
+
+function renderProfileStubxControls() {
+  const box = document.getElementById('profile-stubx-controls');
+  if (!box || !currentUser) return;
+
+  const activeTheme = (document.getElementById('prof-cosmetic')?.value || currentUser.cosmetic_theme || 'default').toLowerCase();
+  const activeFrame = (currentUser.avatar_frame || 'auto').toLowerCase();
+
+  const unlockedFramesSet = new Set(getUnlockedFramesList(currentUser).map(f => f.toLowerCase()));
+  for (const px of STUB_X_PARTNERSHIPS) {
+    if (unlockedFramesSet.has(px.frameKey.toLowerCase()) || isThemeUnlocked(px.themeKey, currentUser)) {
+      unlockedFramesSet.add(px.frameKey.toLowerCase());
+    }
+  }
+
+  const allThemes = [
+    ...COSMETIC_THEMES_CATALOG,
+    ...STUB_X_PARTNERSHIPS.map(px => ({
+      key: px.themeKey,
+      name: `stub. × ${px.name}`,
+      icon: px.icon,
+      price: px.price
+    }))
+  ];
+
+  const allFrames = [
+    { key: 'auto', name: 'Automática (Patente)', cssClass: '' },
+    ...SHOP_AVATAR_FRAMES.map(sf => ({ key: sf.key, name: sf.name, cssClass: sf.cssClass })),
+    ...STUB_X_PARTNERSHIPS.map(px => ({ key: px.frameKey, name: `stub. × ${px.name}`, cssClass: px.cssClass }))
+  ];
+
+  const themeOptions = allThemes.map(t => {
+    const unlocked = isThemeUnlocked(t.key, currentUser);
+    const sel = activeTheme === t.key.toLowerCase() ? 'selected' : '';
+    return `<option value="${escapeHTML(t.key)}" ${sel} ${!unlocked ? 'disabled' : ''}>${escapeHTML(t.name)} ${!unlocked ? '(Bloqueado)' : ''}</option>`;
+  }).join('');
+
+  const frameOptions = allFrames.map(f => {
+    const unlocked = f.key === 'auto' || unlockedFramesSet.has(f.key.toLowerCase());
+    const sel = activeFrame === f.key.toLowerCase() ? 'selected' : '';
+    return `<option value="${escapeHTML(f.key)}" ${sel} ${!unlocked ? 'disabled' : ''}>${escapeHTML(f.name)} ${!unlocked ? '(Bloqueado)' : ''}</option>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="grid-2" style="gap:12px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="label" for="prof-stubx-theme-select">Tema Global / Sobreposição</label>
+        <select id="prof-stubx-theme-select" class="input" onchange="previewProfileStubxTheme(this.value)">
+          ${themeOptions}
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="label" for="prof-stubx-frame-select">Borda do Avatar (Losango / Quadrada / Patente)</label>
+        <select id="prof-stubx-frame-select" class="input" onchange="previewProfileStubxFrame(this.value)">
+          ${frameOptions}
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+      <button type="button" onclick="resetProfileStubxLook()" class="btn btn-outline btn-xs">Repor Padrão &amp; Patente</button>
+    </div>
+  `;
+}
+
+function previewProfileStubxTheme(themeKey) {
+  if (!currentUser) return;
+  const hiddenInput = document.getElementById('prof-cosmetic');
+  if (hiddenInput) hiddenInput.value = themeKey;
+  applyCosmeticTheme(themeKey);
+  if (typeof renderProfileLivePreview === 'function') renderProfileLivePreview();
+}
+
+async function previewProfileStubxFrame(frameKey) {
+  if (!currentUser) return;
+  const { error } = await sb
+    .from('profiles')
+    .update({ avatar_frame: frameKey })
+    .eq('id', currentUser.id);
+  if (!error) {
+    currentUser.avatar_frame = frameKey;
+    await fetchProfiles();
+    syncUserHeaderUI();
+  }
+}
+
+async function resetProfileStubxLook() {
+  if (!currentUser) return;
+  const hiddenInput = document.getElementById('prof-cosmetic');
+  if (hiddenInput) hiddenInput.value = 'default';
+  applyCosmeticTheme('default');
+  await previewProfileStubxFrame('auto');
+  renderProfileStubxControls();
+}
+
+  decorateAvatarFramesWithEmotes(box);
 
 async function buyStubxPartnership(pxKey, price) {
   if (!currentUser) return;
@@ -5026,3 +5175,19 @@ function escapeHTML(str) {
 }
 
 restoreSessionOnLoad();
+
+
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const __stubxObserver = new MutationObserver(() => {
+    decorateAvatarFramesWithEmotes(document.body);
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      decorateAvatarFramesWithEmotes(document.body);
+      if (document.body) __stubxObserver.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    decorateAvatarFramesWithEmotes(document.body);
+    if (document.body) __stubxObserver.observe(document.body, { childList: true, subtree: true });
+  }
+}

@@ -2718,8 +2718,12 @@ header.site-header {
 
 
 
+
+
+
+
 /* =========================================================
-   v43.3: Emotes Animados a Orbitar à Volta da Borda + Losango
+   v43.6: Configurações no Perfil + Losango Limpo + Órbita
    ========================================================= */
 
 .frame-mc-overworld,
@@ -2755,7 +2759,6 @@ header.site-header {
   box-shadow: 0 0 0 2px #c084fc, 0 0 16px rgba(147, 51, 234, 0.65) !important;
 }
 
-/* Brawl Stars: recorte real em losango (diamante) sobre a imagem */
 .frame-bs-melodie,
 .frame-bs-spike,
 .frame-bs-ruby,
@@ -2791,59 +2794,56 @@ header.site-header {
   clip-path: polygon(50% 7%, 93% 50%, 50% 93%, 7% 50%) !important;
 }
 
-.frame-bs-melodie {
-  background: linear-gradient(135deg, #f472b6, #ec4899, #8b5cf6) !important;
-}
-.frame-bs-spike {
-  background: linear-gradient(135deg, #4ade80, #16a34a, #facc15) !important;
-}
-.frame-bs-ruby {
-  background: linear-gradient(135deg, #fb7185, #e11d48, #881337) !important;
-}
-.frame-bs-rey {
-  background: linear-gradient(135deg, #fde047, #f59e0b, #7e22ce) !important;
-}
-.frame-bs-colete {
-  background: linear-gradient(135deg, #f9a8d4, #db2777, #4c1d95) !important;
-}
-.frame-bs-corvo {
-  background: linear-gradient(135deg, #334155, #090d16, #22c55e) !important;
-}
+.frame-bs-melodie { background: linear-gradient(135deg, #f472b6, #ec4899, #8b5cf6) !important; }
+.frame-bs-spike { background: linear-gradient(135deg, #4ade80, #16a34a, #facc15) !important; }
+.frame-bs-ruby { background: linear-gradient(135deg, #fb7185, #e11d48, #881337) !important; }
+.frame-bs-rey { background: linear-gradient(135deg, #fde047, #f59e0b, #7e22ce) !important; }
+.frame-bs-colete { background: linear-gradient(135deg, #f9a8d4, #db2777, #4c1d95) !important; }
+.frame-bs-corvo { background: linear-gradient(135deg, #334155, #090d16, #22c55e) !important; }
 
-/* Anel de emotes animados a orbitar à volta da borda */
-.stubx-avatar-wrap {
+.stubx-avatar-wrap,
+.stubx-frame-host {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 58px;
-  height: 58px;
+  overflow: visible !important;
+}
+
+.stubx-avatar-wrap {
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
-  overflow: visible;
 }
 
 .stubx-orbit-ring {
   position: absolute;
-  inset: 0;
+  inset: -6px;
   pointer-events: none;
-  z-index: 12;
-  animation: stubxRingSpin 6.6s linear infinite;
+  z-index: 20;
+  animation: stubxRingSpin 6.8s linear infinite;
 }
 
 .stubx-orbit-emote {
   position: absolute;
   top: 50%;
   left: 50%;
+  margin-top: -7px;
+  margin-left: -7px;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 11px;
   line-height: 1;
   transform:
     rotate(var(--orbit-angle))
-    translateY(-27px)
-    rotate(calc(-1 * var(--orbit-angle)))
-    scale(1);
+    translateY(-28px)
+    rotate(calc(-1 * var(--orbit-angle)));
   animation: stubxEmotePulse 1.8s ease-in-out infinite;
   animation-delay: var(--orbit-delay, 0s);
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 }
 
 @keyframes stubxRingSpin {
@@ -2852,11 +2852,10 @@ header.site-header {
 }
 
 @keyframes stubxEmotePulse {
-  0%, 100% { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
-  50% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75)); }
+  0%, 100% { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55)); }
+  50% { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.85)); }
 }
 
-/* Temas Globais stub. × */
 [data-cosmetic="stub-overworld"] .card { border-color: rgba(34, 197, 94, 0.45); }
 [data-cosmetic="stub-nether"] .card { border-color: rgba(220, 38, 38, 0.48); }
 [data-cosmetic="stub-end"] .card { border-color: rgba(168, 85, 247, 0.45); }
