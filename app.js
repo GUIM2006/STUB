@@ -12,21 +12,16 @@ var deferredPrompt;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  const banner = document.getElementById('pwa-banner');
-  if (banner) banner.classList.remove('hidden');
+  document.getElementById('pwa-banner').classList.remove('hidden');
 });
 
-const pwaInstallBtn = document.getElementById('pwa-install-btn');
-if (pwaInstallBtn) {
-  pwaInstallBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    const banner = document.getElementById('pwa-banner');
-    if (banner) banner.classList.add('hidden');
-  });
-}
+document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('pwa-banner').classList.add('hidden');
+});
 
 // =========================================================
 // MODO CLARO / ESCURO (PWA)
@@ -34,7 +29,7 @@ if (pwaInstallBtn) {
 function applyTheme(theme) {
   const safeTheme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', safeTheme);
-  try { localStorage.setItem('stub-theme', safeTheme); } catch (_) {}
+  localStorage.setItem('stub-theme', safeTheme);
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
@@ -55,7 +50,7 @@ function toggleTheme() {
   applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
-applyTheme((() => { try { return localStorage.getItem('stub-theme') || 'light'; } catch (_) { return 'light'; } })());
+applyTheme(localStorage.getItem('stub-theme') || 'light');
 
 // =========================================================
 // COSMÉTICOS INDIVIDUAIS (TEMAS DA APP & AVATAR)
@@ -161,11 +156,27 @@ function isThemeUnlocked(themeKey, userObj = currentUser) {
   return false;
 }
 
+function getAllCosmeticThemesCatalog() {
+  return [
+    ...COSMETIC_THEMES_CATALOG,
+    ...STUB_X_PARTNERSHIPS.map(px => ({
+      key: px.themeKey,
+      name: `stub. × ${px.name}`,
+      icon: px.icon,
+      price: px.price,
+      desc: px.desc,
+      previewGradient: px.gradient,
+      particles: Array.isArray(px.particles) ? px.particles : []
+    }))
+  ];
+}
+
 function applyCosmeticTheme(themeKey) {
-  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+  const normKey = String(themeKey || 'default').trim().toLowerCase();
+  const themeObj = getAllCosmeticThemesCatalog().find(t => t.key.toLowerCase() === normKey);
   const safe = themeObj ? themeObj.key : 'default';
   document.documentElement.setAttribute('data-cosmetic', safe);
-  try { localStorage.setItem('stub-cosmetic', safe); } catch (_) {}
+  localStorage.setItem('stub-cosmetic', safe);
 
   const container = document.getElementById('festive-particles');
   if (!container) return;
@@ -224,7 +235,7 @@ function toggleThemeParticles() {
   syncThemeParticlesButton();
 }
 
-applyCosmeticTheme((() => { try { return localStorage.getItem('stub-cosmetic') || 'default'; } catch (_) { return 'default'; } })());
+applyCosmeticTheme(localStorage.getItem('stub-cosmetic') || 'default');
 
 function isImageAvatarUrl(val) {
   if (!val) return false;
@@ -233,18 +244,18 @@ function isImageAvatarUrl(val) {
 }
 
 function renderAvatarContent(u) {
-  const raw = (u?.avatar_url || '').trim();
+  const raw = (u.avatar_url || '').trim();
   if (isImageAvatarUrl(raw)) {
-    return `<img src="${escapeHTML(raw)}" alt="${escapeHTML(u?.name || 'Avatar')}" />`;
+    return `<img src="${escapeHTML(raw)}" alt="${escapeHTML(u.name || 'Avatar')}" />`;
   }
   if (raw.length > 0 && raw.length <= 8) {
     return `<span class="avatar-emoji">${escapeHTML(raw)}</span>`;
   }
-  return escapeHTML(getInitials(u?.name));
+  return escapeHTML(getInitials(u.name));
 }
 
 var cropState = {
-  mode: 'avatar',
+  mode: 'avatar', // 'avatar' | 'banner'
   img: null,
   src: '',
   zoom: 1,
@@ -469,8 +480,7 @@ function handleAvatarFileUpload(e) {
 function clearProfileAvatar() {
   const fileEl = document.getElementById('prof-avatar-file');
   if (fileEl) fileEl.value = '';
-  const avEl = document.getElementById('prof-avatar-url');
-  if (avEl) avEl.value = '';
+  document.getElementById('prof-avatar-url').value = '';
   updateProfilePreview();
 }
 
@@ -479,6 +489,7 @@ function previewCosmeticAndProfile() {
   applyCosmeticTheme(selected);
   updateProfilePreview();
 }
+
 
 // =========================================================
 // ESTADO GLOBAL & REALTIME
@@ -493,15 +504,15 @@ var currentDmMessages = [];
 var allReports = [];
 var allForumVotes = [];
 
-var chatMode = 'groups';
+var chatMode = 'groups'; // 'groups' | 'dms'
 var activeGroupId = null;
 var activeDmEmail = null;
-var adminInspectingPair = null;
+var adminInspectingPair = null; // { userA, userB } quando o admin abre uma DM reportada
 var pendingReportPayload = null;
 var highlightedTargetId = null;
 var realtimeChannel = null;
-var appInitializedOnce = false;
 
+// Navegação
 function handleLogoClick(e) {
   if (e) e.preventDefault();
   if (currentUser) {
@@ -518,24 +529,20 @@ function handleLogoClick(e) {
 }
 
 function navigate(view, mode = 'login') {
-  const landing = document.getElementById('view-landing');
-  const authView = document.getElementById('view-auth');
-  const appView = document.getElementById('view-app');
-  if (landing) landing.classList.add('hidden');
-  if (authView) authView.classList.add('hidden');
-  if (appView) appView.classList.add('hidden');
+  document.getElementById('view-landing').classList.add('hidden');
+  document.getElementById('view-auth').classList.add('hidden');
+  document.getElementById('view-app').classList.add('hidden');
 
   if (view === 'auth') {
     setAuthMode(mode);
-    if (authView) authView.classList.remove('hidden');
+    document.getElementById('view-auth').classList.remove('hidden');
   } else if (view === 'app' && currentUser) {
-    if (appView) appView.classList.remove('hidden');
     initApp();
+    document.getElementById('view-app').classList.remove('hidden');
   } else {
-    appInitializedOnce = false;
     teardownRealtime();
     applyCosmeticTheme('default');
-    if (landing) landing.classList.remove('hidden');
+    document.getElementById('view-landing').classList.remove('hidden');
   }
 }
 
@@ -695,11 +702,13 @@ function canCreateGroup() {
   return Boolean(currentUser) && !isUserCaloiro();
 }
 
+
 function getProfileNameByEmail(email) {
   const lower = (email || '').toLowerCase();
   const found = allProfiles.find(p => (p.email || '').toLowerCase() === lower);
   return found ? found.name : email;
 }
+
 
 function syncAdminStatusOption() {
   const sel = document.getElementById('prof-status');
@@ -750,10 +759,7 @@ async function initApp() {
   try { syncUserHeaderUI(); } catch (err) { console.error(err); }
   try { loadProfileForm(); } catch (err) { console.error(err); }
   try { initAiChat(); } catch (err) { console.error(err); }
-  if (!appInitializedOnce) {
-    appInitializedOnce = true;
-    try { switchTab('painel'); } catch (err) { console.error(err); }
-  }
+  try { switchTab('painel'); } catch (err) { console.error(err); }
   await refreshAllData();
   try { setupWordleRound(); setupPinpointRound(); setupQueensBoard(); setupTangoBoard(); } catch (err) { console.error(err); }
   try { setupRealtimeSubscriptions(); } catch (err) { console.error(err); }
@@ -774,6 +780,7 @@ async function refreshAllData() {
   renderConversationsList();
   await renderActiveChat();
 }
+
 
 function renderDashboardWidgets() {
   if (!currentUser) return;
@@ -879,12 +886,15 @@ function teardownRealtime() {
     clearInterval(liveSyncTimer);
     liveSyncTimer = null;
   }
-  if (realtimeChannel && sb && typeof sb.removeChannel === 'function') {
+  if (realtimeChannel && typeof sb.removeChannel === 'function') {
     sb.removeChannel(realtimeChannel);
     realtimeChannel = null;
   }
 }
 
+// =========================================================
+// REALTIME (FÓRUM, MENSAGENS PRIVADAS, GRUPOS, MEMBROS E REPORTS)
+// =========================================================
 function broadcastLiveEvent(eventName, payload = {}) {
   try {
     if (realtimeChannel && typeof realtimeChannel.send === 'function') {
@@ -899,7 +909,6 @@ function broadcastLiveEvent(eventName, payload = {}) {
 
 function setupRealtimeSubscriptions() {
   teardownRealtime();
-  if (!sb || typeof sb.channel !== 'function') return;
 
   let profileSyncTimer = null;
   let materialSyncTimer = null;
@@ -1004,8 +1013,14 @@ function setupRealtimeSubscriptions() {
   }, 20000);
 }
 
+// =========================================================
+// O MEU PERFIL & CARTÕES DE MEMBROS
+// =========================================================
+
+
 var allCoinTransactions = [];
 
+// Ordem da comunidade: do mais alto/destacado para o mais inicial
 var ROLE_COMMUNITY_ORDER = [
   'THE STUBIEST',
   'The Premier',
@@ -1213,6 +1228,20 @@ var STUB_X_PARTNERSHIPS = [
     desc: 'stub. × Corvo · Borda em losango + tema global (corvo e adaga).'
   }
 ];
+function buildStubxOrbitSpans(px) {
+  const rawList = Array.isArray(px.particles) && px.particles.length
+    ? px.particles
+    : Array.from(px.icon.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu)).map(m => m[0]);
+  const list = rawList.length ? rawList : [px.icon];
+  const count = list.length;
+  let spans = '';
+  for (let i = 0; i < count; i++) {
+    const sym = list[i];
+    const angle = (360 / count) * i;
+    spans += `<span class="stubx-orbit-emote" style="--orbit-angle:${angle}deg;">${sym}</span>`;
+  }
+  return spans;
+}
 
 function getStubxOrbitEmotesHTML(pxOrFrameKey) {
   const key = String(pxOrFrameKey || '').toLowerCase().replace(/^frame-/, '');
@@ -1220,17 +1249,7 @@ function getStubxOrbitEmotesHTML(pxOrFrameKey) {
     item => item.key === key || item.frameKey.toLowerCase() === key || item.themeKey.toLowerCase() === key
   );
   if (!px) return '';
-  const symbols = Array.from(px.icon.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu)).map(m => m[0]);
-  const list = symbols.length ? symbols : [px.icon];
-  const count = 6;
-  let spans = '';
-  for (let i = 0; i < count; i++) {
-    const sym = list[i % list.length];
-    const angle = (360 / count) * i;
-    const delay = -((i * 1.1) % 6.6).toFixed(2);
-    spans += `<span class="stubx-orbit-emote" style="--orbit-angle:${angle}deg; --orbit-delay:${delay}s;">${sym}</span>`;
-  }
-  return `<span class="stubx-orbit-ring" aria-hidden="true">${spans}</span>`;
+  return `<span class="stubx-orbit-ring" data-frame-cls="${px.cssClass}" aria-hidden="true">${buildStubxOrbitSpans(px)}</span>`;
 }
 
 function decorateAvatarFramesWithEmotes(root = document) {
@@ -1254,30 +1273,20 @@ function decorateAvatarFramesWithEmotes(root = document) {
     if (ring && ring.dataset.frameCls === frameCls) return;
     if (ring) ring.remove();
 
-    const rawList = Array.isArray(px.particles) && px.particles.length
-      ? px.particles
-      : Array.from(px.icon.matchAll(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu)).map(m => m[0]);
-    const list = rawList.length ? rawList : [px.icon];
-    const count = list.length;
-    let spans = '';
-    for (let i = 0; i < count; i++) {
-      const sym = list[i % list.length];
-      const angle = (360 / count) * i;
-      const delay = -((i * 1.4) % (count * 1.4)).toFixed(2);
-      spans += `<span class="stubx-orbit-emote" style="--orbit-angle:${angle}deg; --orbit-delay:${delay}s;">${sym}</span>`;
-    }
     ring = document.createElement('span');
     ring.className = 'stubx-orbit-ring';
     ring.dataset.frameCls = frameCls;
     ring.setAttribute('aria-hidden', 'true');
-    ring.innerHTML = spans;
-    parent.style.position = parent.style.position || 'relative';
+    ring.innerHTML = buildStubxOrbitSpans(px);
+    if (!parent.style.position) parent.style.position = 'relative';
     parent.appendChild(ring);
   });
 }
 
+
 var MINECRAFT_FRAME_KEYS = ['mc-overworld', 'mc-nether', 'mc-end'];
 var BRAWL_FRAME_KEYS = ['bs-melodie', 'bs-spike', 'bs-ruby', 'bs-rey', 'bs-colete', 'bs-corvo'];
+
 
 var CREATOR_TAG_STYLES = [
   { key: 'overworld', label: 'Overworld', cssClass: 'badge-creator-overworld', icon: '⛏️' },
@@ -1416,6 +1425,7 @@ function getUnlockedFramesList(userObj = currentUser) {
   return [];
 }
 
+// Apenas bordas de cargos ANTERIORES ao cargo atual do utilizador + bordas compradas na loja
 function getAllowedFrameOptionsForUser(userObj = currentUser) {
   const currentRank = getRoleRank(userObj?.role || 'Caloiro');
   const unlocked = new Set(getUnlockedFramesList(userObj));
@@ -1431,6 +1441,13 @@ function getAllowedFrameOptionsForUser(userObj = currentUser) {
   for (const sf of SHOP_AVATAR_FRAMES) {
     if (unlocked.has(sf.key.toLowerCase())) {
       options.push({ value: sf.key, label: `🪙 ${sf.name} (Desbloqueada)` });
+    }
+  }
+
+  for (const px of STUB_X_PARTNERSHIPS) {
+    const fKey = px.frameKey.toLowerCase();
+    if (unlocked.has(fKey) || unlocked.has(px.key.toLowerCase()) || isThemeUnlocked(px.themeKey, userObj)) {
+      options.push({ value: fKey, label: `🌐 Borda stub. × ${px.name} (Desbloqueada)` });
     }
   }
 
@@ -1452,7 +1469,7 @@ function syncProfileFrameSelectOptions(preferredValue = null) {
 }
 
 function getAvatarFrameClass(u) {
-  const chosen = String(u?.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
+  const chosen = String(u.avatar_frame || 'auto').trim().toLowerCase().replace(/^frame-/, '');
   const stubxFrameMatch = STUB_X_PARTNERSHIPS.find(px => px.frameKey === chosen || px.key === chosen);
   if (stubxFrameMatch) return stubxFrameMatch.cssClass;
   const shopMatch = SHOP_AVATAR_FRAMES.find(sf => sf.key === chosen);
@@ -1461,7 +1478,7 @@ function getAvatarFrameClass(u) {
   const roleFrameMatch = ROLE_FRAME_CATALOG.find(rf => rf.key === chosen);
   if (roleFrameMatch) return roleFrameMatch.cssClass;
 
-  const roleKey = normalizeRole(u?.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
+  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
   const mapRoleToFrame = {
     caloiro: 'frame-caloiro',
     estudante: 'frame-estudante',
@@ -1515,6 +1532,7 @@ function renderWalletTab() {
   const statEl = document.getElementById('stat-coins');
   if (statEl) statEl.textContent = `🪙 ${myCoins}`;
 
+  // Populate recipient select
   const sel = document.getElementById('transfer-recipient');
   if (sel) {
     const prevVal = sel.value;
@@ -1613,8 +1631,8 @@ function renderGlobalStubxShop() {
             : `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" onclick="equipStubxBoth('${px.key}')" class="btn ${bothEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${bothEquipped ? '✓ Tudo ativo' : 'Aplicar tudo'}</button>
-                <button type="button" onclick="equipStubxThemeOnly('${px.key}')" class="btn ${themeEquipped && !frameEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${themeEquipped ? 'Tema ativo' : 'Só tema'}</button>
-                <button type="button" onclick="equipStubxFrameOnly('${px.key}')" class="btn ${frameEquipped && !themeEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${frameEquipped ? 'Borda ativa' : 'Só borda'}</button>
+                <button type="button" onclick="equipStubxThemeOnly('${px.key}')" class="btn ${themeEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${themeEquipped ? '✓ Tema ativo' : 'Só tema'}</button>
+                <button type="button" onclick="equipStubxFrameOnly('${px.key}')" class="btn ${frameEquipped ? 'btn-primary' : 'btn-outline'} btn-xs">${frameEquipped ? '✓ Borda ativa' : 'Só borda'}</button>
               </div>
             `}
         </div>
@@ -1691,7 +1709,7 @@ function previewProfileStubxTheme(themeKey) {
   const hiddenInput = document.getElementById('prof-cosmetic');
   if (hiddenInput) hiddenInput.value = themeKey;
   applyCosmeticTheme(themeKey);
-  updateProfilePreview();
+  if (typeof renderProfileLivePreview === 'function') renderProfileLivePreview();
 }
 
 async function previewProfileStubxFrame(frameKey) {
@@ -1715,6 +1733,8 @@ async function resetProfileStubxLook() {
   await previewProfileStubxFrame('auto');
   renderProfileStubxControls();
 }
+
+
 
 async function buyStubxPartnership(pxKey, price) {
   if (!currentUser) return;
@@ -1781,10 +1801,17 @@ async function equipStubxBoth(pxKey) {
   if (error) { alert('Erro ao aplicar: ' + error.message); return; }
   currentUser.avatar_frame = px.frameKey;
   currentUser.cosmetic_theme = px.themeKey;
+  const hiddenTheme = document.getElementById('prof-cosmetic');
+  if (hiddenTheme) hiddenTheme.value = px.themeKey;
+  const hiddenFrame = document.getElementById('prof-avatar-frame');
+  if (hiddenFrame) hiddenFrame.value = px.frameKey;
   applyCosmeticTheme(px.themeKey);
   await fetchProfiles();
   syncUserHeaderUI();
   renderWalletTab();
+  renderProfileThemeCards();
+  renderProfileFramesGrid();
+  updateProfilePreview();
 }
 
 async function equipStubxThemeOnly(pxKey) {
@@ -1796,10 +1823,14 @@ async function equipStubxThemeOnly(pxKey) {
     .eq('id', currentUser.id);
   if (error) { alert('Erro ao aplicar tema: ' + error.message); return; }
   currentUser.cosmetic_theme = px.themeKey;
+  const hiddenTheme = document.getElementById('prof-cosmetic');
+  if (hiddenTheme) hiddenTheme.value = px.themeKey;
   applyCosmeticTheme(px.themeKey);
   await fetchProfiles();
   syncUserHeaderUI();
   renderWalletTab();
+  renderProfileThemeCards();
+  updateProfilePreview();
 }
 
 async function equipStubxFrameOnly(pxKey) {
@@ -1811,10 +1842,16 @@ async function equipStubxFrameOnly(pxKey) {
     .eq('id', currentUser.id);
   if (error) { alert('Erro ao aplicar borda: ' + error.message); return; }
   currentUser.avatar_frame = px.frameKey;
+  const hiddenFrame = document.getElementById('prof-avatar-frame');
+  if (hiddenFrame) hiddenFrame.value = px.frameKey;
   await fetchProfiles();
   syncUserHeaderUI();
   renderWalletTab();
+  renderProfileFramesGrid();
+  updateProfilePreview();
 }
+
+
 
 function renderCoinShopThemes() {
   const box = document.getElementById('coin-shop-themes-list');
@@ -1864,11 +1901,18 @@ function renderCoinShopThemes() {
 
 async function buyCosmeticTheme(themeKey, price) {
   if (!currentUser) return;
-  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
+  const normKey = String(themeKey || '').trim().toLowerCase();
+  const pxMatch = STUB_X_PARTNERSHIPS.find(p => p.themeKey.toLowerCase() === normKey || p.key.toLowerCase() === normKey);
+  if (pxMatch) {
+    await buyStubxPartnership(pxMatch.key, price || pxMatch.price);
+    return;
+  }
+
+  const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key.toLowerCase() === normKey);
   if (!themeObj || themeObj.price <= 0) return;
 
-  if (isThemeUnlocked(themeKey, currentUser)) {
-    await equipCosmeticTheme(themeKey);
+  if (isThemeUnlocked(themeObj.key, currentUser)) {
+    await equipCosmeticTheme(themeObj.key);
     return;
   }
 
@@ -1879,14 +1923,14 @@ async function buyCosmeticTheme(themeKey, price) {
   }
 
   const nextCoins = myCoins - price;
-  const nextUnlocked = Array.from(new Set([...getUnlockedThemesList(currentUser), themeKey]));
+  const nextUnlocked = Array.from(new Set([...getUnlockedThemesList(currentUser), themeObj.key]));
 
   const { error } = await sb
     .from('profiles')
     .update({
       coins: nextCoins,
       unlocked_themes: nextUnlocked,
-      cosmetic_theme: themeKey
+      cosmetic_theme: themeObj.key
     })
     .eq('id', currentUser.id);
 
@@ -1897,11 +1941,11 @@ async function buyCosmeticTheme(themeKey, price) {
 
   currentUser.coins = nextCoins;
   currentUser.unlocked_themes = nextUnlocked;
-  currentUser.cosmetic_theme = themeKey;
+  currentUser.cosmetic_theme = themeObj.key;
 
   const hiddenInput = document.getElementById('prof-cosmetic');
-  if (hiddenInput) hiddenInput.value = themeKey;
-  applyCosmeticTheme(themeKey);
+  if (hiddenInput) hiddenInput.value = themeObj.key;
+  applyCosmeticTheme(themeObj.key);
   syncUserHeaderUI();
 
   await recordCoinTransaction({
@@ -1920,15 +1964,23 @@ async function buyCosmeticTheme(themeKey, price) {
 
 async function equipCosmeticTheme(themeKey) {
   if (!currentUser) return;
-  if (!isThemeUnlocked(themeKey, currentUser)) {
-    const themeObj = COSMETIC_THEMES_CATALOG.find(t => t.key === themeKey);
-    if (themeObj) await buyCosmeticTheme(themeKey, themeObj.price);
+  const normKey = String(themeKey || 'default').trim().toLowerCase();
+  const themeObj = getAllCosmeticThemesCatalog().find(t => t.key.toLowerCase() === normKey);
+  const resolvedKey = themeObj ? themeObj.key : 'default';
+
+  if (!isThemeUnlocked(resolvedKey, currentUser)) {
+    const pxMatch = STUB_X_PARTNERSHIPS.find(p => p.themeKey.toLowerCase() === normKey);
+    if (pxMatch) {
+      await buyStubxPartnership(pxMatch.key, pxMatch.price);
+    } else if (themeObj && themeObj.price > 0) {
+      await buyCosmeticTheme(themeObj.key, themeObj.price);
+    }
     return;
   }
 
   const { error } = await sb
     .from('profiles')
-    .update({ cosmetic_theme: themeKey })
+    .update({ cosmetic_theme: resolvedKey })
     .eq('id', currentUser.id);
 
   if (error) {
@@ -1936,13 +1988,14 @@ async function equipCosmeticTheme(themeKey) {
     return;
   }
 
-  currentUser.cosmetic_theme = themeKey;
+  currentUser.cosmetic_theme = resolvedKey;
   const hiddenInput = document.getElementById('prof-cosmetic');
-  if (hiddenInput) hiddenInput.value = themeKey;
-  applyCosmeticTheme(themeKey);
+  if (hiddenInput) hiddenInput.value = resolvedKey;
+  applyCosmeticTheme(resolvedKey);
   await fetchProfiles();
   renderWalletTab();
   renderProfileThemeCards();
+  renderProfileStubxControls();
 }
 
 async function buyShopFrame(frameKey, price) {
@@ -2014,7 +2067,6 @@ async function handleTransferCoins(e) {
     errEl.classList.remove('hidden');
   }
 }
-
 function renderCoinTransactions() {
   const listEl = document.getElementById('coin-transactions-list');
   if (!listEl || !currentUser) return;
@@ -2118,6 +2170,7 @@ function renderCoinTransactions() {
   }).join('');
 }
 
+
 async function editOwnAdminCoins() {
   if (!isUserAdmin() || !currentUser) return;
   await setExactUserCoins(currentUser.id, Number(currentUser.coins ?? 50), currentUser.email);
@@ -2150,6 +2203,26 @@ async function setExactUserCoins(userId, currentCoins, userEmail) {
   });
   await fetchProfiles();
   await fetchCoinTransactions();
+}
+
+function _legacyGetAvatarFrameClass(u) {
+  const chosen = (u.avatar_frame || 'auto').trim().toLowerCase();
+  const roleKey = normalizeRole(u.role || 'Caloiro').toLowerCase().replace(/\s+/g, '');
+  const mapRoleToFrame = {
+    caloiro: 'frame-caloiro',
+    estudante: 'frame-estudante',
+    veterano: 'frame-veterano',
+    tutor: 'frame-tutor',
+    mestre: 'frame-mestre',
+    doutor: 'frame-doutor',
+    thestubiest: 'frame-stubiest',
+    administrador: 'frame-administrador'
+  };
+  if (chosen && chosen !== 'auto') {
+    if (chosen.startsWith('frame-')) return chosen;
+    return `frame-${chosen}`;
+  }
+  return mapRoleToFrame[roleKey] || 'frame-caloiro';
 }
 
 function getInitials(name) {
@@ -2311,6 +2384,8 @@ function applyBannerPreview(bannerUrl) {
 function selectProfileFrameCard(frameKey) {
   const frameInput = document.getElementById('prof-avatar-frame');
   if (frameInput) frameInput.value = frameKey;
+  const stubxFrameSel = document.getElementById('prof-stubx-frame-select');
+  if (stubxFrameSel) stubxFrameSel.value = frameKey;
   renderProfileTitlesGrid();
   renderProfileFramesGrid();
   updateProfilePreview();
@@ -2490,13 +2565,32 @@ function renderProfileFramesGrid() {
       desc: sf.desc,
       cssClass: sf.cssClass,
       owned: unlocked.has(sf.key.toLowerCase()),
-      price: sf.price
+      price: sf.price,
+      isStubx: false
+    });
+  }
+
+  for (const px of STUB_X_PARTNERSHIPS) {
+    const fKey = px.frameKey.toLowerCase();
+    const isOwned = unlocked.has(fKey) || unlocked.has(px.key.toLowerCase()) || isThemeUnlocked(px.themeKey, currentUser);
+    cards.push({
+      key: fKey,
+      pxKey: px.key,
+      name: `Borda stub. × ${px.name}`,
+      desc: `Borda exclusiva (${px.shape === 'diamond' ? 'Losango' : 'Quadrada'}) da parceria stub. × ${px.name}.`,
+      cssClass: px.cssClass,
+      owned: isOwned,
+      price: px.price,
+      isStubx: true
     });
   }
 
   const renderFrameCard = (item) => {
-    const isSelected = selectedFrame === item.key;
+    const isSelected = selectedFrame === item.key.toLowerCase();
     const canAfford = myCoins >= item.price;
+    const buyAction = item.isStubx
+      ? `buyStubxPartnership('${item.pxKey}', ${item.price})`
+      : `buyAvatarFrame('${item.key}')`;
     return `
       <div class="theme-card-option ${isSelected ? 'selected' : ''} ${!item.owned ? 'locked' : ''}" onclick="${item.owned ? `selectProfileFrameCard('${item.key}')` : ''}">
         <div class="frame-card-preview-box">
@@ -2513,8 +2607,8 @@ function renderProfileFramesGrid() {
           <strong>${escapeHTML(item.name)}</strong>
           <span>${escapeHTML(item.desc)}</span>
           ${!item.owned ? `
-            <button type="button" onclick="event.stopPropagation(); buyAvatarFrame('${item.key}')" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
-              Comprar por 🪙 ${item.price}
+            <button type="button" onclick="event.stopPropagation(); ${buyAction}" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
+              ${item.isStubx ? `Pack stub. × · 🪙 ${item.price}` : `Comprar por 🪙 ${item.price}`}
             </button>
           ` : ''}
         </div>
@@ -2575,8 +2669,9 @@ function renderProfileThemeCards() {
     `;
   };
 
-  const ownedThemes = COSMETIC_THEMES_CATALOG.filter(t => unlocked.has(t.key));
-  const lockedThemes = COSMETIC_THEMES_CATALOG.filter(t => !unlocked.has(t.key));
+  const fullThemeList = getAllCosmeticThemesCatalog();
+  const ownedThemes = fullThemeList.filter(t => unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser));
+  const lockedThemes = fullThemeList.filter(t => !unlocked.has(t.key.toLowerCase()) && !isThemeUnlocked(t.key, currentUser));
   grid.innerHTML = ownedThemes.map(renderThemeCard).join('');
   if (lockedGrid) {
     lockedGrid.innerHTML = lockedThemes.length
@@ -2589,6 +2684,8 @@ function selectOwnedProfileTheme(themeKey) {
   if (!isThemeUnlocked(themeKey, currentUser)) return;
   const hiddenEl = document.getElementById('prof-cosmetic');
   if (hiddenEl) hiddenEl.value = themeKey;
+  const stubxSel = document.getElementById('prof-stubx-theme-select');
+  if (stubxSel) stubxSel.value = themeKey;
   applyCosmeticTheme(themeKey);
   renderProfileThemeCards();
   updateProfilePreview();
@@ -2659,17 +2756,14 @@ function updateProfilePreview() {
 
 function loadProfileForm() {
   if (!currentUser) return;
-  const emailEl = document.getElementById('prof-email');
-  if (emailEl) emailEl.value = currentUser.email;
+  document.getElementById('prof-email').value = currentUser.email;
   const safeTheme = isThemeUnlocked(currentUser.cosmetic_theme, currentUser)
     ? (currentUser.cosmetic_theme || 'default')
     : 'default';
-  const cosEl = document.getElementById('prof-cosmetic');
-  if (cosEl) cosEl.value = safeTheme;
+  document.getElementById('prof-cosmetic').value = safeTheme;
   renderProfileThemeCards();
   const avatarVal = currentUser.avatar_url || '';
-  const avUrlEl = document.getElementById('prof-avatar-url');
-  if (avUrlEl) avUrlEl.value = avatarVal;
+  document.getElementById('prof-avatar-url').value = avatarVal;
   const customAvatarEl = document.getElementById('prof-avatar-custom');
   if (customAvatarEl) customAvatarEl.value = isImageAvatarUrl(avatarVal) ? '' : avatarVal;
   const bannerVal = currentUser.banner_url || '';
@@ -2683,36 +2777,22 @@ function loadProfileForm() {
   syncProfileFrameSelectOptions(currentUser.avatar_frame || 'auto');
   renderProfileTitlesGrid();
   renderProfileFramesGrid();
-  const nameEl = document.getElementById('prof-name');
-  if (nameEl) nameEl.value = currentUser.name || '';
-  const uniEl = document.getElementById('prof-university');
-  if (uniEl) uniEl.value = currentUser.university || '';
-  const yearEl = document.getElementById('prof-year');
-  if (yearEl) yearEl.value = currentUser.academic_year || '';
-  const courseEl = document.getElementById('prof-course');
-  if (courseEl) courseEl.value = currentUser.course || '';
+  document.getElementById('prof-name').value = currentUser.name || '';
+  document.getElementById('prof-university').value = currentUser.university || '';
+  document.getElementById('prof-year').value = currentUser.academic_year || '';
+  document.getElementById('prof-course').value = currentUser.course || '';
   syncAdminStatusOption();
-  const statusEl = document.getElementById('prof-status');
-  if (statusEl) {
-    statusEl.value = currentUser.status_text || '🟢 Disponível para estudar';
-    if (!isUserAdmin() && statusEl.value === '🛡️ Vigiar') {
-      statusEl.value = '🟢 Disponível para estudar';
-    }
+  document.getElementById('prof-status').value = currentUser.status_text || '🟢 Disponível para estudar';
+  if (!isUserAdmin() && document.getElementById('prof-status').value === '🛡️ Vigiar') {
+    document.getElementById('prof-status').value = '🟢 Disponível para estudar';
   }
-  const skillsEl = document.getElementById('prof-skills');
-  if (skillsEl) skillsEl.value = currentUser.skills || '';
-  const bioEl = document.getElementById('prof-bio');
-  if (bioEl) bioEl.value = currentUser.bio || '';
-  const discEl = document.getElementById('prof-discord');
-  if (discEl) discEl.value = currentUser.discord_tag || '';
-  const ghEl = document.getElementById('prof-github');
-  if (ghEl) ghEl.value = currentUser.github_url || '';
-  const liEl = document.getElementById('prof-linkedin');
-  if (liEl) liEl.value = currentUser.linkedin_url || '';
-  const npEl = document.getElementById('prof-new-pass');
-  if (npEl) npEl.value = '';
-  const fbEl = document.getElementById('prof-feedback');
-  if (fbEl) fbEl.classList.add('hidden');
+  document.getElementById('prof-skills').value = currentUser.skills || '';
+  document.getElementById('prof-bio').value = currentUser.bio || '';
+  document.getElementById('prof-discord').value = currentUser.discord_tag || '';
+  document.getElementById('prof-github').value = currentUser.github_url || '';
+  document.getElementById('prof-linkedin').value = currentUser.linkedin_url || '';
+  document.getElementById('prof-new-pass').value = '';
+  document.getElementById('prof-feedback').classList.add('hidden');
   updateProfilePreview();
 }
 
@@ -2829,12 +2909,13 @@ async function saveUserProfile(e) {
   applyBannerPreview(newBannerUrl);
   updateProfilePreview();
 
-  if (feedbackEl) {
-    feedbackEl.textContent = 'Perfil atualizado com sucesso.';
-    feedbackEl.classList.remove('hidden');
-  }
+  feedbackEl.textContent = 'Perfil atualizado com sucesso.';
+  feedbackEl.classList.remove('hidden');
 }
 
+// =========================================================
+// MATERIAIS (LINKS GOOGLE DRIVE)
+// =========================================================
 function isValidHttpUrl(value) {
   if (!value) return false;
   try {
@@ -2865,7 +2946,6 @@ function renderMaterials() {
   if (document.getElementById('stat-materiais')) document.getElementById('stat-materiais').textContent = allMaterials.length;
   renderDashboardWidgets();
   const container = document.getElementById('materials-list');
-  if (!container) return;
 
   if (allMaterials.length === 0) {
     container.innerHTML = `<div class="empty-state">Ainda não existem materiais registados. Clica em <strong>"+ Adicionar material"</strong> para inserir um link do Google Drive.</div>`;
@@ -2875,7 +2955,7 @@ function renderMaterials() {
   container.innerHTML = allMaterials.map(m => {
     const safeLink = isValidHttpUrl(m.link) ? m.link : '';
     const linkLabel = isDriveUrl(safeLink) ? '📁 Abrir no Google Drive' : '🔗 Abrir ficheiro';
-    const canDelete = isUserAdmin() || m.author_email === currentUser?.email;
+    const canDelete = isUserAdmin() || m.author_email === currentUser.email;
 
     return `
       <div class="card">
@@ -2933,14 +3013,14 @@ async function addMaterial(e) {
     return;
   }
 
-  const { data: inserted, error } = await sb.from('materials').insert({
+  const { error } = await sb.from('materials').insert({
     title: document.getElementById('mat-title').value.trim(),
     subject: document.getElementById('mat-subject').value.trim(),
     link: rawLink,
     description: document.getElementById('mat-desc').value.trim(),
     author: currentUser.name,
     author_email: currentUser.email
-  }).select().maybeSingle();
+  });
 
   if (error) {
     alert('Erro ao guardar material: ' + error.message);
@@ -2949,7 +3029,8 @@ async function addMaterial(e) {
 
   e.target.reset();
   toggleModal('modal-material');
-  broadcastLiveEvent('materials-changed', { action: 'insert', id: inserted?.id });
+  broadcastLiveEvent('materials-changed', { action: 'insert' });
+  broadcastLiveEvent('materials-changed', { action: 'delete', id });
   await fetchMaterials();
 }
 
@@ -2959,10 +3040,12 @@ async function deleteMaterial(id) {
     alert('Erro ao remover material: ' + error.message);
     return;
   }
-  broadcastLiveEvent('materials-changed', { action: 'delete', id });
   await fetchMaterials();
 }
 
+// =========================================================
+// FÓRUM DE DÚVIDAS E RESPOSTAS (ATUALIZAÇÃO EM TEMPO REAL)
+// =========================================================
 async function fetchForum() {
   const { data: posts, error: pErr } = await sb
     .from('forum_posts')
@@ -3010,7 +3093,6 @@ function renderForum() {
   if (document.getElementById('stat-forum')) document.getElementById('stat-forum').textContent = allForumPosts.length;
   renderDashboardWidgets();
   const container = document.getElementById('forum-list');
-  if (!container) return;
 
   const searchInput = document.getElementById('forum-search');
   const clearBtn = document.getElementById('forum-search-clear');
@@ -3076,7 +3158,7 @@ function renderForum() {
     const isHighlightedPost = highlightedTargetId === `forum_post-${f.id}`;
 
     const repliesHtml = replies.map(r => {
-      const canDeleteReply = isUserAdmin() || r.author_email === currentUser?.email;
+      const canDeleteReply = isUserAdmin() || r.author_email === currentUser.email;
       const isHighlightedReply = highlightedTargetId === `forum_reply-${r.id}`;
       const timeStr = r.created_at
         ? new Date(r.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
@@ -3256,6 +3338,9 @@ async function deleteForumPost(postId) {
   await fetchForum();
 }
 
+// =========================================================
+// MEMBROS & ADMINISTRAÇÃO
+// =========================================================
 function getRoleBadgeClass(role) {
   const r = normalizeRole(role);
   if (r === 'THE STUBIEST') return 'badge-stubiest';
@@ -3291,7 +3376,6 @@ function getCommunityOrderScore(uOrRole) {
 }
 
 async function fetchProfiles() {
-  if (!currentUser) return;
   const { data, error } = await sb
     .from('profiles')
     .select('*')
@@ -3405,16 +3489,11 @@ function renderUsers() {
   });
 
   const usersListEl = document.getElementById('users-list');
-  if (usersListEl) {
-    if (visibleMembers.length === 0) {
-      usersListEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhum membro encontrado com os filtros aplicados.</div>`;
-    } else {
-      usersListEl.innerHTML = visibleMembers.map(u => buildMemberCardHTML(u, false)).join('');
-    }
+  if (visibleMembers.length === 0) {
+    usersListEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhum membro encontrado com os filtros aplicados.</div>`;
+  } else {
+    usersListEl.innerHTML = visibleMembers.map(u => buildMemberCardHTML(u, false)).join('');
   }
-
-  const adminUsersListEl = document.getElementById('admin-users-list');
-  if (!adminUsersListEl || !currentUser) return;
 
   const searchInput = document.getElementById('admin-search');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -3424,7 +3503,7 @@ function renderUsers() {
     (u.course || '').toLowerCase().includes(query)
   );
 
-  adminUsersListEl.innerHTML = filtered.map(u => {
+  document.getElementById('admin-users-list').innerHTML = filtered.map(u => {
     const isSelf = (u.email || '').toLowerCase() === currentUser.email;
     const isBanned = Boolean(u.banned);
     const parts = parseUserRoleParts(u);
@@ -3585,7 +3664,9 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   }
 
   const confirmed = confirm(
-    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?\n\n` +
+    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?
+
+` +
     `Esta ação remove permanentemente o perfil e os dados associados (materiais, tópicos, respostas, mensagens privadas, participações em grupos, votos, denúncias e histórico de moedas) e não pode ser desfeita.`
   );
   if (!confirmed) return;
@@ -3657,6 +3738,8 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   }
 }
 
+
+
 async function adjustUserCoins(userId, currentCoins, delta) {
   if (!isUserAdmin()) return;
   const prev = Number(currentCoins || 0);
@@ -3700,14 +3783,14 @@ async function clearAllContent() {
   await Promise.all([fetchMaterials(), fetchForum()]);
 }
 
+// =========================================================
+// SISTEMA DE REPORT + CONTEXTO COMPLETO PARA O ADMINISTRADOR
+// =========================================================
 function openReportModal(payload) {
   pendingReportPayload = payload;
-  const prevEl = document.getElementById('report-target-preview');
-  if (prevEl) {
-    prevEl.textContent = `Conteúdo de ${payload.reported_author}: "${payload.snippet.slice(0, 120)}"`;
-  }
-  const notesEl = document.getElementById('report-notes');
-  if (notesEl) notesEl.value = '';
+  document.getElementById('report-target-preview').textContent =
+    `Conteúdo de ${payload.reported_author}: "${payload.snippet.slice(0, 120)}"`;
+  document.getElementById('report-notes').value = '';
   toggleModal('modal-report');
 }
 
@@ -3830,6 +3913,8 @@ async function deleteReport(reportId) {
   await fetchReports();
 }
 
+
+// Modal de contexto completo para o administrador (todas as mensagens do grupo, da DM ou do tópico)
 async function inspectReportContext(reportId) {
   const rep = allReports.find(r => Number(r.id) === Number(reportId));
   if (!rep || !isUserAdmin()) return;
@@ -3932,6 +4017,7 @@ async function inspectReportContext(reportId) {
     return;
   }
 
+  // Fórum (tópico + todas as respostas)
   const postId = Number(rep.forum_post_id || rep.target_id);
   const post = allForumPosts.find(p => Number(p.id) === postId);
   titleEl.textContent = `🔍 Tópico do Fórum`;
@@ -4003,10 +4089,13 @@ async function jumpToReportedTarget(reportId) {
   }, 5000);
 }
 
+// =========================================================
+// TUTORIA IA
+// =========================================================
 function initAiChat() {
   const box = document.getElementById('ai-chat-messages');
-  if (!box || box.innerHTML.trim() !== '') return;
-  box.innerHTML = `<div class="msg msg-ai"><strong>✨ Assistente stub.</strong><br />Olá, ${escapeHTML(currentUser?.name || 'Estudante')}. Indica um conceito ou unidade curricular para organizarmos um resumo ou plano de revisão.</div>`;
+  if (box.innerHTML.trim() !== '') return;
+  box.innerHTML = `<div class="msg msg-ai"><strong>✨ Assistente stub.</strong><br />Olá, ${escapeHTML(currentUser.name)}. Indica um conceito ou unidade curricular para organizarmos um resumo ou plano de revisão.</div>`;
 }
 
 function sendAiMessage(e) {
@@ -4026,6 +4115,9 @@ function sendAiMessage(e) {
   }, 400);
 }
 
+// =========================================================
+// MENSAGENS ESTILO APP: GRUPOS (ABERTOS / PRIVADOS) + DMs
+// =========================================================
 async function fetchGroups() {
   const { data, error } = await sb
     .from('chat_groups')
@@ -4353,10 +4445,8 @@ async function deleteActiveGroup() {
 function setChatMode(mode) {
   chatMode = mode === 'dms' ? 'dms' : 'groups';
   adminInspectingPair = null;
-  const gBtn = document.getElementById('mode-btn-groups');
-  const dBtn = document.getElementById('mode-btn-dms');
-  if (gBtn) gBtn.classList.toggle('active', chatMode === 'groups');
-  if (dBtn) dBtn.classList.toggle('active', chatMode === 'dms');
+  document.getElementById('mode-btn-groups').classList.toggle('active', chatMode === 'groups');
+  document.getElementById('mode-btn-dms').classList.toggle('active', chatMode === 'dms');
   renderConversationsList();
   renderActiveChat();
 }
@@ -4490,13 +4580,13 @@ async function renderActiveChat() {
     const grp = allGroups.find(g => Number(g.id) === Number(activeGroupId));
 
     if (!grp) {
-      if (badgeEl) badgeEl.textContent = '👥 Grupo';
-      if (titleEl) titleEl.textContent = 'Sem grupo selecionado';
-      if (subEl) subEl.textContent = 'Cria um novo grupo para começar a conversar.';
-      if (membersBtn) membersBtn.classList.add('hidden');
-      if (delGroupBtn) delGroupBtn.classList.add('hidden');
-      if (input) input.disabled = true;
-      if (submitBtn) submitBtn.disabled = true;
+      badgeEl.textContent = '👥 Grupo';
+      titleEl.textContent = 'Sem grupo selecionado';
+      subEl.textContent = 'Cria um novo grupo para começar a conversar.';
+      membersBtn.classList.add('hidden');
+      delGroupBtn.classList.add('hidden');
+      input.disabled = true;
+      submitBtn.disabled = true;
       box.innerHTML = `<div class="msg msg-ai">Clica em <strong>"+ Novo grupo"</strong> para criar um grupo aberto ou privado.</div>`;
       return;
     }
@@ -4504,9 +4594,9 @@ async function renderActiveChat() {
     const isGeneralGroup = !Boolean(grp.is_private);
     const creatorName = grp.created_by ? getProfileNameByEmail(grp.created_by) : '';
     const baseSub = grp.description || `${grp.subject || 'Grupo'} · Tempo real`;
-    if (badgeEl) badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Geral';
-    if (titleEl) titleEl.textContent = grp.name;
-    if (subEl) subEl.textContent = isGeneralGroup && creatorName
+    badgeEl.textContent = grp.is_private ? '🔒 Privado' : '🌐 Geral';
+    titleEl.textContent = grp.name;
+    subEl.textContent = isGeneralGroup && creatorName
       ? `${baseSub} · Criado por ${creatorName}`
       : baseSub;
 
@@ -4515,14 +4605,12 @@ async function renderActiveChat() {
     const isAdm = Boolean(isUserAdmin());
     const canManage = Boolean(grp.is_private) && (isAdm || isCreator);
     const canDelete = isAdm || isCreator;
-    if (membersBtn) membersBtn.classList.toggle('hidden', !canManage);
-    if (delGroupBtn) {
-      delGroupBtn.classList.toggle('hidden', !canDelete);
-      if (!canDelete) delGroupBtn.setAttribute('aria-hidden', 'true');
-      else delGroupBtn.removeAttribute('aria-hidden');
-    }
-    if (input) input.disabled = false;
-    if (submitBtn) submitBtn.disabled = false;
+    membersBtn.classList.toggle('hidden', !canManage);
+    delGroupBtn.classList.toggle('hidden', !canDelete);
+    if (!canDelete) delGroupBtn.setAttribute('aria-hidden', 'true');
+    else delGroupBtn.removeAttribute('aria-hidden');
+    input.disabled = false;
+    submitBtn.disabled = false;
 
     const { data, error } = await sb
       .from('group_messages')
@@ -4573,9 +4661,10 @@ async function renderActiveChat() {
     return;
   }
 
-  if (membersBtn) membersBtn.classList.add('hidden');
-  if (delGroupBtn) delGroupBtn.classList.add('hidden');
-  if (badgeEl) badgeEl.textContent = '🔒 Privado (1-para-1)';
+  // Modo DMs (1-para-1)
+  membersBtn.classList.add('hidden');
+  delGroupBtn.classList.add('hidden');
+  badgeEl.textContent = '🔒 Privado (1-para-1)';
   const me = currentUser.email.toLowerCase();
 
   let userA = me;
@@ -4595,25 +4684,25 @@ async function renderActiveChat() {
   }
 
   if (!userB || (!isInspectingThirdParty && userB === me)) {
-    if (titleEl) titleEl.textContent = 'Conversa privada';
-    if (subEl) subEl.textContent = 'Seleciona um membro na lista lateral.';
-    if (input) input.disabled = true;
-    if (submitBtn) submitBtn.disabled = true;
+    titleEl.textContent = 'Conversa privada';
+    subEl.textContent = 'Seleciona um membro na lista lateral.';
+    input.disabled = true;
+    submitBtn.disabled = true;
     box.innerHTML = `<div class="msg msg-ai">Seleciona um membro registado à esquerda para iniciar uma conversa privada.</div>`;
     return;
   }
 
   const recipientName = getProfileNameByEmail(userB);
   if (isInspectingThirdParty) {
-    if (titleEl) titleEl.textContent = `🛡️ Auditoria: ${getProfileNameByEmail(userA)} & ${recipientName}`;
-    if (subEl) subEl.textContent = `Visualização de contexto completo pelo administrador`;
-    if (input) input.disabled = true;
-    if (submitBtn) submitBtn.disabled = true;
+    titleEl.textContent = `🛡️ Auditoria: ${getProfileNameByEmail(userA)} & ${recipientName}`;
+    subEl.textContent = `Visualização de contexto completo pelo administrador`;
+    input.disabled = true;
+    submitBtn.disabled = true;
   } else {
-    if (titleEl) titleEl.textContent = recipientName;
-    if (subEl) subEl.textContent = `Conversa privada · ${userB}`;
-    if (input) input.disabled = false;
-    if (submitBtn) submitBtn.disabled = false;
+    titleEl.textContent = recipientName;
+    subEl.textContent = `Conversa privada · ${userB}`;
+    input.disabled = false;
+    submitBtn.disabled = false;
   }
 
   const { data: rawDmData, error } = await sb
@@ -4710,6 +4799,9 @@ async function handleSendChatMessage(e) {
   await renderActiveChat();
 }
 
+// =========================================================
+// DESAFIO DIÁRIO (PALAVRAS DE 5 LETRAS)
+// =========================================================
 var WORD_BANK = [
   { word: 'ATOMO', category: 'Química', hint: 'Unidade básica da matéria' },
   { word: 'GRAFO', category: 'Computação', hint: 'Estrutura composta por vértices e arestas' },
@@ -4723,6 +4815,10 @@ function getActiveWordObj() {
   return WORD_BANK[wordIndex % WORD_BANK.length];
 }
 
+
+// =========================================================
+// MINIJOGOS ESTILO LINKEDIN GAMES (PINPOINT, QUEENS, TANGO)
+// =========================================================
 function switchMiniGame(gameKey) {
   ['wordle', 'pinpoint', 'queens', 'tango'].forEach(k => {
     const panel = document.getElementById(`minigame-${k}`);
@@ -4779,6 +4875,7 @@ async function grantMiniGameReward(amount, description) {
   await fetchCoinTransactions();
 }
 
+// --- JOGO 2: PINPOINT ---
 var PINPOINT_ROUNDS = [
   {
     theme: 'Componentes Eletrónicos',
@@ -4906,7 +5003,9 @@ function nextPinpointRound() {
   setupPinpointRound();
 }
 
+// --- JOGO 3: QUEENS / COROAS 5x5 ---
 var QUEENS_PUZZLES = [
+  // Cada puzzle tem 5 regiões de cores (0..4) com solução única válida
   [
     [0, 0, 1, 1, 2],
     [0, 3, 1, 2, 2],
@@ -4931,7 +5030,7 @@ var QUEENS_REGION_COLORS = [
 ];
 
 var queensRoundIdx = 0;
-var queensState = Array.from({ length: 5 }, () => Array(5).fill(0));
+var queensState = Array.from({ length: 5 }, () => Array(5).fill(0)); // 0=vazio, 1=X, 2=Coroa
 var queensSolved = false;
 
 function setupQueensBoard() {
@@ -5022,6 +5121,7 @@ async function checkQueensSolution() {
   }
 }
 
+// --- JOGO 4: TANGO 4x4 (SOL & LUA) ---
 var TANGO_PUZZLES = [
   [
     ['☀️', '', '🌙', ''],
@@ -5128,16 +5228,11 @@ async function checkTangoSolution() {
 function setupWordleRound() {
   guesses = [];
   const active = getActiveWordObj();
-  const catEl = document.getElementById('wordle-category-badge');
-  const hintEl = document.getElementById('wordle-hint');
-  const stEl = document.getElementById('wordle-status');
-  const inpEl = document.getElementById('wordle-input');
-  const formEl = document.getElementById('wordle-form');
-  if (catEl) catEl.textContent = `${active.category} · 5 Letras`;
-  if (hintEl) hintEl.textContent = `Dica: ${active.hint}`;
-  if (stEl) stEl.textContent = '';
-  if (inpEl) inpEl.value = '';
-  if (formEl) formEl.classList.remove('hidden');
+  document.getElementById('wordle-category-badge').textContent = `${active.category} · 5 Letras`;
+  document.getElementById('wordle-hint').textContent = `Dica: ${active.hint}`;
+  document.getElementById('wordle-status').textContent = '';
+  document.getElementById('wordle-input').value = '';
+  document.getElementById('wordle-form').classList.remove('hidden');
   renderWordleGrid();
 }
 
@@ -5150,7 +5245,6 @@ function renderWordleGrid() {
   const active = getActiveWordObj();
   const target = active.word;
   const grid = document.getElementById('wordle-grid');
-  if (!grid) return;
   let html = '';
   for (let r = 0; r < 5; r++) {
     const word = guesses[r] || '';
@@ -5170,7 +5264,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-async function submitGuess(e) {
+function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
@@ -5185,23 +5279,18 @@ async function submitGuess(e) {
   const status = document.getElementById('wordle-status');
   if (guess === target) {
     const alreadyClaimed = hasClaimedDailyGame('wordle');
-    if (status) {
-      status.textContent = alreadyClaimed
-        ? `🎉 Acertaste em ${guesses.length} tentativa(s)! (prémio diário já recolhido hoje)`
-        : `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
-      status.style.color = '#ec4899';
-    }
-    const formEl = document.getElementById('wordle-form');
-    if (formEl) formEl.classList.add('hidden');
+    status.textContent = alreadyClaimed
+      ? `🎉 Acertaste em ${guesses.length} tentativa(s)! (prémio diário já recolhido hoje)`
+      : `🎉 Acertaste em ${guesses.length} tentativa(s)! (+15 StubCoins)`;
+    status.style.color = '#ec4899';
+    document.getElementById('wordle-form').classList.add('hidden');
     if (currentUser && !alreadyClaimed) {
       markDailyGameClaimed('wordle');
       await grantMiniGameReward(15, 'Prémio Desafio Diário (Palavra do Dia)');
     }
   } else if (guesses.length >= 5) {
-    if (status) {
-      status.style.color = 'var(--muted-fg)';
-      status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
-    }
+    status.style.color = 'var(--muted-fg)';
+    status.textContent = `A palavra era ${target}. Clica em "Próxima palavra" para continuar.`;
   }
 }
 
@@ -5215,6 +5304,7 @@ function escapeHTML(str) {
 }
 
 restoreSessionOnLoad();
+
 
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
   const __stubxObserver = new MutationObserver(() => {

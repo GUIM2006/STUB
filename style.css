@@ -2885,3 +2885,210 @@ header.site-header {
   z-index: 20;
   overflow: visible !important;
 }
+
+
+/* =========================================================
+   v42.2: Correção da Órbita (Apenas Rotação) + Temas Visuais stub. ×
+   ========================================================= */
+
+/* Remover ícones estáticos/pulsantes duplicados (::before / ::after) nas bordas stub. × */
+.frame-mc-overworld::before,
+.frame-mc-overworld::after,
+.frame-mc-nether::before,
+.frame-mc-nether::after,
+.frame-mc-end::before,
+.frame-mc-end::after,
+.frame-bs-melodie::before,
+.frame-bs-melodie::after,
+.frame-bs-spike::before,
+.frame-bs-spike::after,
+.frame-bs-ruby::before,
+.frame-bs-ruby::after,
+.frame-bs-rey::before,
+.frame-bs-rey::after,
+.frame-bs-colete::before,
+.frame-bs-colete::after,
+.frame-bs-corvo::before,
+.frame-bs-corvo::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+
+/* Garantir que apenas a órbita gira suavemente, sem segunda animação */
+.stubx-orbit-ring {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible !important;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: stubxRingSpin 7s linear infinite !important;
+}
+
+.stubx-orbit-emote {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin-top: -7px;
+  margin-left: -7px;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  transform:
+    rotate(var(--orbit-angle))
+    translateY(-29px)
+    rotate(calc(-1 * var(--orbit-angle)));
+  animation: none !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}
+
+/* Temas Visuais Globais: stub. × Parcerias (Light & Dark) */
+[data-cosmetic="stub-overworld"] {
+  --primary: #16a34a;
+  --secondary: #dcfce7;
+  --secondary-fg: #14532d;
+  --gradient-brand: linear-gradient(125deg, #7c4a27, #22c55e, #06b6d4);
+}
+[data-theme="dark"][data-cosmetic="stub-overworld"] {
+  --bg: #08130e;
+  --card: #102119;
+  --muted: #172e23;
+  --border: #234736;
+  --secondary: #153626;
+  --secondary-fg: #86efac;
+  --chat-bg: #0b1913;
+}
+
+[data-cosmetic="stub-nether"] {
+  --primary: #dc2626;
+  --secondary: #fee2e2;
+  --secondary-fg: #7f1d1d;
+  --gradient-brand: linear-gradient(125deg, #7f1d1d, #dc2626, #f97316);
+}
+[data-theme="dark"][data-cosmetic="stub-nether"] {
+  --bg: #140808;
+  --card: #220e0e;
+  --muted: #2e1313;
+  --border: #4a1d1d;
+  --secondary: #381414;
+  --secondary-fg: #fca5a5;
+  --chat-bg: #190a0a;
+}
+
+[data-cosmetic="stub-end"] {
+  --primary: #9333ea;
+  --secondary: #f3e8ff;
+  --secondary-fg: #581c87;
+  --gradient-brand: linear-gradient(125deg, #e7dfb0, #7e22ce, #1e1b4b);
+}
+[data-theme="dark"][data-cosmetic="stub-end"] {
+  --bg: #0b0917;
+  --card: #151129;
+  --muted: #1f193b;
+  --border: #332961;
+  --secondary: #261c4d;
+  --secondary-fg: #e9d5ff;
+  --chat-bg: #0e0b1f;
+}
+
+[data-cosmetic="stub-melodie"] {
+  --primary: #ec4899;
+  --secondary: #fce7f3;
+  --secondary-fg: #831843;
+  --gradient-brand: linear-gradient(125deg, #f472b6, #ec4899, #8b5cf6);
+}
+[data-theme="dark"][data-cosmetic="stub-melodie"] {
+  --bg: #140914;
+  --card: #221022;
+  --muted: #2e162e;
+  --border: #4a224a;
+  --secondary: #381838;
+  --secondary-fg: #f9a8d4;
+  --chat-bg: #190b19;
+}
+
+[data-cosmetic="stub-spike"] {
+  --primary: #16a34a;
+  --secondary: #dcfce7;
+  --secondary-fg: #14532d;
+  --gradient-brand: linear-gradient(125deg, #4ade80, #16a34a, #facc15);
+}
+[data-theme="dark"][data-cosmetic="stub-spike"] {
+  --bg: #08140c;
+  --card: #102417;
+  --muted: #163320;
+  --border: #224d31;
+  --secondary: #153b22;
+  --secondary-fg: #86efac;
+  --chat-bg: #0b1a10;
+}
+
+[data-cosmetic="stub-ruby"] {
+  --primary: #e11d48;
+  --secondary: #ffe4e6;
+  --secondary-fg: #881337;
+  --gradient-brand: linear-gradient(125deg, #e11d48, #be123c, #4c0519);
+}
+[data-theme="dark"][data-cosmetic="stub-ruby"] {
+  --bg: #15080c;
+  --card: #240e15;
+  --muted: #30131c;
+  --border: #4d1e2d;
+  --secondary: #3b1521;
+  --secondary-fg: #fda4af;
+  --chat-bg: #1a0a0f;
+}
+
+[data-cosmetic="stub-rey"] {
+  --primary: #d97706;
+  --secondary: #fef3c7;
+  --secondary-fg: #78350f;
+  --gradient-brand: linear-gradient(125deg, #fde047, #d97706, #581c87);
+}
+[data-theme="dark"][data-cosmetic="stub-rey"] {
+  --bg: #140f08;
+  --card: #21190e;
+  --muted: #2e2314;
+  --border: #4a3820;
+  --secondary: #382914;
+  --secondary-fg: #fde68a;
+  --chat-bg: #19120a;
+}
+
+[data-cosmetic="stub-colete"] {
+  --primary: #db2777;
+  --secondary: #fce7f3;
+  --secondary-fg: #831843;
+  --gradient-brand: linear-gradient(125deg, #f9a8d4, #db2777, #581c87);
+}
+[data-theme="dark"][data-cosmetic="stub-colete"] {
+  --bg: #140912;
+  --card: #22101f;
+  --muted: #2e162a;
+  --border: #4a2243;
+  --secondary: #381833;
+  --secondary-fg: #f9a8d4;
+  --chat-bg: #190b16;
+}
+
+[data-cosmetic="stub-corvo"] {
+  --primary: #16a34a;
+  --secondary: #e2e8f0;
+  --secondary-fg: #0f172a;
+  --gradient-brand: linear-gradient(125deg, #334155, #090d16, #22c55e);
+}
+[data-theme="dark"][data-cosmetic="stub-corvo"] {
+  --bg: #080b10;
+  --card: #101620;
+  --muted: #17202e;
+  --border: #253347;
+  --secondary: #162624;
+  --secondary-fg: #86efac;
+  --chat-bg: #0b0f16;
+}
