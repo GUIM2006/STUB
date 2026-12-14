@@ -3725,9 +3725,7 @@ async function deleteUserPermanently(userId, userEmail = '', userName = 'Utiliza
   }
 
   const confirmed = confirm(
-    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?
-
-` +
+    `ATENÇÃO: Excluir definitivamente "${userName}" (${cleanEmail || userId})?\n\n` +
     `Esta ação remove permanentemente o perfil e os dados associados (materiais, tópicos, respostas, mensagens privadas, participações em grupos, votos, denúncias e histórico de moedas) e não pode ser desfeita.`
   );
   if (!confirmed) return;
@@ -5325,7 +5323,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-function submitGuess(e) {
+async function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
