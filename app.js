@@ -5264,7 +5264,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-function submitGuess(e) {
+async function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
