@@ -157,15 +157,22 @@ function isThemeUnlocked(themeKey, userObj = currentUser) {
 }
 
 function getAllCosmeticThemesCatalog() {
+  const baseCatalog = Array.isArray(typeof COSMETIC_THEMES_CATALOG !== 'undefined' ? COSMETIC_THEMES_CATALOG : null)
+    ? COSMETIC_THEMES_CATALOG
+    : [];
+  const partnerships = Array.isArray(typeof STUB_X_PARTNERSHIPS !== 'undefined' ? STUB_X_PARTNERSHIPS : null)
+    ? STUB_X_PARTNERSHIPS
+    : [];
+
   return [
-    ...COSMETIC_THEMES_CATALOG,
-    ...STUB_X_PARTNERSHIPS.map(px => ({
-      key: px.themeKey,
-      name: `stub. × ${px.name}`,
-      icon: px.icon,
-      price: px.price,
-      desc: px.desc,
-      previewGradient: px.gradient,
+    ...baseCatalog,
+    ...partnerships.map(px => ({
+      key: String(px.themeKey || '').toLowerCase(),
+      name: `stub. × ${px.name || px.key || 'Parceria'}`,
+      icon: px.icon || '✨',
+      price: Number(px.price ?? 0),
+      desc: px.desc || `Tema exclusivo da parceria stub. × ${px.name || px.key || ''}.`,
+      previewGradient: px.gradient || 'linear-gradient(125deg, #7c3aed, #ec4899)',
       particles: Array.isArray(px.particles) ? px.particles : []
     }))
   ];
@@ -773,43 +780,66 @@ async function refreshAllData() {
     fetchGroups(),
     fetchCoinTransactions()
   ];
-  if (isUserAdmin()) {
+  if (typeof isUserAdmin === 'function' && isUserAdmin()) {
     tasks.push(fetchReports());
   }
-  await Promise.all(tasks);
-  renderConversationsList();
-  await renderActiveChat();
+
+  const results = await Promise.allSettled(tasks);
+  results.forEach((res, idx) => {
+    if (res.status === 'rejected') {
+      console.warn(`Falha numa tarefa de refreshAllData (#${idx}):`, res.reason);
+    }
+  });
+
+  try {
+    if (typeof renderConversationsList === 'function') renderConversationsList();
+  } catch (err) {
+    console.warn('Erro ao renderizar lista de conversas:', err);
+  }
+
+  try {
+    if (typeof renderActiveChat === 'function') await renderActiveChat();
+  } catch (err) {
+    console.warn('Erro ao renderizar chat ativo:', err);
+  }
 }
 
 
 function renderDashboardWidgets() {
   if (!currentUser) return;
-  const meLower = (currentUser.email || '').trim().toLowerCase();
+  const meLower = String(currentUser.email || '').trim().toLowerCase();
+  const groupsArr = Array.isArray(allGroups) ? allGroups : [];
+  const materialsArr = Array.isArray(allMaterials) ? allMaterials : [];
+  const forumArr = Array.isArray(allForumPosts) ? allForumPosts : [];
 
   const groupsEl = document.getElementById('stat-groups');
-  if (groupsEl) groupsEl.textContent = String(allGroups.length);
+  if (groupsEl) groupsEl.textContent = String(groupsArr.length);
 
   const roleEl = document.getElementById('stat-role');
-  if (roleEl) roleEl.textContent = currentUser.role || 'Estudante';
+  if (roleEl) {
+    roleEl.textContent = typeof normalizeRole === 'function'
+      ? normalizeRole(currentUser.role)
+      : (currentUser.role || 'Estudante');
+  }
 
   const myMatsEl = document.getElementById('stat-my-materials');
   if (myMatsEl) {
-    const mineCount = allMaterials.filter(m => (m.author_email || '').trim().toLowerCase() === meLower).length;
+    const mineCount = materialsArr.filter(m => String(m.author_email || '').trim().toLowerCase() === meLower).length;
     myMatsEl.textContent = String(mineCount);
   }
 
   const myForumEl = document.getElementById('stat-my-forum');
   if (myForumEl) {
-    const myTopicsCount = allForumPosts.filter(p => (p.author_email || '').trim().toLowerCase() === meLower).length;
+    const myTopicsCount = forumArr.filter(p => String(p.author_email || '').trim().toLowerCase() === meLower).length;
     myForumEl.textContent = String(myTopicsCount);
   }
 
   const recentMatsBox = document.getElementById('painel-recent-materials');
   if (recentMatsBox) {
-    if (!allMaterials.length) {
+    if (!materialsArr.length) {
       recentMatsBox.innerHTML = `<div class="empty-state" style="padding:14px;">Ainda não há materiais adicionados.</div>`;
     } else {
-      recentMatsBox.innerHTML = allMaterials.slice(0, 3).map(m => `
+      recentMatsBox.innerHTML = materialsArr.slice(0, 3).map(m => `
         <div class="painel-mini-item">
           <div style="min-width:0;">
             <strong>${escapeHTML(m.title || 'Material')}</strong>
@@ -823,10 +853,10 @@ function renderDashboardWidgets() {
 
   const recentForumBox = document.getElementById('painel-recent-forum');
   if (recentForumBox) {
-    if (!allForumPosts.length) {
+    if (!forumArr.length) {
       recentForumBox.innerHTML = `<div class="empty-state" style="padding:14px;">Ainda não há tópicos no fórum.</div>`;
     } else {
-      recentForumBox.innerHTML = allForumPosts.slice(0, 3).map(p => `
+      recentForumBox.innerHTML = forumArr.slice(0, 3).map(p => `
         <div class="painel-mini-item">
           <div style="min-width:0;">
             <strong>${escapeHTML(p.title || 'Tópico')}</strong>
@@ -1414,8 +1444,13 @@ function resolveUserPrimaryTitleBadge(u) {
 }
 
 function getRoleRank(role) {
-  const norm = normalizeRole(role);
-  const idx = ROLE_HIERARCHY_ORDER.indexOf(norm);
+  const norm = typeof normalizeRole === 'function'
+    ? normalizeRole(role)
+    : String(role || 'Caloiro').trim();
+  const hierarchy = Array.isArray(typeof ROLE_HIERARCHY_ORDER !== 'undefined' ? ROLE_HIERARCHY_ORDER : null)
+    ? ROLE_HIERARCHY_ORDER
+    : ['Caloiro', 'Estudante', 'Veterano', 'Mestre', 'Doutor', 'Professor', 'Divino', 'Tutorando', 'Tutor', 'Administrador', 'The Premier', 'THE STUBIEST'];
+  const idx = hierarchy.indexOf(norm);
   return idx === -1 ? 0 : idx;
 }
 
@@ -1444,9 +1479,13 @@ function getAllowedFrameOptionsForUser(userObj = currentUser) {
     }
   }
 
-  for (const px of STUB_X_PARTNERSHIPS) {
-    const fKey = px.frameKey.toLowerCase();
-    if (unlocked.has(fKey) || unlocked.has(px.key.toLowerCase()) || isThemeUnlocked(px.themeKey, userObj)) {
+  const stubxList = Array.isArray(typeof STUB_X_PARTNERSHIPS !== 'undefined' ? STUB_X_PARTNERSHIPS : null)
+    ? STUB_X_PARTNERSHIPS
+    : [];
+  for (const px of stubxList) {
+    const fKey = String(px.frameKey || '').toLowerCase();
+    if (!fKey) continue;
+    if (unlocked.has(fKey) || unlocked.has(String(px.key || '').toLowerCase()) || isThemeUnlocked(px.themeKey, userObj)) {
       options.push({ value: fKey, label: `🌐 Borda stub. × ${px.name} (Desbloqueada)` });
     }
   }
@@ -2631,37 +2670,50 @@ function renderProfileThemeCards() {
   const lockedGrid = document.getElementById('profile-locked-themes-grid');
   if (!grid || !currentUser) return;
 
-  const unlocked = new Set(getUnlockedThemesList(currentUser));
-  for (const px of STUB_X_PARTNERSHIPS) {
-    if (isThemeUnlocked(px.themeKey, currentUser)) unlocked.add(px.themeKey);
+  const catalog = getAllCosmeticThemesCatalog();
+  const stubxList = Array.isArray(typeof STUB_X_PARTNERSHIPS !== 'undefined' ? STUB_X_PARTNERSHIPS : null)
+    ? STUB_X_PARTNERSHIPS
+    : [];
+
+  const unlocked = new Set(getUnlockedThemesList(currentUser).map(k => String(k).toLowerCase()));
+  for (const px of stubxList) {
+    const tKey = String(px.themeKey || '').toLowerCase();
+    if (tKey && isThemeUnlocked(tKey, currentUser)) {
+      unlocked.add(tKey);
+    }
   }
-  const selectedTheme = document.getElementById('prof-cosmetic')?.value || currentUser.cosmetic_theme || 'default';
+
+  const selectedTheme = String(
+    document.getElementById('prof-cosmetic')?.value || currentUser.cosmetic_theme || 'default'
+  ).toLowerCase();
   const myCoins = Number(currentUser.coins ?? 50);
 
   const badgeEl = document.getElementById('prof-theme-coins-badge');
   if (badgeEl) badgeEl.textContent = `🪙 ${myCoins}`;
 
   const renderThemeCard = (theme) => {
-    const isOwned = unlocked.has(theme.key);
-    const isSelected = selectedTheme === theme.key;
-    const canAfford = myCoins >= theme.price;
+    const tKey = String(theme.key || 'default').toLowerCase();
+    const isOwned = unlocked.has(tKey) || tKey === 'default';
+    const isSelected = selectedTheme === tKey;
+    const price = Number(theme.price ?? 0);
+    const canAfford = myCoins >= price;
 
     return `
-      <div class="theme-card-option ${isSelected ? 'selected' : ''} ${!isOwned ? 'locked' : ''}" onclick="${isOwned ? `selectOwnedProfileTheme('${theme.key}')` : ''}">
-        <div class="theme-card-banner" style="background:${theme.previewGradient};">
-          <span class="theme-card-icon">${theme.icon}</span>
+      <div class="theme-card-option ${isSelected ? 'selected' : ''} ${!isOwned ? 'locked' : ''}" onclick="${isOwned ? `selectOwnedProfileTheme('${escapeHTML(tKey)}')` : ''}">
+        <div class="theme-card-banner" style="background:${escapeHTML(theme.previewGradient || '')};">
+          <span class="theme-card-icon">${escapeHTML(theme.icon || '✨')}</span>
           ${isSelected
             ? `<span class="theme-card-pill active">✓ Ativo</span>`
             : isOwned
               ? `<span class="theme-card-pill owned">Comprado</span>`
-              : `<span class="theme-card-pill price">🔒 🪙 ${theme.price}</span>`}
+              : `<span class="theme-card-pill price">🔒 🪙 ${price}</span>`}
         </div>
         <div class="theme-card-body">
-          <strong>${escapeHTML(theme.name)}</strong>
-          <span>${escapeHTML(theme.desc)}</span>
+          <strong>${escapeHTML(theme.name || tKey)}</strong>
+          <span>${escapeHTML(theme.desc || '')}</span>
           ${!isOwned ? `
-            <button type="button" onclick="event.stopPropagation(); buyCosmeticTheme('${theme.key}', ${theme.price})" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
-              Comprar por 🪙 ${theme.price}
+            <button type="button" onclick="event.stopPropagation(); buyCosmeticTheme('${escapeHTML(tKey)}', ${price})" class="btn btn-primary btn-xs btn-block" style="margin-top:8px;" ${!canAfford ? 'disabled style="opacity:0.5; margin-top:8px;"' : ''}>
+              Comprar por 🪙 ${price}
             </button>
           ` : ''}
         </div>
@@ -2669,9 +2721,9 @@ function renderProfileThemeCards() {
     `;
   };
 
-  const fullThemeList = getAllCosmeticThemesCatalog();
-  const ownedThemes = fullThemeList.filter(t => unlocked.has(t.key.toLowerCase()) || isThemeUnlocked(t.key, currentUser));
-  const lockedThemes = fullThemeList.filter(t => !unlocked.has(t.key.toLowerCase()) && !isThemeUnlocked(t.key, currentUser));
+  const ownedThemes = catalog.filter(t => unlocked.has(String(t.key).toLowerCase()) || String(t.key).toLowerCase() === 'default');
+  const lockedThemes = catalog.filter(t => !unlocked.has(String(t.key).toLowerCase()) && String(t.key).toLowerCase() !== 'default');
+
   grid.innerHTML = ownedThemes.map(renderThemeCard).join('');
   if (lockedGrid) {
     lockedGrid.innerHTML = lockedThemes.length
@@ -2931,15 +2983,24 @@ function isDriveUrl(url) {
 }
 
 async function fetchMaterials() {
-  const { data, error } = await sb
-    .from('materials')
-    .select('*')
-    .order('created_at', { ascending: false });
+  try {
+    const { data, error } = await sb
+      .from('materials')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-  if (!error && Array.isArray(data)) {
-    allMaterials = data;
+    if (error) {
+      console.warn('Erro ao carregar materiais:', error.message || error);
+    } else if (Array.isArray(data)) {
+      allMaterials = data;
+    }
+  } catch (err) {
+    console.warn('Exceção ao carregar materiais:', err);
   }
-  renderMaterials();
+
+  if (typeof renderMaterials === 'function') {
+    renderMaterials();
+  }
 }
 
 function renderMaterials() {
@@ -5264,7 +5325,7 @@ function renderWordleGrid() {
   grid.innerHTML = html;
 }
 
-async function submitGuess(e) {
+function submitGuess(e) {
   e.preventDefault();
   const active = getActiveWordObj();
   const target = active.word;
