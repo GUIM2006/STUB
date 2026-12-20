@@ -5,7 +5,9 @@ logo foi um projeto desenvolvido 99% por IA
 
 ESTES FORAM OS PASSO QUE A IA IDICOU PARA FAZER:
 (Foi usado a capacidade de criação de um site pelo GitHub e com  a ajuda do supabase foi criado um protótipo de PWA (apenas para diversão :) )
-stub. PWA - Versão v42.2
+
+
+stub.PWA - Versão v42.2
 
 1. Substitui os ficheiros do projeto pelos ficheiros deste ZIP (`stub-v42.2.zip`).
 2. No Supabase -> SQL Editor, garante que executaste `supabase_admin_delete.sql` e `supabase_setup.sql`.
